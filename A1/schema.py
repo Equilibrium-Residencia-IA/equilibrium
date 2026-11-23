@@ -67,6 +67,7 @@ GRUPO_POR_ROTULO: dict[str, GrupoEmocao] = {
 
 CATEGORIAS: tuple[str, ...] = get_args(Categoria)
 ROTULOS: tuple[str, ...] = get_args(RotuloGoEmotions)
+GRUPOS: tuple[str, ...] = get_args(GrupoEmocao)
 
 # Garante que o mapeamento cobre todos os rótulos e nenhum a mais.
 assert set(GRUPO_POR_ROTULO) == set(ROTULOS), "mapeamento fora de sincronia com os rótulos"
