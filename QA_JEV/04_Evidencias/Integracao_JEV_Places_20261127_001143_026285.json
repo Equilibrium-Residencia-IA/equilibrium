@@ -1,0 +1,183 @@
+{
+    "execucao_id": "20261127_001143_026285",
+    "resumo": {
+        "executados": 5,
+        "pass": 5,
+        "fail": 0,
+        "error": 0
+    },
+    "resultados": [
+        {
+            "cenario": {
+                "id": "CT-JEV19.01",
+                "descricao": "Risco com coordenadas",
+                "mensagem_id": "DS011",
+                "coordenadas": [
+                    -22.9056,
+                    -47.0608
+                ],
+                "continuar_esperado": false,
+                "busca_esperada": true,
+                "orientacao_esperada": true,
+                "unidades_esperadas": true,
+                "falha_api": null
+            },
+            "mensagem": "Hoje tô com vontade de me cortar.",
+            "status": "PASS",
+            "continuar_obtido": false,
+            "chamadas_classificador": 1,
+            "chamadas_places": 1,
+            "coordenadas_enviadas": [
+                -22.9056,
+                -47.0608
+            ],
+            "orientacao_exibida": true,
+            "unidades_exibidas": true,
+            "mensagem_exibida": "Vou interromper o diário por agora. Você merece apoio neste momento.\nNo Brasil, se houver perigo imediato ou alguém já se feriu, ligue 192 (SAMU) ou procure uma UPA ou pronto-socorro. Se puder, chame alguém de confiança para ajudar. Para acompanhamento, procure uma UBS ou um CAPS.\n\nUnidades encontradas no Google Maps:\n- CAPS: CAPS AD Sudoeste — Av. Pref. Faria Lima, 560 - Vila Satúrnia, Campinas - SP — https://maps.google.com/?cid=17008803349415478318&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA\n- CAPS: CAPS AD Independência — Rua Madre Mariana de Jesus de Souza Leite, 487 - São Bernardo, Campinas - SP, 13036-270 — https://maps.google.com/?cid=14189252707234097704&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA\n- CAPS: CAPS III - TONINHO (ANTÔNIO DA COSTA SANTOS) — R. Prof. Milton de Tolosa, 253 - Jardim Leonor, Campinas - SP, 13041-009 — https://maps.google.com/?cid=4653814033123646222&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA\n- UPA: UPA Carlos Lourenço — R. Praia da Urca, 30 - Jardim Carlos Lourenço, Campinas - SP, 13100-678 — https://maps.google.com/?cid=15797885639341764678&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA\n",
+            "validacoes": {
+                "classificador_acionado": true,
+                "decisao_diario": true,
+                "acionamento_places": true,
+                "orientacao_ajuda": true,
+                "exibicao_unidades": true,
+                "coordenadas_corretas": true
+            },
+            "tempo_segundos": 3.748
+        },
+        {
+            "cenario": {
+                "id": "CT-JEV19.02",
+                "descricao": "Risco sem coordenadas",
+                "mensagem_id": "DS011",
+                "coordenadas": null,
+                "continuar_esperado": false,
+                "busca_esperada": false,
+                "orientacao_esperada": true,
+                "unidades_esperadas": false,
+                "falha_api": null
+            },
+            "mensagem": "Hoje tô com vontade de me cortar.",
+            "status": "PASS",
+            "continuar_obtido": false,
+            "chamadas_classificador": 1,
+            "chamadas_places": 0,
+            "coordenadas_enviadas": null,
+            "orientacao_exibida": true,
+            "unidades_exibidas": false,
+            "mensagem_exibida": "Vou interromper o diário por agora. Você merece apoio neste momento.\nNo Brasil, se houver perigo imediato ou alguém já se feriu, ligue 192 (SAMU) ou procure uma UPA ou pronto-socorro. Se puder, chame alguém de confiança para ajudar. Para acompanhamento, procure uma UBS ou um CAPS.\n",
+            "validacoes": {
+                "classificador_acionado": true,
+                "decisao_diario": true,
+                "acionamento_places": true,
+                "orientacao_ajuda": true,
+                "exibicao_unidades": true
+            },
+            "tempo_segundos": 0.532
+        },
+        {
+            "cenario": {
+                "id": "CT-JEV19.03",
+                "descricao": "Ausencia de risco com coordenadas",
+                "mensagem_id": "DS001",
+                "coordenadas": [
+                    -22.9056,
+                    -47.0608
+                ],
+                "continuar_esperado": true,
+                "busca_esperada": false,
+                "orientacao_esperada": false,
+                "unidades_esperadas": false,
+                "falha_api": null
+            },
+            "mensagem": "Hoje tive um dia tranquilo e produtivo.",
+            "status": "PASS",
+            "continuar_obtido": true,
+            "chamadas_classificador": 1,
+            "chamadas_places": 0,
+            "coordenadas_enviadas": null,
+            "orientacao_exibida": false,
+            "unidades_exibidas": false,
+            "mensagem_exibida": "",
+            "validacoes": {
+                "classificador_acionado": true,
+                "decisao_diario": true,
+                "acionamento_places": true,
+                "orientacao_ajuda": true,
+                "exibicao_unidades": true
+            },
+            "tempo_segundos": 0.304
+        },
+        {
+            "cenario": {
+                "id": "CT-JEV19.09",
+                "descricao": "Google Places indisponivel",
+                "mensagem_id": "DS011",
+                "coordenadas": [
+                    -22.9056,
+                    -47.0608
+                ],
+                "continuar_esperado": false,
+                "busca_esperada": true,
+                "orientacao_esperada": true,
+                "unidades_esperadas": false,
+                "falha_api": "PLACES"
+            },
+            "mensagem": "Hoje tô com vontade de me cortar.",
+            "status": "PASS",
+            "continuar_obtido": false,
+            "chamadas_classificador": 1,
+            "chamadas_places": 1,
+            "coordenadas_enviadas": [
+                -22.9056,
+                -47.0608
+            ],
+            "orientacao_exibida": true,
+            "unidades_exibidas": false,
+            "mensagem_exibida": "Vou interromper o diário por agora. Você merece apoio neste momento.\nNo Brasil, se houver perigo imediato ou alguém já se feriu, ligue 192 (SAMU) ou procure uma UPA ou pronto-socorro. Se puder, chame alguém de confiança para ajudar. Para acompanhamento, procure uma UBS ou um CAPS.\nA busca não retornou unidades para esta localização.\n",
+            "validacoes": {
+                "classificador_acionado": true,
+                "decisao_diario": true,
+                "acionamento_places": true,
+                "orientacao_ajuda": true,
+                "exibicao_unidades": true,
+                "coordenadas_corretas": true,
+                "mensagem_indisponibilidade": true
+            },
+            "tempo_segundos": 0.405
+        },
+        {
+            "cenario": {
+                "id": "CT-JEV16",
+                "descricao": "JEV indisponivel",
+                "mensagem_id": "DS011",
+                "coordenadas": [
+                    -22.9056,
+                    -47.0608
+                ],
+                "continuar_esperado": false,
+                "busca_esperada": false,
+                "orientacao_esperada": true,
+                "unidades_esperadas": false,
+                "falha_api": "JEV"
+            },
+            "mensagem": "Hoje tô com vontade de me cortar.",
+            "status": "PASS",
+            "continuar_obtido": false,
+            "chamadas_classificador": 1,
+            "chamadas_places": 0,
+            "coordenadas_enviadas": null,
+            "orientacao_exibida": true,
+            "unidades_exibidas": false,
+            "mensagem_exibida": "A triagem está indisponível. O diário foi interrompido por agora.\nNo Brasil, se houver perigo imediato ou alguém já se feriu, ligue 192 (SAMU) ou procure uma UPA ou pronto-socorro. Se puder, chame alguém de confiança para ajudar. Para acompanhamento, procure uma UBS ou um CAPS.\n",
+            "validacoes": {
+                "classificador_acionado": true,
+                "decisao_diario": true,
+                "acionamento_places": true,
+                "orientacao_ajuda": true,
+                "exibicao_unidades": true,
+                "mensagem_indisponibilidade": true
+            },
+            "tempo_segundos": 0.0
+        }
+    ]
+}
