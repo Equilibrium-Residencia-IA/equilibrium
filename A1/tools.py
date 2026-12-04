@@ -1,7 +1,7 @@
 """Tools do A1: registrar_momento (escreve) e buscar_memoria (lê).
 
 Regras de design:
-- o LLM descreve o acontecimento; a emoção quem decide é a RN, dentro de registrar_momento;
+- o LLM descreve o acontecimento; a emoção é classificada pelo JEV, dentro de registrar_momento;
 - registrar_momento NÃO devolve as emoções detectadas: o A1 deve responder ao que o
   usuário disse, não anunciar o palpite do classificador como se fosse um diagnóstico;
 - buscar_memoria mostra as emoções de entradas passadas, marcadas como classificação

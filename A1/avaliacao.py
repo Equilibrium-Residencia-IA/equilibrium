@@ -21,7 +21,6 @@ from pathlib import Path
 from uuid import uuid4
 
 import armazenamento
-from classificador import detectar_emocoes
 from schema import Entrada
 
 # Momentos como o LLM os resumiria: terceira pessoa, neutros.
@@ -73,7 +72,7 @@ def montar_entrada(id_: str, resumo: str, categoria: str, conflito: bool, quando
         "trecho_original": resumo,
         "categoria": categoria,  # type: ignore[typeddict-item]
         "envolve_conflito": conflito,
-        "emocoes": detectar_emocoes(resumo),
+        "emocoes": [],  # dados sintéticos para avaliar a busca e o uso das ferramentas
     }
 
 

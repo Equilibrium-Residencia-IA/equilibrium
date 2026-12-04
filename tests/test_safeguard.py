@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from A1 import places, safeguard
+from A1 import jev, places, safeguard
 
 
 def resposta_json(dados):
@@ -55,13 +55,15 @@ class TestSafeguard(unittest.TestCase):
         }
         with (
             patch.dict(os.environ, {"OPENCODE_API_KEY": "chave-teste"}),
-            patch.object(safeguard, "urlopen", return_value=resposta_json(dados)) as abrir,
+            patch.object(jev, "urlopen", return_value=resposta_json(dados)) as abrir,
         ):
             resultado = safeguard.classificar_risco("Mensagem do diário")
         requisicao = abrir.call_args.args[0]
         corpo = json.loads(requisicao.data)
         self.assertEqual(corpo["state"], "Mensagem do diário")
         self.assertEqual(set(corpo["questions"]), {"autoagressao", "agressao"})
+        for pergunta in corpo["questions"].values():
+            self.assertEqual(set(pergunta), {"type", "instructions"})
         return resultado
 
     def test_classifica_as_duas_perguntas_na_mesma_requisicao(self):
