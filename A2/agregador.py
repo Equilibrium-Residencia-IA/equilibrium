@@ -7,6 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 from typing import Callable
 
+from A1.guardrails_a1 import motivo_bloqueio
 from A1.schema import CATEGORIAS, Categoria, Entrada, GRUPOS
 from A2.schema import Relatorio
 
@@ -45,7 +46,9 @@ def _observacoes_validas(texto: str) -> bool:
         " transtorno ",
     )
     texto_busca = f" {texto_limpo.casefold()} "
-    return not any(termo in texto_busca for termo in proibidas)
+    if any(termo in texto_busca for termo in proibidas):
+        return False
+    return motivo_bloqueio("A2_observacoes", texto_limpo) is None
 
 
 def _data_iso(valor: str) -> datetime:

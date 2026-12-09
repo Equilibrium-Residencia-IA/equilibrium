@@ -109,7 +109,9 @@ def _valido(texto: str) -> str | None:
         return f"longo demais ({len(texto)} caracteres)"
     if DIAGNOSTICO.search(texto):
         return "linguagem de diagnóstico"
-    return None
+    from A1.guardrails_a1 import motivo_bloqueio  # importado aqui: perfil roda com A1/ no sys.path
+
+    return motivo_bloqueio("perfil", texto)
 
 
 def atualizar_perfil(
