@@ -1,0 +1,1873 @@
+{
+  "modelo": "intfloat/multilingual-e5-base",
+  "revisao": "d128750597153bb5987e10b1c3493a34e5a4502a",
+  "tokenizers": "0.23.3",
+  "limite": 512,
+  "sha256": {
+    "curada": "7813d84f7554b53f5309dda1fd82c50b8c2c65bf84144296abf5505b46ee02f2",
+    "log": "955b0e56dfa4200980964843daaaefa3882d873b9c1294137220b35115ab4451",
+    "tokenizer": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+    "equilibrium-feature-ticket-241-chunking-context.zip": "5a6ba9055fe1f293ce10fd1357533b748349cf676e40d01c3748e9bcf87cfa82",
+    "rag_md_pipeline.py_no_zip": "16e5e0e0e0bfac497d18567fbcb934ba496e9599b63b3fac66b36beabed1486f",
+    "validar.py": "a0c800bfff63406f8cdb1e07e58852f3d55224f364e2b6f18d4b43d73041d36e",
+    "resultado_anterior": "0106673d2532570849c8d4207e1a03f52e3484d4e7a6163ffa16a9832fdedebc",
+    "script": "fb9b525d4b64f9291fecab9385db01973014be17e2a64be1a051f74699004287",
+    "revisao_contextos": "a6eddc3e69bd88307772b2ce74245d6f2573c02ca74c1715bb218a573e721056"
+  },
+  "documentos_sha256": {
+    "2005-scherer-ssi.md": "552655ef61b2bdf3d25676522e79486510743f43e04f1e22d89859566c3f228c",
+    "desenvolvimento-e-validacao-de-uma-escala-de-afetos-positivos-e-negativos.md": "b90084af123a4da1598514601f5e9c22665953c3f911ee96da57d6d35845a950",
+    "evidencias-de-validade-de-marcadores-reduzidos-para-a-avaliacao-da-personalidade-2.md": "ff802c456be166812249b9cdc25229a57cd031d47207e08db3ec23dc67c8c85f",
+    "evidencias-de-validade-de-marcadores-reduzidos-para-a-avaliacao-da-personalidade.md": "2cceba61a8063d48672416776568b37a46287fef99416adfa9eb034870ecc5e7",
+    "fazer-o-que-importa-em-tempo-de-estresse.md": "0d0bbbcd5128c83c7f054dbd7c647fb964dfad90f72106f43eaf535ab3371be6",
+    "normas-de-alerta-e-valencia-para-908-palavras-da-lingua-portuguesa.md": "b637b6e9a7d2f4f4663da6801715784c1d708837d2207b0898b077433d439676"
+  },
+  "originais_subdivididos": 116,
+  "originais_com_texto_intacto": 101,
+  "cortes": {
+    "fim": 125,
+    "bloco": 22,
+    "frase": 92,
+    "linha_de_tabela": 81,
+    "item": 20,
+    "antes_da_tabela": 1
+  },
+  "cabecalhos_repetidos": 45,
+  "variantes": {
+    "A": {
+      "entradas": 341,
+      "contextos": 71,
+      "maximo": 512,
+      "media": 372.2757,
+      "excedentes": 0,
+      "excedentes_antes": 130,
+      "pendencias": 219
+    },
+    "B": {
+      "entradas": 341,
+      "contextos": 42,
+      "maximo": 512,
+      "media": 366.563,
+      "excedentes": 0,
+      "excedentes_antes": 116,
+      "pendencias": 82
+    },
+    "C": {
+      "entradas": 341,
+      "contextos": 0,
+      "maximo": 512,
+      "media": 360.824,
+      "excedentes": 0,
+      "excedentes_antes": 104,
+      "pendencias": 0
+    }
+  },
+  "pendencias": [
+    {
+      "id_original": "022f00c146c4",
+      "id": "596f1c2c0c58",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "022f00c146c4",
+      "id": "1f2471423805",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "022f00c146c4",
+      "id": "1f2471423805",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "eaf030595348",
+      "id": "eaf030595348",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "9be7ddc56923",
+      "id": "e1a9de607915",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "9be7ddc56923",
+      "id": "e1a9de607915",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "9be7ddc56923",
+      "id": "2f692d29993c",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "9be7ddc56923",
+      "id": "2f692d29993c",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "685b3c0b3eea",
+      "id": "1df586f78458",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "685b3c0b3eea",
+      "id": "1df586f78458",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "685b3c0b3eea",
+      "id": "9eeb109dc42a",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "685b3c0b3eea",
+      "id": "9eeb109dc42a",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "c107b29ad313",
+      "id": "e385dbeb300c",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "c107b29ad313",
+      "id": "e385dbeb300c",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "c107b29ad313",
+      "id": "fa3ad9d11d70",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "c107b29ad313",
+      "id": "fa3ad9d11d70",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "28d1b5b0e35c",
+      "id": "931d7156e2e6",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Afirma que o termo emotions é usado em vez de emotions. O trecho distingue estados de humor de episódios emocionais."
+    },
+    {
+      "id_original": "28d1b5b0e35c",
+      "id": "f807d4ad3867",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Afirma que o termo emotions é usado em vez de emotions. O trecho distingue estados de humor de episódios emocionais."
+    },
+    {
+      "id_original": "1c828c80ffc7",
+      "id": "a7c4efee0ccb",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Introduz mordida como categoria. O trecho trata de posturas interpessoais ou de uma tabela de medidas da emoção, respectivamente."
+    },
+    {
+      "id_original": "1c828c80ffc7",
+      "id": "591545cb0fa7",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Introduz mordida como categoria. O trecho trata de posturas interpessoais ou de uma tabela de medidas da emoção, respectivamente."
+    },
+    {
+      "id_original": "d78c4798a70a",
+      "id": "d78c4798a70a",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O trecho discute quantas emoções existem e as propostas sobre emoções básicas."
+    },
+    {
+      "id_original": "98f14e007a98",
+      "id": "40b55ee5e007",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Introduz mordida como categoria. O trecho trata de posturas interpessoais ou de uma tabela de medidas da emoção, respectivamente."
+    },
+    {
+      "id_original": "98f14e007a98",
+      "id": "d45dbe94b010",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Introduz mordida como categoria. O trecho trata de posturas interpessoais ou de uma tabela de medidas da emoção, respectivamente."
+    },
+    {
+      "id_original": "962c25107a09",
+      "id": "5ec033a2e654",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "962c25107a09",
+      "id": "5ec033a2e654",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "962c25107a09",
+      "id": "6435d298c3b6",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "962c25107a09",
+      "id": "6435d298c3b6",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "962c25107a09",
+      "id": "466fb6520c91",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "962c25107a09",
+      "id": "466fb6520c91",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "962c25107a09",
+      "id": "8da73bdc4c64",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "962c25107a09",
+      "id": "8da73bdc4c64",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "7cf9ea762a0e",
+      "id": "bc1cc054b7e4",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "7cf9ea762a0e",
+      "id": "bc1cc054b7e4",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "7cf9ea762a0e",
+      "id": "c7193b212771",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "7cf9ea762a0e",
+      "id": "c7193b212771",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "a61f88fa46ac",
+      "id": "dd046a9e3b63",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui ao trecho título, seção ou autoria alheia ao artigo de Scherer. Conferir o cabeçalho do documento e a seção ou lista de referências do chunk."
+    },
+    {
+      "id_original": "a61f88fa46ac",
+      "id": "3c5ed5c80daa",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui ao trecho título, seção ou autoria alheia ao artigo de Scherer. Conferir o cabeçalho do documento e a seção ou lista de referências do chunk."
+    },
+    {
+      "id_original": "93847261f496",
+      "id": "218d8ca2732a",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "93847261f496",
+      "id": "08f5dca40290",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "2ff0d7cb41d7",
+      "id": "fdae7a721193",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "2ff0d7cb41d7",
+      "id": "fdae7a721193",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "2ff0d7cb41d7",
+      "id": "7dc66ac0412c",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "2ff0d7cb41d7",
+      "id": "7dc66ac0412c",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "780ab0c7afda",
+      "id": "7a55e4aae8fb",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "780ab0c7afda",
+      "id": "7a55e4aae8fb",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "640359671232",
+      "id": "e22aeddb2e0a",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "640359671232",
+      "id": "e22aeddb2e0a",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "f31f8b0d0fe8",
+      "id": "1ae066c3e431",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui ao trecho título, seção ou autoria alheia ao artigo de Scherer. Conferir o cabeçalho do documento e a seção ou lista de referências do chunk."
+    },
+    {
+      "id_original": "f31f8b0d0fe8",
+      "id": "2ebf30f00362",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui ao trecho título, seção ou autoria alheia ao artigo de Scherer. Conferir o cabeçalho do documento e a seção ou lista de referências do chunk."
+    },
+    {
+      "id_original": "14e70c2f5467",
+      "id": "ff245d11d650",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "14e70c2f5467",
+      "id": "ff245d11d650",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "20dddf840981",
+      "id": "dd3cb4705496",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "20dddf840981",
+      "id": "dd3cb4705496",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "20dddf840981",
+      "id": "7614d5996462",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "20dddf840981",
+      "id": "7614d5996462",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "6cc0e95c32c8",
+      "id": "a72709db65a0",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "6cc0e95c32c8",
+      "id": "a72709db65a0",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "6cc0e95c32c8",
+      "id": "b57b97b98469",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "6cc0e95c32c8",
+      "id": "b57b97b98469",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "b6f437d2fcfa",
+      "id": "a289061770f9",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "b6f437d2fcfa",
+      "id": "a289061770f9",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "b6f437d2fcfa",
+      "id": "bde5c8aeb8d1",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "b6f437d2fcfa",
+      "id": "bde5c8aeb8d1",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "b2ba47c60c37",
+      "id": "6a139bc7bea2",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "b2ba47c60c37",
+      "id": "6a139bc7bea2",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "b2ba47c60c37",
+      "id": "29211ca0fc09",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "b2ba47c60c37",
+      "id": "29211ca0fc09",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "0f847a5c7932",
+      "id": "d6340568d457",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "0f847a5c7932",
+      "id": "b5a81a03a728",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "d3ac92cdfddc",
+      "id": "ba1cc4a67e4f",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "d3ac92cdfddc",
+      "id": "ba1cc4a67e4f",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "d3ac92cdfddc",
+      "id": "b65595fdef62",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "d3ac92cdfddc",
+      "id": "b65595fdef62",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "548fcec2ab66",
+      "id": "19b597a92357",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "548fcec2ab66",
+      "id": "71be25bc4d5b",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "42131f5778d8",
+      "id": "c0da7af044e0",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "42131f5778d8",
+      "id": "c0da7af044e0",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "42131f5778d8",
+      "id": "e73ad9b33346",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "42131f5778d8",
+      "id": "e73ad9b33346",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "116bc2705f67",
+      "id": "9e3fee8de3ac",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "116bc2705f67",
+      "id": "c0fdc88b849d",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "116bc2705f67",
+      "id": "c0fdc88b849d",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "9afd94d4446e",
+      "id": "82fa5754719a",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "9afd94d4446e",
+      "id": "82fa5754719a",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "9afd94d4446e",
+      "id": "2f347ef32b10",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "9afd94d4446e",
+      "id": "2f347ef32b10",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "82daca3e70a8",
+      "id": "8c351d235607",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "82daca3e70a8",
+      "id": "5e39ac35b072",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "6f6a982cc095",
+      "id": "9c6b561d8b5e",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "6f6a982cc095",
+      "id": "9c6b561d8b5e",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "6f6a982cc095",
+      "id": "3a9a858b4241",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "6f6a982cc095",
+      "id": "3a9a858b4241",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "c2b1bcdb35a0",
+      "id": "56486c2b5c6b",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Confunde um instrumento ou uma referência citada com o estudo que contém o trecho, ou atribui à referência a análise da Escala de Afetos."
+    },
+    {
+      "id_original": "c2b1bcdb35a0",
+      "id": "fb9110ab367e",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Confunde um instrumento ou uma referência citada com o estudo que contém o trecho, ou atribui à referência a análise da Escala de Afetos."
+    },
+    {
+      "id_original": "4210d1273991",
+      "id": "854c6f5b9393",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o resumo do estudo sobre o ERQ a Lawton et al. O artigo tem autoria de Batistoni et al."
+    },
+    {
+      "id_original": "4210d1273991",
+      "id": "421617404bc9",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o resumo do estudo sobre o ERQ a Lawton et al. O artigo tem autoria de Batistoni et al."
+    },
+    {
+      "id_original": "6d26d8084799",
+      "id": "8b1764ae51b0",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "6d26d8084799",
+      "id": "84e7a23aa321",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "a66aba7f7037",
+      "id": "fcd7700c0f9d",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "a66aba7f7037",
+      "id": "e119cca73bb9",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "62b4339d2c9d",
+      "id": "bede46ac1f2e",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "62b4339d2c9d",
+      "id": "faf878cd5888",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "39c6d9694bbc",
+      "id": "39c6d9694bbc",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Confunde o PANAS, medida de afetos positivos e negativos, com um instrumento de reavaliação cognitiva."
+    },
+    {
+      "id_original": "1efcf07c0dfa",
+      "id": "aa67501fdac3",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "1efcf07c0dfa",
+      "id": "411ebb3f7eb3",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "70a66028632b",
+      "id": "7020848d4393",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "70a66028632b",
+      "id": "b51b52f9a637",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "e409a114d64c",
+      "id": "7a1f53aec523",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "e409a114d64c",
+      "id": "7a1f53aec523",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "e409a114d64c",
+      "id": "3ffc20ca7ac0",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "e409a114d64c",
+      "id": "3ffc20ca7ac0",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "516d21df932d",
+      "id": "9d8c918831ab",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "516d21df932d",
+      "id": "ba5335ae0df7",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "0b0933e4d517",
+      "id": "ef477e3e2dde",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "0b0933e4d517",
+      "id": "fa9ae4bb4f24",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "0b0933e4d517",
+      "id": "2518cb716ba8",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "0b0933e4d517",
+      "id": "7245a5dfbb8b",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Apresenta Educação Permanente como título do artigo. A seção Método identifica esse nome como o projeto do qual faz parte o estudo sobre o ERQ."
+    },
+    {
+      "id_original": "786aabdea661",
+      "id": "ed5f408dea67",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "786aabdea661",
+      "id": "ed5f408dea67",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "786aabdea661",
+      "id": "7c6efbff7439",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "786aabdea661",
+      "id": "7c6efbff7439",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "786aabdea661",
+      "id": "d09d0be47db5",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "786aabdea661",
+      "id": "d09d0be47db5",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "786aabdea661",
+      "id": "37ae8dd0e6c9",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "786aabdea661",
+      "id": "37ae8dd0e6c9",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "bd627979b357",
+      "id": "13388d0a72ab",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "bd627979b357",
+      "id": "105450a7500b",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "cf26142c82e2",
+      "id": "7642fe129c5c",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "cf26142c82e2",
+      "id": "7642fe129c5c",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "cf26142c82e2",
+      "id": "1cf060c40d76",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "cf26142c82e2",
+      "id": "1cf060c40d76",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "2c1c6c971e8d",
+      "id": "7c1ac394c443",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "2c1c6c971e8d",
+      "id": "7c1ac394c443",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "2c1c6c971e8d",
+      "id": "2c65ff4e8ee9",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "2c1c6c971e8d",
+      "id": "2c65ff4e8ee9",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "0789b7b6b258",
+      "id": "58a4682d64cf",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "0789b7b6b258",
+      "id": "58a4682d64cf",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "0789b7b6b258",
+      "id": "a135543f9d21",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "0789b7b6b258",
+      "id": "a135543f9d21",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "9363e35853b4",
+      "id": "c726c64c9ad9",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "9363e35853b4",
+      "id": "c726c64c9ad9",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "9363e35853b4",
+      "id": "e8fa05e2e692",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "9363e35853b4",
+      "id": "e8fa05e2e692",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "5b24011259bd",
+      "id": "26fac97dc359",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "5b24011259bd",
+      "id": "26fac97dc359",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "0bb96907b3c1",
+      "id": "36e56e4c0148",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o trecho a um artigo diferente ou transforma o título de uma seção em publicação independente. O cabeçalho identifica o estudo sobre marcadores reduzidos dos Cinco Grandes Fatores."
+    },
+    {
+      "id_original": "0bb96907b3c1",
+      "id": "4f39feb0e1df",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o trecho a um artigo diferente ou transforma o título de uma seção em publicação independente. O cabeçalho identifica o estudo sobre marcadores reduzidos dos Cinco Grandes Fatores."
+    },
+    {
+      "id_original": "dee4d2a04d33",
+      "id": "dee4d2a04d33",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o trecho a um artigo diferente ou transforma o título de uma seção em publicação independente. O cabeçalho identifica o estudo sobre marcadores reduzidos dos Cinco Grandes Fatores."
+    },
+    {
+      "id_original": "b6df70b60fbd",
+      "id": "b6df70b60fbd",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o trecho a um artigo diferente ou transforma o título de uma seção em publicação independente. O cabeçalho identifica o estudo sobre marcadores reduzidos dos Cinco Grandes Fatores."
+    },
+    {
+      "id_original": "cf6442a18f7c",
+      "id": "38ad5af750e5",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o trecho a um artigo diferente ou transforma o título de uma seção em publicação independente. O cabeçalho identifica o estudo sobre marcadores reduzidos dos Cinco Grandes Fatores."
+    },
+    {
+      "id_original": "cf6442a18f7c",
+      "id": "dbe8ebee2b26",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o trecho a um artigo diferente ou transforma o título de uma seção em publicação independente. O cabeçalho identifica o estudo sobre marcadores reduzidos dos Cinco Grandes Fatores."
+    },
+    {
+      "id_original": "ae62f2381293",
+      "id": "927f9483d824",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "ae62f2381293",
+      "id": "927f9483d824",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "ae62f2381293",
+      "id": "8c878d653608",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "ae62f2381293",
+      "id": "8c878d653608",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "8788e8709772",
+      "id": "fbbbe0f6cacf",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o trecho a um artigo diferente ou transforma o título de uma seção em publicação independente. O cabeçalho identifica o estudo sobre marcadores reduzidos dos Cinco Grandes Fatores."
+    },
+    {
+      "id_original": "8788e8709772",
+      "id": "110c49f5eac6",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o trecho a um artigo diferente ou transforma o título de uma seção em publicação independente. O cabeçalho identifica o estudo sobre marcadores reduzidos dos Cinco Grandes Fatores."
+    },
+    {
+      "id_original": "8788e8709772",
+      "id": "2a42169a6727",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o trecho a um artigo diferente ou transforma o título de uma seção em publicação independente. O cabeçalho identifica o estudo sobre marcadores reduzidos dos Cinco Grandes Fatores."
+    },
+    {
+      "id_original": "b750cdc2d1a0",
+      "id": "cca9f696c7b7",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o trecho a um artigo diferente ou transforma o título de uma seção em publicação independente. O cabeçalho identifica o estudo sobre marcadores reduzidos dos Cinco Grandes Fatores."
+    },
+    {
+      "id_original": "b750cdc2d1a0",
+      "id": "7c441983df3f",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o trecho a um artigo diferente ou transforma o título de uma seção em publicação independente. O cabeçalho identifica o estudo sobre marcadores reduzidos dos Cinco Grandes Fatores."
+    },
+    {
+      "id_original": "2ce129b0f8d9",
+      "id": "0415d8951bab",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "2ce129b0f8d9",
+      "id": "0415d8951bab",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "2ce129b0f8d9",
+      "id": "6c65082c576e",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "2ce129b0f8d9",
+      "id": "6c65082c576e",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "b6698a2f8521",
+      "id": "ed8e24ddd4b8",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o trecho a um artigo diferente ou transforma o título de uma seção em publicação independente. O cabeçalho identifica o estudo sobre marcadores reduzidos dos Cinco Grandes Fatores."
+    },
+    {
+      "id_original": "b6698a2f8521",
+      "id": "9fba1581ea17",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui o trecho a um artigo diferente ou transforma o título de uma seção em publicação independente. O cabeçalho identifica o estudo sobre marcadores reduzidos dos Cinco Grandes Fatores."
+    },
+    {
+      "id_original": "a8d44a27dc98",
+      "id": "249c452e8c1c",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "a8d44a27dc98",
+      "id": "a6c7031571f4",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "4bc51ca5d04c",
+      "id": "4bc51ca5d04c",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido em “onde”. Atribui a seção Sobre este guia à parte Por os pés no chão."
+    },
+    {
+      "id_original": "2fff7c734696",
+      "id": "ffa3287786e1",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "2fff7c734696",
+      "id": "ffa3287786e1",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "2fff7c734696",
+      "id": "9c4607659e47",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "2fff7c734696",
+      "id": "9c4607659e47",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "ddbe530a8462",
+      "id": "057a22427b7a",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "ddbe530a8462",
+      "id": "057a22427b7a",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "ddbe530a8462",
+      "id": "2e44ff0d77df",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "ddbe530a8462",
+      "id": "2e44ff0d77df",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "36e47280711d",
+      "id": "a44bbb019c03",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "36e47280711d",
+      "id": "a44bbb019c03",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "36e47280711d",
+      "id": "4171ee637e85",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "36e47280711d",
+      "id": "4171ee637e85",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "f48733968741",
+      "id": "bab2be8bfa6e",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "f48733968741",
+      "id": "bab2be8bfa6e",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "68e2f779f69a",
+      "id": "995925c3776b",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "68e2f779f69a",
+      "id": "995925c3776b",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "68e2f779f69a",
+      "id": "ef9d38a3f400",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "68e2f779f69a",
+      "id": "ef9d38a3f400",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "55d2cb301c8e",
+      "id": "45349068d8b0",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "55d2cb301c8e",
+      "id": "45349068d8b0",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "260899bd76fa",
+      "id": "3a2b42a2db56",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "260899bd76fa",
+      "id": "3a2b42a2db56",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "260899bd76fa",
+      "id": "94360450bdee",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "260899bd76fa",
+      "id": "94360450bdee",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "13715119146e",
+      "id": "c005f0dc511e",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "13715119146e",
+      "id": "c005f0dc511e",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "998d10fabfe3",
+      "id": "998d10fabfe3",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "1581070a8194",
+      "id": "e85db4536d2b",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "1581070a8194",
+      "id": "73adbebbbc7a",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "cec3a26c808d",
+      "id": "f6b65de6cc01",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "cec3a26c808d",
+      "id": "f6b65de6cc01",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "cec3a26c808d",
+      "id": "e94203acdc89",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "cec3a26c808d",
+      "id": "e94203acdc89",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "243f6780bb01",
+      "id": "053b5a150ca2",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "243f6780bb01",
+      "id": "053b5a150ca2",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "243f6780bb01",
+      "id": "a4a3fd9c21b1",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "243f6780bb01",
+      "id": "a4a3fd9c21b1",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "b50eca68e872",
+      "id": "b50eca68e872",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui título de periódico, série ou ano incompatível com o documento. A fonte de Oliveira et al. registra recebimento em 2011 e aceite em 2012."
+    },
+    {
+      "id_original": "833fc162d585",
+      "id": "9ad382c7946c",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui título de periódico, série ou ano incompatível com o documento. A fonte de Oliveira et al. registra recebimento em 2011 e aceite em 2012."
+    },
+    {
+      "id_original": "833fc162d585",
+      "id": "ab6f08e73d0d",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui título de periódico, série ou ano incompatível com o documento. A fonte de Oliveira et al. registra recebimento em 2011 e aceite em 2012."
+    },
+    {
+      "id_original": "5a2d5e8bd591",
+      "id": "e6d11d5229b6",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "5a2d5e8bd591",
+      "id": "e3386601e041",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "5a2d5e8bd591",
+      "id": "e3386601e041",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "eea4a4cc49c5",
+      "id": "bc93f06aa62c",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "eea4a4cc49c5",
+      "id": "96a7fe4448cc",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Contexto interrompido, sem um prefixo completo e fiel aproveitável no recorte."
+    },
+    {
+      "id_original": "67358972d3c1",
+      "id": "916b0a3d0312",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "67358972d3c1",
+      "id": "916b0a3d0312",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "67358972d3c1",
+      "id": "ca31eacc176a",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Final interrompido. Mantido o prefixo completo, conferido com o trecho."
+    },
+    {
+      "id_original": "67358972d3c1",
+      "id": "ca31eacc176a",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "8e035c1a6535",
+      "id": "8e035c1a6535",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. Atribui título de periódico, série ou ano incompatível com o documento. A fonte de Oliveira et al. registra recebimento em 2011 e aceite em 2012."
+    },
+    {
+      "id_original": "3bcfa9403d9f",
+      "id": "9c9f3b8059c0",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "3bcfa9403d9f",
+      "id": "9c9f3b8059c0",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "3bcfa9403d9f",
+      "id": "ad49f4b0a744",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "3bcfa9403d9f",
+      "id": "ad49f4b0a744",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "031213a33823",
+      "id": "766816882143",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "031213a33823",
+      "id": "766816882143",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "031213a33823",
+      "id": "c2a3379290ec",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "031213a33823",
+      "id": "c2a3379290ec",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "e5889e972f9c",
+      "id": "a28dc52cecb2",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "e5889e972f9c",
+      "id": "a28dc52cecb2",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "e5889e972f9c",
+      "id": "24962be0589c",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "e5889e972f9c",
+      "id": "24962be0589c",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "73ad258e7c3e",
+      "id": "b27c3b7b4338",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "73ad258e7c3e",
+      "id": "b27c3b7b4338",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "73ad258e7c3e",
+      "id": "70ceccb864da",
+      "variante": "A",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "73ad258e7c3e",
+      "id": "70ceccb864da",
+      "variante": "B",
+      "motivo": "Sem evidência suficiente de que o contexto integral descreve esta parte."
+    },
+    {
+      "id_original": "99e6ef80498f",
+      "id": "f629b7a2a1f7",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "99e6ef80498f",
+      "id": "c41de4b0443d",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "17a89430a4a5",
+      "id": "ce0c86dfe907",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "17a89430a4a5",
+      "id": "fe07edc57ddb",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "daeba38acd08",
+      "id": "10d9ef5d1fe6",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "daeba38acd08",
+      "id": "5e9304a67a7e",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "a9bd45dca442",
+      "id": "46b2680bac0b",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "a9bd45dca442",
+      "id": "069ff069ba3a",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "d34f30cb04e5",
+      "id": "b0808139dad2",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "d34f30cb04e5",
+      "id": "6186cdb99d64",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "5fc3fcdac6bf",
+      "id": "5fc3fcdac6bf",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "d52a7a700432",
+      "id": "7eeafb509d03",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "d52a7a700432",
+      "id": "44a3b7bb10e7",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "a94f7879ff3e",
+      "id": "199eba60a234",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "a94f7879ff3e",
+      "id": "293e3da627e7",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "9da0b0f07b27",
+      "id": "4e310b8b7b04",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "9da0b0f07b27",
+      "id": "6751b2dd5170",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "ca3212c39937",
+      "id": "ca3212c39937",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "594501058c4f",
+      "id": "cc8b6d4ee99f",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "594501058c4f",
+      "id": "0e7242c365e6",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "e161f00eab80",
+      "id": "f24831ffa6ad",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "e161f00eab80",
+      "id": "89d7375e7298",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "092a7bb621d4",
+      "id": "39aba6c07295",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "092a7bb621d4",
+      "id": "825d3f8a8342",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "cd0c2991b086",
+      "id": "cd0c2991b086",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "11ac9c8940f1",
+      "id": "31ef4848fbb7",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "11ac9c8940f1",
+      "id": "f52bb1ab9bbf",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "fce0f9d51f61",
+      "id": "20c5a28c5b29",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "fce0f9d51f61",
+      "id": "7db145017676",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "167664a2e58c",
+      "id": "fb537fdd7b9d",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "167664a2e58c",
+      "id": "d15ed93fb1cf",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "3cba8903cd2b",
+      "id": "ba3a898e94e5",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "3cba8903cd2b",
+      "id": "822c7795ec97",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "cce1c3cd08f0",
+      "id": "c71bfdc75c25",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "cce1c3cd08f0",
+      "id": "a944b3c1c64b",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "5ff550293254",
+      "id": "31fdcc83b2c4",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "5ff550293254",
+      "id": "1d3d1c0a0f7e",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "9d4088cb9f9e",
+      "id": "483d62931f77",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "9d4088cb9f9e",
+      "id": "cc10c7e8cb60",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "1524a49378f5",
+      "id": "632fcd637451",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "1524a49378f5",
+      "id": "6210891187e4",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "e7d62b15614b",
+      "id": "d4895ccfa971",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "e7d62b15614b",
+      "id": "c55890928065",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "7b2b456db6bb",
+      "id": "3002e36f9901",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "7b2b456db6bb",
+      "id": "5e8d6c71e14f",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "3b6fe105a7df",
+      "id": "b3c146c0c9ae",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "3b6fe105a7df",
+      "id": "6e4022dac2a7",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "c7e952aa95ff",
+      "id": "c7e952aa95ff",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "efe2b35f6883",
+      "id": "652d9334665b",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "efe2b35f6883",
+      "id": "b28a02698626",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "7a605442f8cb",
+      "id": "edd1ba6a5da7",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "7a605442f8cb",
+      "id": "b299052c8a17",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "e452ce06bf0b",
+      "id": "d005f47b0ab5",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "e452ce06bf0b",
+      "id": "8b80efe43b6f",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "91bfbebba9e9",
+      "id": "91bfbebba9e9",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "20fa4501e9a4",
+      "id": "ce0a16412a3b",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "20fa4501e9a4",
+      "id": "14814b13b1b1",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "1a23e0242d04",
+      "id": "8921939234c4",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "1a23e0242d04",
+      "id": "5181ca61aa42",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "762aff5c9eb3",
+      "id": "f4b3a664a9d7",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "762aff5c9eb3",
+      "id": "0f7fd9e00999",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "3bbaa35f94d4",
+      "id": "cb926cf20347",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "3bbaa35f94d4",
+      "id": "ae8aca0d814b",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "f3ae8790339e",
+      "id": "c7154e1d24c1",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "f3ae8790339e",
+      "id": "dc41d222cfd6",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    },
+    {
+      "id_original": "f3ae8790339e",
+      "id": "9e19cf21a88e",
+      "variante": "A",
+      "motivo": "O contexto original foi removido ou cortado na revisão. O chunk contém linhas da tabela de médias e desvios-padrão por palavra. O contexto atribui ao trecho amostra, método, coleta ou análise de emoções, ou cita 2007 para o estudo recebido em 2011."
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "verified": true,
+  "variants": {
+    "A": {
+      "corpus_sha256_ok": true,
+      "index_sha256_ok": true,
+      "query_top5_ids_and_scores_ok": true,
+      "chunks": 341,
+      "dimension": 768,
+      "norm_min": 0.9999999403953552,
+      "norm_max": 1.0000001192092896
+    },
+    "B": {
+      "corpus_sha256_ok": true,
+      "index_sha256_ok": true,
+      "query_top5_ids_and_scores_ok": true,
+      "chunks": 341,
+      "dimension": 768,
+      "norm_min": 0.9999999403953552,
+      "norm_max": 1.0000001192092896
+    },
+    "C": {
+      "corpus_sha256_ok": true,
+      "index_sha256_ok": true,
+      "query_top5_ids_and_scores_ok": true,
+      "chunks": 341,
+      "dimension": 768,
+      "norm_min": 0.9999999403953552,
+      "norm_max": 1.0000001192092896
+    }
+  }
+}

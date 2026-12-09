@@ -1,0 +1,122 @@
+[
+  {
+    "arquivo": "01_Auditoria/README_original.md",
+    "bytes": 4553,
+    "sha256": "13593bb5386d612302535aa76abe8d957599b7b54eb684cee0792c7be92749a6"
+  },
+  {
+    "arquivo": "01_Auditoria/auditoria_original.json",
+    "bytes": 273129,
+    "sha256": "0106673d2532570849c8d4207e1a03f52e3484d4e7a6163ffa16a9832fdedebc"
+  },
+  {
+    "arquivo": "01_Auditoria/mapa-ids.json",
+    "bytes": 388209,
+    "sha256": "b69cb019e77533fb952da4d1a2b736a71f231ed10ac1cb0e484ac9c8cd29b28e"
+  },
+  {
+    "arquivo": "01_Auditoria/resultado_correcao.json",
+    "bytes": 83347,
+    "sha256": "835cec4ec14fa71a662f872159e6ef48a0ac522ed0f9bcb35abce9a93e8b6e90"
+  },
+  {
+    "arquivo": "01_Auditoria/verificacao_correcao.json",
+    "bytes": 3581,
+    "sha256": "cea68d1d88ccab303c657055da7ecbf3b30bdc8c881ba8b6c62ac3bbe2d74970"
+  },
+  {
+    "arquivo": "02_Corpora/corpus-A.json",
+    "bytes": 6279479,
+    "sha256": "ca8abe4e6c40069e65625b302f90019a9ca460f19dd016601160181598f42852"
+  },
+  {
+    "arquivo": "02_Corpora/corpus-B.json",
+    "bytes": 6263473,
+    "sha256": "ba1c54f595ef7f6740b157012537e65f78262a714772e830eb36fb0c5676c758"
+  },
+  {
+    "arquivo": "02_Corpora/corpus-C.json",
+    "bytes": 6247300,
+    "sha256": "c41a807070b278652cd2d1e561f8b689c2b9cf05725a9a5ef7953ee7e30c004a"
+  },
+  {
+    "arquivo": "03_Busca_Lexical/README_original.md",
+    "bytes": 616,
+    "sha256": "1ca548c5cbc63f6f27a8b066922a3a390a5e08a1b8a53f1b9ba8ee26a3510cbd"
+  },
+  {
+    "arquivo": "03_Busca_Lexical/ensaio_BM25_A_B_C.json",
+    "bytes": 26085,
+    "sha256": "d7638b126a22870d4c9d12eb9627d9f575f38c82e9a5b6137956c6ed2413bc54"
+  },
+  {
+    "arquivo": "03_Busca_Lexical/piloto_bm25.py",
+    "bytes": 2654,
+    "sha256": "f8633a90eac2d7bb8af387b076d8ff4c51868257644b4031280e52abac18ac5b"
+  },
+  {
+    "arquivo": "04_Busca_Vetorial/indice-A.npy",
+    "bytes": 1047680,
+    "sha256": "ab140b0b6490a0eabdf772357e98bff96f444bee74073ce116aeac6b65f9d6f9"
+  },
+  {
+    "arquivo": "04_Busca_Vetorial/indice-B.npy",
+    "bytes": 1047680,
+    "sha256": "a0cd7efd60a7a1afae67c40996f18ab36e7341ea0a576f9e20d6b85136f1cc6b"
+  },
+  {
+    "arquivo": "04_Busca_Vetorial/indice-C.npy",
+    "bytes": 1047680,
+    "sha256": "26603ea39fba0ceb9459128479af1f79049e5ff0d025acf5c9c7b275bd9c0724"
+  },
+  {
+    "arquivo": "04_Busca_Vetorial/relatorio_original.md",
+    "bytes": 8768,
+    "sha256": "76849c36dfa2003e84bb60e5b1cba705202b53b2dc98c1b32a913d88d850cc96"
+  },
+  {
+    "arquivo": "04_Busca_Vetorial/resultados.json",
+    "bytes": 56833,
+    "sha256": "5eb2a95ac4223fe31f552ae7788eb7edf7f07a81bd3da40ebc44b71c08798e60"
+  },
+  {
+    "arquivo": "04_Busca_Vetorial/verificacao.json",
+    "bytes": 810,
+    "sha256": "09ffb5026f82c1ec7fa3594c6293a5b1d306f439ff4ecc1baac23a7d3c251df4"
+  },
+  {
+    "arquivo": "05_Scripts_Originais/auditoria_inicial_validar.py",
+    "bytes": 5936,
+    "sha256": "a0c800bfff63406f8cdb1e07e58852f3d55224f364e2b6f18d4b43d73041d36e"
+  },
+  {
+    "arquivo": "05_Scripts_Originais/reestruturar_corrigir.py",
+    "bytes": 16610,
+    "sha256": "fb9b525d4b64f9291fecab9385db01973014be17e2a64be1a051f74699004287"
+  },
+  {
+    "arquivo": "05_Scripts_Originais/verificar_correcao.py",
+    "bytes": 7488,
+    "sha256": "783c85bb13ec803e7fd1fcb8c9c9c59182a8d9e82f49855bc9131076c8215c9f"
+  },
+  {
+    "arquivo": "05_Scripts_Originais/vetorial_executar.py",
+    "bytes": 5292,
+    "sha256": "279b9815532f66d64ad4f3269e30b880b8e38a508b6422345c87bfd79189d398"
+  },
+  {
+    "arquivo": "05_Scripts_Originais/vetorial_verificar_resultados.py",
+    "bytes": 2647,
+    "sha256": "f8b800c844476f210fd28bb0c0500ea5e1e13cdddae95adef7518b75124c0071"
+  },
+  {
+    "arquivo": "README.md",
+    "bytes": 3365,
+    "sha256": "d359d531cd96c247f78d0ee520aba0a2d73e88e4992d2caf7b901f98faa64ac8"
+  },
+  {
+    "arquivo": "RESUMO_PARA_JIRA.md",
+    "bytes": 958,
+    "sha256": "3bb3ec1a4cf7ea5c9a08086d1900da152f7325a3236d71425babb7bf757d2ac2"
+  }
+]

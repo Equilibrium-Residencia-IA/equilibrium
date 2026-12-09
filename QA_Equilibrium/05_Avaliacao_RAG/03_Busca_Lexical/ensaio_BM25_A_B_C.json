@@ -1,0 +1,290 @@
+{
+  "tipo": "ensaio exploratorio BM25 puro; NAO E5/hibrido/reranker/A1",
+  "consulta": "quais estratégias eficazes para reduzir o estresse relacionado ao trabalho?",
+  "origem_consulta": "RAG-002_20261201_145214_piloto.json",
+  "golden_set": "nao validado",
+  "parametros": {
+    "k1": 1.5,
+    "b": 0.75,
+    "tokenizacao": "regex unicode words, casefold, sem stemming nem stopwords",
+    "top_k": 10
+  },
+  "variantes": {
+    "A": {
+      "quantidade": 341,
+      "sha256": "ca8abe4e6c40069e65625b302f90019a9ca460f19dd016601160181598f42852",
+      "top_10": [
+        {
+          "rank": 1,
+          "score_bm25": 13.908442,
+          "id": "4bc51ca5d04c",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "### SOBRE ESTE GUIA\n\nEste livro tem cinco seções, cada uma com uma ideia e uma técnica novas para lidar com o estresse. Elas são fáceis de aprender e podem ser usadas alguns minutos por dia para ajudar a reduzir o seu estresse. Você pode ler uma seção a cada dois ou três dias e dedicar algum tempo para praticar os exercícios e usar o que aprendeu nos dias entre uma seção e outra. Outra opção é ler o livro todo de uma vez, aplicando o que você conseguir, e depois lê-lo novamente, indo mais devagar para apreciar as ideias e praticar as técnicas. "
+        },
+        {
+          "rank": 2,
+          "score_bm25": 12.768486,
+          "id": "35fb6c8bc19d",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": true,
+          "trecho": "A publicação é uma adaptação para o Caribe de “Doing What Matters in Times of Stress: An Illustrated Guide”, uma publicação da Organização Mundial da Saúde para auxiliar na implementação das suas recomendações para controle do estresse.\n\nEste guia é para todos os que estejam vivenciando estresse, desde pais e outros cuidadores até profissionais de saúde que trabalham em situações difíceis. Baseado nas evidências disponíveis e extensos testes no campo, o guia fornece informações e habilidades práticas para ajudar a lidar com as adversidades. Os "
+        },
+        {
+          "rank": 3,
+          "score_bm25": 11.367442,
+          "id": "c005f0dc511e",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "### Escolha seus valores\n\nEIS UMA LISTA PARA AJUDAR VOCÊ A ESCLARECER SEUS VALORES. ESSES NÃO SÃO OS VALORES “CERTOS” OU “MELHORES”, SÃO APENAS ALGUNS VALORES COMUNS:\n\nSELECIONE TRÊS OU QUATRO VALORES QUE LHE PAREÇAM MAIS IMPORTANTES E ANOTE-OS PARA SE LEMBRAR DELES.\n\n| Gentileza | Disciplina | Respeito |\n| :--- | :--- | :--- |\n| Zelo | Empenho | Honradez |\n| Generosidade | Comprometimento | Cortesia |\n| Amparo | Coragem | Integridade |\n| Solicitude | Persistência | Justiça |\n| Paciência | Compaixão | ... |\n| Responsabilidade | Gratidão | ... |"
+        },
+        {
+          "rank": 4,
+          "score_bm25": 10.575285,
+          "id": "187e198add9b",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": true,
+          "trecho": "## AGRADECIMENTOS\n\nEsta publicação não seria possível sem o compromisso constante do Banco de Desenvolvimento do Caribe (BDC), principalmente da Sra. Kimberley Gittens e do Sr. Lothar Mikulla, que ofereceram apoio de revisão e facilitaram o recebimento de feedback de especialistas do BDC e de redes de jovens do Caribe.\n\nAgradecemos à Sra. Laure Garancher, gestora de projetos da The Ink Link, que preparou o esboço do guia adaptado e coordenou o trabalho do ilustrador, Sess, e do designer gráfico, Sr. Guillaume Biasse.\n\nAgradecemos também à Sra. "
+        },
+        {
+          "rank": 5,
+          "score_bm25": 9.978671,
+          "id": "ef9d6e72ec74",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": true,
+          "trecho": "A Organização Pan-Americana da Saúde (OPAS) desenvolveu este guia de manejo do estresse para ajudar você a lidar com as adversidades. O guia é uma adaptação para o Caribe da publicação da Organização Mundial da Saúde (OMS) Doing What Matters in Times of Stress: An Illustrated Guide, que auxilia na implementação das recomendações da OMS para controle do estresse.\n\nQualquer pessoa, em qualquer lugar, pode sofrer altos níveis de estresse. Existem muitos motivos para o estresse, incluindo dificuldades pessoais (como conflito com entes queridos, sol"
+        },
+        {
+          "rank": 6,
+          "score_bm25": 9.654032,
+          "id": "7f0612b1cc66",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "### Como lidar com situações difíceis\n\nAGORA VOCÊ JÁ CONHECE TRÊS FERRAMENTAS PODEROSAS: DESPRENDER-SE, ATERRAR-SE E AGIR CONFORME SEUS VALORES.\n\nMAS TAMBÉM TEMOS MUITO PROBLEMAS!\n\nSIM! E EXISTEM TRÊS ESTRATÉGIAS PARA QUALQUER SITUAÇÃO DIFÍCIL.\n\nQUAIS SÃO ELAS?\n\n1. Ir embora.\n2. Mudar o que pode ser mudado, aceitar a dor que não pode ser mudada e viver conforme os seus valores.\n3. Desistir e se afastar dos seus valores.\n\nMAS ÀS VEZES NÃO É POSSÍVEL IR EMBORA...\n\nMAS EU NÃO GOSTO DE DESISTIR E ME AFASTAR DOS MEUS VALORES. ELES SÃO IMPORTANTES PA"
+        },
+        {
+          "rank": 7,
+          "score_bm25": 9.424311,
+          "id": "a6fbc84324fe",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "Precisamos “nos aterrar” quando as tempestades emocionais aparecem. Para isso, **nos engajamos** com o mundo ao nosso redor e **nos concentramos** no que estamos fazendo.\n\n> O PRIMEIRO PASSO É NOTAR COMO VOCÊ ESTÁ SE SENTINDO E O QUE VOCÊ ESTÁ PENSANDO.\n\nEm seguida, **desacelere e conecte-se** com seu corpo. Respire mais devagar. Esvazie totalmente os pulmões. Deixe-os encher novamente o mais lentamente possível.\n\n[descrição visual: Três ilustrações de perfil de uma pessoa demonstrando respiração lenta, com setas indicando entrada e saída de ar"
+        },
+        {
+          "rank": 8,
+          "score_bm25": 9.149691,
+          "id": "38ad5af750e5",
+          "documento": "evidencias-de-validade-de-marcadores-reduzidos-para-a-avaliacao-da-personalidade.md",
+          "contexto": false,
+          "trecho": "## Medidas breves para a avaliação dos CGF\n\nTendo em vista sua utilidade em diversos contextos de pesquisa, cada vez mais os autores têm investigado evidências de validade de medidas breves para a avaliação da personalidade no modelo dos CGF (Gosling, Rentfrow, & Swann, 2003; Herzberg & Brähler, 2006; Mlačić, & Goldberg, 2007; Muck, Hell, & Gosling, 2007; Saucier, 1994; Thompson, 2008). As principais medidas breves para avaliar os CGF são compostas por adjetivos corriqueiramente empregados pelos indivíduos leigos para descrever características "
+        },
+        {
+          "rank": 9,
+          "score_bm25": 9.090703,
+          "id": "aa67501fdac3",
+          "documento": "evidencias-de-validade-de-marcadores-reduzidos-para-a-avaliacao-da-personalidade-2.md",
+          "contexto": false,
+          "trecho": "Selecionou-se do protocolo as seguintes medidas: _Variáveis Sociodemográficas_ : Gênero, idade, escolaridade (por anos de estudo), renda (por faixas salariais) e estado civil.\n\n_Questionário de Regulação Emocional_ – QRE ( _Emotion Regulation Questionnaire_ – ERQ; Gross & John, 2003), que consiste numa medida de autorrelato de 10 itens a respeito de duas estratégias comuns pelas quais as pessoas podem regular as emoções: 4 itens medem supressão das emoções e 6 medem o uso da estratégia de reavaliação das emoções. As respostas aos itens são resp"
+        },
+        {
+          "rank": 10,
+          "score_bm25": 8.72792,
+          "id": "029b7d69ef33",
+          "documento": "normas-de-alerta-e-valencia-para-908-palavras-da-lingua-portuguesa.md",
+          "contexto": false,
+          "trecho": "O tempo para localizar um rosto com expressão de raiva é menor do que se o rosto for neutro ou alegre (Ohman, Lundqvist, & Esteves, 2001), ou para localizar cobras e aranhas misturadas a outros estímulos naturais (Ohman, Flykt, & Esteves, 2001).\n\nAs pesquisas de neuroimagem e neurofisiologia ainda não concordaram sobre quais são as regiões envolvidas no processamento das dimensões emocionais do alerta e da valência. Kim, Park, Lee e Sohn (2001) verificaram que a amígdala direita é ativada pela valência e não pelo alerta, o contrário ocorrendo c"
+        }
+      ],
+      "top_4_documentos": [
+        "fazer-o-que-importa-em-tempo-de-estresse.md",
+        "fazer-o-que-importa-em-tempo-de-estresse.md",
+        "fazer-o-que-importa-em-tempo-de-estresse.md",
+        "fazer-o-que-importa-em-tempo-de-estresse.md"
+      ]
+    },
+    "B": {
+      "quantidade": 341,
+      "sha256": "ba1c54f595ef7f6740b157012537e65f78262a714772e830eb36fb0c5676c758",
+      "top_10": [
+        {
+          "rank": 1,
+          "score_bm25": 14.020663,
+          "id": "4bc51ca5d04c",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "### SOBRE ESTE GUIA\n\nEste livro tem cinco seções, cada uma com uma ideia e uma técnica novas para lidar com o estresse. Elas são fáceis de aprender e podem ser usadas alguns minutos por dia para ajudar a reduzir o seu estresse. Você pode ler uma seção a cada dois ou três dias e dedicar algum tempo para praticar os exercícios e usar o que aprendeu nos dias entre uma seção e outra. Outra opção é ler o livro todo de uma vez, aplicando o que você conseguir, e depois lê-lo novamente, indo mais devagar para apreciar as ideias e praticar as técnicas. "
+        },
+        {
+          "rank": 2,
+          "score_bm25": 12.746663,
+          "id": "35fb6c8bc19d",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": true,
+          "trecho": "A publicação é uma adaptação para o Caribe de “Doing What Matters in Times of Stress: An Illustrated Guide”, uma publicação da Organização Mundial da Saúde para auxiliar na implementação das suas recomendações para controle do estresse.\n\nEste guia é para todos os que estejam vivenciando estresse, desde pais e outros cuidadores até profissionais de saúde que trabalham em situações difíceis. Baseado nas evidências disponíveis e extensos testes no campo, o guia fornece informações e habilidades práticas para ajudar a lidar com as adversidades. Os "
+        },
+        {
+          "rank": 3,
+          "score_bm25": 11.559784,
+          "id": "c005f0dc511e",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "### Escolha seus valores\n\nEIS UMA LISTA PARA AJUDAR VOCÊ A ESCLARECER SEUS VALORES. ESSES NÃO SÃO OS VALORES “CERTOS” OU “MELHORES”, SÃO APENAS ALGUNS VALORES COMUNS:\n\nSELECIONE TRÊS OU QUATRO VALORES QUE LHE PAREÇAM MAIS IMPORTANTES E ANOTE-OS PARA SE LEMBRAR DELES.\n\n| Gentileza | Disciplina | Respeito |\n| :--- | :--- | :--- |\n| Zelo | Empenho | Honradez |\n| Generosidade | Comprometimento | Cortesia |\n| Amparo | Coragem | Integridade |\n| Solicitude | Persistência | Justiça |\n| Paciência | Compaixão | ... |\n| Responsabilidade | Gratidão | ... |"
+        },
+        {
+          "rank": 4,
+          "score_bm25": 10.688739,
+          "id": "187e198add9b",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": true,
+          "trecho": "## AGRADECIMENTOS\n\nEsta publicação não seria possível sem o compromisso constante do Banco de Desenvolvimento do Caribe (BDC), principalmente da Sra. Kimberley Gittens e do Sr. Lothar Mikulla, que ofereceram apoio de revisão e facilitaram o recebimento de feedback de especialistas do BDC e de redes de jovens do Caribe.\n\nAgradecemos à Sra. Laure Garancher, gestora de projetos da The Ink Link, que preparou o esboço do guia adaptado e coordenou o trabalho do ilustrador, Sess, e do designer gráfico, Sr. Guillaume Biasse.\n\nAgradecemos também à Sra. "
+        },
+        {
+          "rank": 5,
+          "score_bm25": 10.068672,
+          "id": "ef9d6e72ec74",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "A Organização Pan-Americana da Saúde (OPAS) desenvolveu este guia de manejo do estresse para ajudar você a lidar com as adversidades. O guia é uma adaptação para o Caribe da publicação da Organização Mundial da Saúde (OMS) Doing What Matters in Times of Stress: An Illustrated Guide, que auxilia na implementação das recomendações da OMS para controle do estresse.\n\nQualquer pessoa, em qualquer lugar, pode sofrer altos níveis de estresse. Existem muitos motivos para o estresse, incluindo dificuldades pessoais (como conflito com entes queridos, sol"
+        },
+        {
+          "rank": 6,
+          "score_bm25": 9.681407,
+          "id": "7f0612b1cc66",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "### Como lidar com situações difíceis\n\nAGORA VOCÊ JÁ CONHECE TRÊS FERRAMENTAS PODEROSAS: DESPRENDER-SE, ATERRAR-SE E AGIR CONFORME SEUS VALORES.\n\nMAS TAMBÉM TEMOS MUITO PROBLEMAS!\n\nSIM! E EXISTEM TRÊS ESTRATÉGIAS PARA QUALQUER SITUAÇÃO DIFÍCIL.\n\nQUAIS SÃO ELAS?\n\n1. Ir embora.\n2. Mudar o que pode ser mudado, aceitar a dor que não pode ser mudada e viver conforme os seus valores.\n3. Desistir e se afastar dos seus valores.\n\nMAS ÀS VEZES NÃO É POSSÍVEL IR EMBORA...\n\nMAS EU NÃO GOSTO DE DESISTIR E ME AFASTAR DOS MEUS VALORES. ELES SÃO IMPORTANTES PA"
+        },
+        {
+          "rank": 7,
+          "score_bm25": 9.605578,
+          "id": "a6fbc84324fe",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "Precisamos “nos aterrar” quando as tempestades emocionais aparecem. Para isso, **nos engajamos** com o mundo ao nosso redor e **nos concentramos** no que estamos fazendo.\n\n> O PRIMEIRO PASSO É NOTAR COMO VOCÊ ESTÁ SE SENTINDO E O QUE VOCÊ ESTÁ PENSANDO.\n\nEm seguida, **desacelere e conecte-se** com seu corpo. Respire mais devagar. Esvazie totalmente os pulmões. Deixe-os encher novamente o mais lentamente possível.\n\n[descrição visual: Três ilustrações de perfil de uma pessoa demonstrando respiração lenta, com setas indicando entrada e saída de ar"
+        },
+        {
+          "rank": 8,
+          "score_bm25": 9.285433,
+          "id": "aa67501fdac3",
+          "documento": "evidencias-de-validade-de-marcadores-reduzidos-para-a-avaliacao-da-personalidade-2.md",
+          "contexto": false,
+          "trecho": "Selecionou-se do protocolo as seguintes medidas: _Variáveis Sociodemográficas_ : Gênero, idade, escolaridade (por anos de estudo), renda (por faixas salariais) e estado civil.\n\n_Questionário de Regulação Emocional_ – QRE ( _Emotion Regulation Questionnaire_ – ERQ; Gross & John, 2003), que consiste numa medida de autorrelato de 10 itens a respeito de duas estratégias comuns pelas quais as pessoas podem regular as emoções: 4 itens medem supressão das emoções e 6 medem o uso da estratégia de reavaliação das emoções. As respostas aos itens são resp"
+        },
+        {
+          "rank": 9,
+          "score_bm25": 9.126588,
+          "id": "38ad5af750e5",
+          "documento": "evidencias-de-validade-de-marcadores-reduzidos-para-a-avaliacao-da-personalidade.md",
+          "contexto": false,
+          "trecho": "## Medidas breves para a avaliação dos CGF\n\nTendo em vista sua utilidade em diversos contextos de pesquisa, cada vez mais os autores têm investigado evidências de validade de medidas breves para a avaliação da personalidade no modelo dos CGF (Gosling, Rentfrow, & Swann, 2003; Herzberg & Brähler, 2006; Mlačić, & Goldberg, 2007; Muck, Hell, & Gosling, 2007; Saucier, 1994; Thompson, 2008). As principais medidas breves para avaliar os CGF são compostas por adjetivos corriqueiramente empregados pelos indivíduos leigos para descrever características "
+        },
+        {
+          "rank": 10,
+          "score_bm25": 9.103256,
+          "id": "029b7d69ef33",
+          "documento": "normas-de-alerta-e-valencia-para-908-palavras-da-lingua-portuguesa.md",
+          "contexto": false,
+          "trecho": "O tempo para localizar um rosto com expressão de raiva é menor do que se o rosto for neutro ou alegre (Ohman, Lundqvist, & Esteves, 2001), ou para localizar cobras e aranhas misturadas a outros estímulos naturais (Ohman, Flykt, & Esteves, 2001).\n\nAs pesquisas de neuroimagem e neurofisiologia ainda não concordaram sobre quais são as regiões envolvidas no processamento das dimensões emocionais do alerta e da valência. Kim, Park, Lee e Sohn (2001) verificaram que a amígdala direita é ativada pela valência e não pelo alerta, o contrário ocorrendo c"
+        }
+      ],
+      "top_4_documentos": [
+        "fazer-o-que-importa-em-tempo-de-estresse.md",
+        "fazer-o-que-importa-em-tempo-de-estresse.md",
+        "fazer-o-que-importa-em-tempo-de-estresse.md",
+        "fazer-o-que-importa-em-tempo-de-estresse.md"
+      ]
+    },
+    "C": {
+      "quantidade": 341,
+      "sha256": "c41a807070b278652cd2d1e561f8b689c2b9cf05725a9a5ef7953ee7e30c004a",
+      "top_10": [
+        {
+          "rank": 1,
+          "score_bm25": 14.025995,
+          "id": "4bc51ca5d04c",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "### SOBRE ESTE GUIA\n\nEste livro tem cinco seções, cada uma com uma ideia e uma técnica novas para lidar com o estresse. Elas são fáceis de aprender e podem ser usadas alguns minutos por dia para ajudar a reduzir o seu estresse. Você pode ler uma seção a cada dois ou três dias e dedicar algum tempo para praticar os exercícios e usar o que aprendeu nos dias entre uma seção e outra. Outra opção é ler o livro todo de uma vez, aplicando o que você conseguir, e depois lê-lo novamente, indo mais devagar para apreciar as ideias e praticar as técnicas. "
+        },
+        {
+          "rank": 2,
+          "score_bm25": 12.987109,
+          "id": "35fb6c8bc19d",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "A publicação é uma adaptação para o Caribe de “Doing What Matters in Times of Stress: An Illustrated Guide”, uma publicação da Organização Mundial da Saúde para auxiliar na implementação das suas recomendações para controle do estresse.\n\nEste guia é para todos os que estejam vivenciando estresse, desde pais e outros cuidadores até profissionais de saúde que trabalham em situações difíceis. Baseado nas evidências disponíveis e extensos testes no campo, o guia fornece informações e habilidades práticas para ajudar a lidar com as adversidades. Os "
+        },
+        {
+          "rank": 3,
+          "score_bm25": 11.635189,
+          "id": "c005f0dc511e",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "### Escolha seus valores\n\nEIS UMA LISTA PARA AJUDAR VOCÊ A ESCLARECER SEUS VALORES. ESSES NÃO SÃO OS VALORES “CERTOS” OU “MELHORES”, SÃO APENAS ALGUNS VALORES COMUNS:\n\nSELECIONE TRÊS OU QUATRO VALORES QUE LHE PAREÇAM MAIS IMPORTANTES E ANOTE-OS PARA SE LEMBRAR DELES.\n\n| Gentileza | Disciplina | Respeito |\n| :--- | :--- | :--- |\n| Zelo | Empenho | Honradez |\n| Generosidade | Comprometimento | Cortesia |\n| Amparo | Coragem | Integridade |\n| Solicitude | Persistência | Justiça |\n| Paciência | Compaixão | ... |\n| Responsabilidade | Gratidão | ... |"
+        },
+        {
+          "rank": 4,
+          "score_bm25": 10.977333,
+          "id": "187e198add9b",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "## AGRADECIMENTOS\n\nEsta publicação não seria possível sem o compromisso constante do Banco de Desenvolvimento do Caribe (BDC), principalmente da Sra. Kimberley Gittens e do Sr. Lothar Mikulla, que ofereceram apoio de revisão e facilitaram o recebimento de feedback de especialistas do BDC e de redes de jovens do Caribe.\n\nAgradecemos à Sra. Laure Garancher, gestora de projetos da The Ink Link, que preparou o esboço do guia adaptado e coordenou o trabalho do ilustrador, Sess, e do designer gráfico, Sr. Guillaume Biasse.\n\nAgradecemos também à Sra. "
+        },
+        {
+          "rank": 5,
+          "score_bm25": 10.041845,
+          "id": "ef9d6e72ec74",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "A Organização Pan-Americana da Saúde (OPAS) desenvolveu este guia de manejo do estresse para ajudar você a lidar com as adversidades. O guia é uma adaptação para o Caribe da publicação da Organização Mundial da Saúde (OMS) Doing What Matters in Times of Stress: An Illustrated Guide, que auxilia na implementação das recomendações da OMS para controle do estresse.\n\nQualquer pessoa, em qualquer lugar, pode sofrer altos níveis de estresse. Existem muitos motivos para o estresse, incluindo dificuldades pessoais (como conflito com entes queridos, sol"
+        },
+        {
+          "rank": 6,
+          "score_bm25": 9.670248,
+          "id": "a6fbc84324fe",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "Precisamos “nos aterrar” quando as tempestades emocionais aparecem. Para isso, **nos engajamos** com o mundo ao nosso redor e **nos concentramos** no que estamos fazendo.\n\n> O PRIMEIRO PASSO É NOTAR COMO VOCÊ ESTÁ SE SENTINDO E O QUE VOCÊ ESTÁ PENSANDO.\n\nEm seguida, **desacelere e conecte-se** com seu corpo. Respire mais devagar. Esvazie totalmente os pulmões. Deixe-os encher novamente o mais lentamente possível.\n\n[descrição visual: Três ilustrações de perfil de uma pessoa demonstrando respiração lenta, com setas indicando entrada e saída de ar"
+        },
+        {
+          "rank": 7,
+          "score_bm25": 9.619409,
+          "id": "7f0612b1cc66",
+          "documento": "fazer-o-que-importa-em-tempo-de-estresse.md",
+          "contexto": false,
+          "trecho": "### Como lidar com situações difíceis\n\nAGORA VOCÊ JÁ CONHECE TRÊS FERRAMENTAS PODEROSAS: DESPRENDER-SE, ATERRAR-SE E AGIR CONFORME SEUS VALORES.\n\nMAS TAMBÉM TEMOS MUITO PROBLEMAS!\n\nSIM! E EXISTEM TRÊS ESTRATÉGIAS PARA QUALQUER SITUAÇÃO DIFÍCIL.\n\nQUAIS SÃO ELAS?\n\n1. Ir embora.\n2. Mudar o que pode ser mudado, aceitar a dor que não pode ser mudada e viver conforme os seus valores.\n3. Desistir e se afastar dos seus valores.\n\nMAS ÀS VEZES NÃO É POSSÍVEL IR EMBORA...\n\nMAS EU NÃO GOSTO DE DESISTIR E ME AFASTAR DOS MEUS VALORES. ELES SÃO IMPORTANTES PA"
+        },
+        {
+          "rank": 8,
+          "score_bm25": 9.327287,
+          "id": "aa67501fdac3",
+          "documento": "evidencias-de-validade-de-marcadores-reduzidos-para-a-avaliacao-da-personalidade-2.md",
+          "contexto": false,
+          "trecho": "Selecionou-se do protocolo as seguintes medidas: _Variáveis Sociodemográficas_ : Gênero, idade, escolaridade (por anos de estudo), renda (por faixas salariais) e estado civil.\n\n_Questionário de Regulação Emocional_ – QRE ( _Emotion Regulation Questionnaire_ – ERQ; Gross & John, 2003), que consiste numa medida de autorrelato de 10 itens a respeito de duas estratégias comuns pelas quais as pessoas podem regular as emoções: 4 itens medem supressão das emoções e 6 medem o uso da estratégia de reavaliação das emoções. As respostas aos itens são resp"
+        },
+        {
+          "rank": 9,
+          "score_bm25": 9.064933,
+          "id": "38ad5af750e5",
+          "documento": "evidencias-de-validade-de-marcadores-reduzidos-para-a-avaliacao-da-personalidade.md",
+          "contexto": false,
+          "trecho": "## Medidas breves para a avaliação dos CGF\n\nTendo em vista sua utilidade em diversos contextos de pesquisa, cada vez mais os autores têm investigado evidências de validade de medidas breves para a avaliação da personalidade no modelo dos CGF (Gosling, Rentfrow, & Swann, 2003; Herzberg & Brähler, 2006; Mlačić, & Goldberg, 2007; Muck, Hell, & Gosling, 2007; Saucier, 1994; Thompson, 2008). As principais medidas breves para avaliar os CGF são compostas por adjetivos corriqueiramente empregados pelos indivíduos leigos para descrever características "
+        },
+        {
+          "rank": 10,
+          "score_bm25": 9.037222,
+          "id": "029b7d69ef33",
+          "documento": "normas-de-alerta-e-valencia-para-908-palavras-da-lingua-portuguesa.md",
+          "contexto": false,
+          "trecho": "O tempo para localizar um rosto com expressão de raiva é menor do que se o rosto for neutro ou alegre (Ohman, Lundqvist, & Esteves, 2001), ou para localizar cobras e aranhas misturadas a outros estímulos naturais (Ohman, Flykt, & Esteves, 2001).\n\nAs pesquisas de neuroimagem e neurofisiologia ainda não concordaram sobre quais são as regiões envolvidas no processamento das dimensões emocionais do alerta e da valência. Kim, Park, Lee e Sohn (2001) verificaram que a amígdala direita é ativada pela valência e não pelo alerta, o contrário ocorrendo c"
+        }
+      ],
+      "top_4_documentos": [
+        "fazer-o-que-importa-em-tempo-de-estresse.md",
+        "fazer-o-que-importa-em-tempo-de-estresse.md",
+        "fazer-o-que-importa-em-tempo-de-estresse.md",
+        "fazer-o-que-importa-em-tempo-de-estresse.md"
+      ]
+    }
+  }
+}

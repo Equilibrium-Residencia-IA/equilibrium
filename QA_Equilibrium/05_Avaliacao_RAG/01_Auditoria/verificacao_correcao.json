@@ -1,0 +1,108 @@
+{
+  "variantes": {
+    "A": {
+      "entradas": 341,
+      "maximo": 512,
+      "ids_alterados_pelo_limite": 0,
+      "contextos": 71
+    },
+    "B": {
+      "entradas": 341,
+      "maximo": 512,
+      "ids_alterados_pelo_limite": 0,
+      "contextos": 42
+    },
+    "C": {
+      "entradas": 341,
+      "maximo": 512,
+      "ids_alterados_pelo_limite": 0,
+      "contextos": 0
+    }
+  },
+  "originais_reconstituidos": 217,
+  "curadoria": {
+    "remocoes": 104,
+    "cortes": 10,
+    "contextos_originais_sinalizados_retidos_em_A_intacto": [
+      "a402a81e875e",
+      "255241200d84",
+      "5572d7c42ff2",
+      "a239d3be4d38",
+      "652f346b5167",
+      "08ae92404634",
+      "727090970912",
+      "3e5525b094e3",
+      "0f7cc6701d29",
+      "e4d6c991452b",
+      "9f648dcbb68d",
+      "911ac30a3a1a",
+      "5ee46ac3ae7c",
+      "6c50888efb15",
+      "d41341827beb",
+      "81427f56f48f",
+      "8550fed6d20c",
+      "ab3a2132548f",
+      "b53cb6a1375d",
+      "366cc9c48c39",
+      "4110dc03453f",
+      "b9247a7358b4",
+      "9dcb0a60d195",
+      "f95f851ce25a",
+      "b008dd6b9d92",
+      "ef9d6e72ec74",
+      "c74d9229a172",
+      "99c782b9cd2d",
+      "71c42672635b",
+      "2245742b8545",
+      "dddb014483c4",
+      "73ff8c67500e",
+      "f3f3a4d5ecb1",
+      "dd948087d2c6",
+      "b830e59df73f"
+    ]
+  },
+  "documentos": {
+    "2005-scherer-ssi.md": {
+      "sha256": "552655ef61b2bdf3d25676522e79486510743f43e04f1e22d89859566c3f228c",
+      "linhas_tabulares_do_corpus_preservadas": 71,
+      "linhas_distintas_do_markdown": 71,
+      "linhas_sem_correspondencia_literal_no_corpus_de_entrada": [],
+      "entradas_finais": 67
+    },
+    "desenvolvimento-e-validacao-de-uma-escala-de-afetos-positivos-e-negativos.md": {
+      "sha256": "b90084af123a4da1598514601f5e9c22665953c3f911ee96da57d6d35845a950",
+      "linhas_tabulares_do_corpus_preservadas": 32,
+      "linhas_distintas_do_markdown": 32,
+      "linhas_sem_correspondencia_literal_no_corpus_de_entrada": [],
+      "entradas_finais": 38
+    },
+    "evidencias-de-validade-de-marcadores-reduzidos-para-a-avaliacao-da-personalidade-2.md": {
+      "sha256": "ff802c456be166812249b9cdc25229a57cd031d47207e08db3ec23dc67c8c85f",
+      "linhas_tabulares_do_corpus_preservadas": 102,
+      "linhas_distintas_do_markdown": 102,
+      "linhas_sem_correspondencia_literal_no_corpus_de_entrada": [],
+      "entradas_finais": 44
+    },
+    "evidencias-de-validade-de-marcadores-reduzidos-para-a-avaliacao-da-personalidade.md": {
+      "sha256": "2cceba61a8063d48672416776568b37a46287fef99416adfa9eb034870ecc5e7",
+      "linhas_tabulares_do_corpus_preservadas": 31,
+      "linhas_distintas_do_markdown": 31,
+      "linhas_sem_correspondencia_literal_no_corpus_de_entrada": [],
+      "entradas_finais": 34
+    },
+    "fazer-o-que-importa-em-tempo-de-estresse.md": {
+      "sha256": "0d0bbbcd5128c83c7f054dbd7c647fb964dfad90f72106f43eaf535ab3371be6",
+      "linhas_tabulares_do_corpus_preservadas": 7,
+      "linhas_distintas_do_markdown": 7,
+      "linhas_sem_correspondencia_literal_no_corpus_de_entrada": [],
+      "entradas_finais": 59
+    },
+    "normas-de-alerta-e-valencia-para-908-palavras-da-lingua-portuguesa.md": {
+      "sha256": "b637b6e9a7d2f4f4663da6801715784c1d708837d2207b0898b077433d439676",
+      "linhas_tabulares_do_corpus_preservadas": 294,
+      "linhas_distintas_do_markdown": 294,
+      "linhas_sem_correspondencia_literal_no_corpus_de_entrada": [],
+      "entradas_finais": 99
+    }
+  }
+}
