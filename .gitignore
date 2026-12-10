@@ -1,14 +1,22 @@
+# Ambiente e segredos
 .env
 .venv/
 __pycache__/
 .mypy_cache/
-memoria.json
+*.egg-info/
+
+# Dados locais do backend (diário, perfil, relatórios, logs, auditoria)
+backend/dados/
+
+# Índices gerados pelo pipeline do RAG
+rag/rag_index/
 chroma_db/
-RAG/
-A2/relatorios/*.json
-A2/a2.log
 
-# Diário de Emoções (04_diario_emocoes): estado em disco
-04_diario_emocoes/state/
-04_diario_emocoes/figuras/
+# App (Expo)
+app/node_modules/
+app/.expo/
 
+# Legado: pastas de antes da reorganização, se ainda existirem localmente
+A1/
+A2/
+RAG/chroma/
