@@ -6,6 +6,7 @@ import tools
 from agente import agente
 from fatos import carregar_fatos
 from perfil import atualizar_perfil
+from automacao import disparar_a2
 
 
 def atualizar_perfil_seguro() -> None:
@@ -46,6 +47,7 @@ def run_chat() -> None:
     except (KeyboardInterrupt, EOFError):
         print()
     atualizar_perfil_seguro()
+    disparar_a2()
     print("Até a próxima.")
 
 

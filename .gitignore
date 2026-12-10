@@ -4,6 +4,9 @@ __pycache__/
 .mypy_cache/
 memoria.json
 chroma_db/
+RAG/
+A2/relatorios/*.json
+A2/a2.log
 
 # Diário de Emoções (04_diario_emocoes): estado em disco
 04_diario_emocoes/state/

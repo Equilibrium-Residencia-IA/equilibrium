@@ -14,7 +14,10 @@ from pathlib import Path
 import chromadb
 from sentence_transformers import SentenceTransformer
 
-from schema import CATEGORIAS, Categoria, EmocaoDetectada, Entrada
+try:
+    from .schema import CATEGORIAS, Categoria, EmocaoDetectada, Entrada
+except ImportError:
+    from schema import CATEGORIAS, Categoria, EmocaoDetectada, Entrada
 
 STATE_DIR = Path(__file__).resolve().parent.parent / "RAG"
 COLLECTION_NAME = "entradas"

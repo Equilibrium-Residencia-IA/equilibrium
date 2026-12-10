@@ -1,2 +1,0 @@
-- Costuma ficar ansioso em apresentações no ambiente de trabalho ou estudos (três ocorrências).
-- Em duas ocasiões teve situações no trabalho sem emoção identificada.
