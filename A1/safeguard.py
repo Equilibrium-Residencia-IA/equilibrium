@@ -1,5 +1,6 @@
 """Classifica a mensagem de entrada antes de entregá-la ao agente."""
 
+from A1.guardrails_a1 import crise_detectada
 from A1.jev import consultar_noul
 from A1.places import buscar_unidades
 
@@ -39,6 +40,10 @@ def pode_continuar(
     coordenadas: tuple[float, float] | None = None,
 ) -> bool:
     risco = classificar_risco(mensagem)
+    # Reforço determinístico: se o JEV liberou, mas as regras de crise dos
+    # guardrails reconhecem a mensagem, o diário é interrompido do mesmo jeito.
+    if risco is False and crise_detectada(mensagem):
+        risco = True
     if risco is False:
         return True
 

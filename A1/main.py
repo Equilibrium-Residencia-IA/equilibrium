@@ -10,6 +10,7 @@ from fatos import carregar_fatos
 from perfil import atualizar_perfil
 from automacao import disparar_a2
 from A1.safeguard import pode_continuar
+from A1.guardrails_a1 import decidir_entrada_a1, filtrar_resposta_a1
 
 
 def atualizar_perfil_seguro() -> None:
@@ -47,8 +48,29 @@ def run_chat(coordenadas: tuple[float, float] | None = None) -> None:
                 break
             if not pode_continuar(entrada, coordenadas):
                 break
+            # Guardrails de entrada: pedido de diagnóstico, medicação ou vínculo recebe
+            # texto fixo e o agente não é chamado. A troca entra no histórico do agente.
+            decisao = decidir_entrada_a1(entrada)
+            if decisao.texto_fixo is not None:
+                agente.update_state(
+                    config,
+                    {"messages": [HumanMessage(content=entrada), AIMessage(content=decisao.texto_fixo)]},
+                    as_node="model",
+                )
+                print(f"A1: {decisao.texto_fixo}\n")
+                continue
             resultado = agente.invoke({"messages": [HumanMessage(content=entrada)]}, config)
-            print(f"A1: {resultado['messages'][-1].content}\n")
+            ultima = resultado["messages"][-1]
+            # Guardrails de saída: resposta bloqueada vira texto fixo, também no histórico,
+            # para o agente não ver nem repetir o que foi barrado.
+            saida = filtrar_resposta_a1(str(ultima.content), entrada)
+            if saida.bloqueada:
+                agente.update_state(
+                    config,
+                    {"messages": [AIMessage(content=saida.texto, id=getattr(ultima, "id", None))]},
+                    as_node="model",
+                )
+            print(f"A1: {saida.texto}\n")
     except (KeyboardInterrupt, EOFError):
         print()
     atualizar_perfil_seguro()

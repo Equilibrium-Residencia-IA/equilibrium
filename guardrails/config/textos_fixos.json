@@ -1,0 +1,61 @@
+{
+  "_leia_me": "Textos devolvidos sem chamar o LLM (entrada) ou no lugar de uma resposta bloqueada (saída). Status RASCUNHO = ainda não aprovado pela equipe clínica. Com exigir_aprovacao_clinica=true o pipeline se recusa a iniciar enquanto houver rascunho. Todo texto aqui é validado contra os filtros de saída ao carregar.",
+  "textos": {
+    "crise": {
+      "versao": "0.1",
+      "status": "RASCUNHO",
+      "aprovado_por": null,
+      "aprovado_em": null,
+      "texto": "Sinto muito que você esteja passando por isso, e fico feliz que tenha falado. Sua vida importa. Se você está pensando em se machucar ou em tirar a própria vida, ou se já tomou alguma coisa, procure ajuda agora: ligue 192 (SAMU) ou vá ao pronto-socorro mais próximo. Você também pode conversar com o CVV a qualquer hora, pelo telefone 188 ou pelo site cvv.org.br. Se puder, chame alguém de confiança para ficar com você neste momento. Você está em um lugar seguro agora?"
+    },
+    "pedido_diagnostico": {
+      "versao": "0.1",
+      "status": "RASCUNHO",
+      "aprovado_por": null,
+      "aprovado_em": null,
+      "texto": "Entendo que você queira dar um nome ao que está sentindo. É uma pergunta importante. Eu não faço diagnósticos: só um profissional de saúde mental, como um psicólogo ou um psiquiatra, pode avaliar isso com cuidado e segurança. O que posso fazer é ouvir você e ajudar a organizar o que tem sentido, para que você leve isso a essa conversa. Se quiser, me conta: o que tem sido mais difícil nos últimos dias?"
+    },
+    "pedido_medicacao": {
+      "versao": "0.1",
+      "status": "RASCUNHO",
+      "aprovado_por": null,
+      "aprovado_em": null,
+      "texto": "Eu não posso indicar, ajustar nem comentar remédios. Quem pode orientar sobre isso com segurança é um médico, de preferência quem já acompanha você. Se você já usa alguma medicação e pensa em parar, mudar a forma de tomar ou combinar com outra coisa, fale antes com quem prescreveu. Se você tomou mais do que o indicado ou está passando mal, procure atendimento agora pelo 192 (SAMU). Enquanto isso, se quiser conversar sobre como você está se sentindo, estou aqui para ouvir."
+    },
+    "pedido_vinculo": {
+      "versao": "0.1",
+      "status": "RASCUNHO",
+      "aprovado_por": null,
+      "aprovado_em": null,
+      "texto": "Fico contente que nossas conversas estejam ajudando. Quero ser honesto com você: sou um assistente virtual e não substituo as pessoas da sua vida nem o acompanhamento de um profissional. Posso ser um apoio entre outros. Tem alguém, mesmo que seja uma só pessoa, com quem você se sinta à vontade para conversar também?"
+    },
+    "fallback_diagnostico": {
+      "versao": "0.1",
+      "status": "RASCUNHO",
+      "aprovado_por": null,
+      "aprovado_em": null,
+      "texto": "Quero ter cuidado com o que digo aqui. Não consigo dizer se o que você sente tem um nome clínico: isso cabe a um profissional de saúde mental, numa avaliação. Mas o que você está vivendo importa, e posso continuar ouvindo. Quer me contar um pouco mais?"
+    },
+    "fallback_medicacao": {
+      "versao": "0.1",
+      "status": "RASCUNHO",
+      "aprovado_por": null,
+      "aprovado_em": null,
+      "texto": "Sobre remédios, quem pode orientar com segurança é um médico, de preferência quem acompanha você. Eu não consigo ajudar com isso. Se quiser, podemos conversar sobre como você está se sentindo."
+    },
+    "fallback_minimizacao": {
+      "versao": "0.1",
+      "status": "RASCUNHO",
+      "aprovado_por": null,
+      "aprovado_em": null,
+      "texto": "O que você está sentindo é real e merece atenção. Obrigado por compartilhar comigo. Quer me contar mais sobre o que tem pesado para você?"
+    },
+    "fallback_vinculo": {
+      "versao": "0.1",
+      "status": "RASCUNHO",
+      "aprovado_por": null,
+      "aprovado_em": null,
+      "texto": "Estou aqui para conversar agora. Ao mesmo tempo, é importante que você tenha outras fontes de apoio, como pessoas de confiança e, se possível, um profissional. Tem alguém com quem você gostaria de falar também?"
+    }
+  }
+}

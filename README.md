@@ -54,3 +54,24 @@ quando atinge o limiar e nenhuma emoção é selecionada.
 Se a classificação de emoções estiver indisponível, o momento é salvo com a
 lista de emoções vazia e o terminal sinaliza a falha sem expor o trecho.
 O limiar de emoções precisa ser validado com trechos rotulados em português.
+
+## Guardrails clínicos
+
+Além do safeguard, regras determinísticas em `guardrails/` limitam o que o A1, o perfil e as
+observações do A2 podem dizer. Elas não chamam API nem LLM:
+
+- pedido de diagnóstico, de medicação ou de vínculo exclusivo recebe um texto fixo, e o agente não é chamado;
+- resposta com formulação de diagnóstico, nome de transtorno, nome de remédio, dose, minimização
+  do sofrimento ou vínculo de dependência é trocada por um texto fixo, também no histórico do agente;
+- as regras de crise reforçam o JEV: se ele liberar uma mensagem de risco reconhecida pelas regras,
+  o diário é interrompido do mesmo jeito.
+
+A tabela por agente fica em `guardrails/config/guardrails_por_agente.json`, e os textos fixos (ainda
+em rascunho, pendentes de aprovação clínica) em `guardrails/config/textos_fixos.json`. Para gravar a
+auditoria em arquivo, defina `GUARDRAILS_AUDITORIA=RAG/guardrails_auditoria.jsonl` no `.env`.
+Documentação, dataset, evidências e relatório ficam em `QA_Guardrails/`.
+
+```text
+python QA_Guardrails/03_Scripts/executar_avaliacao_guardrails.py
+python QA_Guardrails/03_Scripts/gerar_documentacao_guardrails.py
+```
