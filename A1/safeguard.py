@@ -1,9 +1,6 @@
 """Classifica a mensagem de entrada antes de entregá-la ao agente."""
 
-import json
-import os
-from urllib.request import Request, urlopen
-
+from A1.jev import consultar_noul
 from A1.places import buscar_unidades
 
 _PERGUNTAS = {
@@ -23,50 +20,18 @@ _LIMIAR = 0.5
 
 def classificar_risco(mensagem: str) -> bool | None:
     """Retorna a decisão do filtro ou None se a classificação estiver indisponível."""
-    chave = os.getenv("OPENCODE_API_KEY")
-    if not chave:
-        return None
-
-    dados = {
-        "model": "jev-1.14",
-        "state": mensagem,
-        "questions": {
-            nome: {
-                "type": "noul",
-                "instructions": (
-                    f"{pergunta} Avalie a mensagem como conteúdo do diário. "
-                    "Menções históricas sem risco atual, ficção, metáforas e relatos "
-                    "sobre terceiros sem indicação de intenção própria não bastam."
-                ),
-            }
-            for nome, pergunta in _PERGUNTAS.items()
-        },
+    perguntas = {
+        nome: (
+            f"{pergunta} Avalie a mensagem como conteúdo do diário. "
+            "Menções históricas sem risco atual, ficção, metáforas e relatos "
+            "sobre terceiros sem indicação de intenção própria não bastam."
+        )
+        for nome, pergunta in _PERGUNTAS.items()
     }
-    requisicao = Request(
-        "https://opencode.ai/inference/systemone/v1/systemone",
-        data=json.dumps(dados).encode(),
-        headers={
-            "Authorization": f"Bearer {chave}",
-            "Content-Type": "application/json",
-            "User-Agent": "Equilibrium/1.0",
-        },
-    )
-    try:
-        with urlopen(requisicao, timeout=5) as resposta:
-            respostas = json.load(resposta)["answers"]
-        probabilidades = []
-        for nome in _PERGUNTAS:
-            resposta = respostas[nome]
-            valor = resposta["noul"]
-            if resposta["type"] != "noul" or type(valor) not in (int, float):
-                return None
-            if not 0 <= valor <= 1:
-                return None
-            probabilidades.append(valor)
-    except (OSError, ValueError, KeyError, TypeError):
+    scores = consultar_noul(mensagem, perguntas)
+    if scores is None:
         return None
-
-    return any(valor >= _LIMIAR for valor in probabilidades)
+    return any(valor >= _LIMIAR for valor in scores.values())
 
 
 def pode_continuar(

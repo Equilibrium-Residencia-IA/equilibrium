@@ -41,3 +41,16 @@ unidades em ordem de distância, em um raio de 5 km. O OpenCode
 recebe a mensagem para classificação. O Google Places recebe as coordenadas e
 os termos de busca das unidades. O limiar inicial de classificação é 0,5 e
 ainda precisa ser validado com exemplos de diário em português.
+
+## Emoções no diário
+
+Ao registrar um momento, o A1 envia o trecho original do usuário ao JEV no
+OpenCode, usando a mesma `OPENCODE_API_KEY` da triagem. Uma requisição avalia os
+oito grupos de Plutchik (alegria, confiança, medo, surpresa, tristeza, repulsa,
+raiva e antecipação) e `neutral`, com critérios explícitos para cada rótulo.
+O diário guarda até três emoções com score igual ou superior ao limiar de 0,50. O rótulo `neutral` só é registrado
+quando atinge o limiar e nenhuma emoção é selecionada.
+
+Se a classificação de emoções estiver indisponível, o momento é salvo com a
+lista de emoções vazia e o terminal sinaliza a falha sem expor o trecho.
+O limiar de emoções precisa ser validado com trechos rotulados em português.

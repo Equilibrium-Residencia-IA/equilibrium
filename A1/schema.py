@@ -2,15 +2,15 @@
 
 Decisões:
 - uma entrada representa um MOMENTO: um acontecimento e as emoções ligadas a ele;
-- quem escolhe a emoção é a rede neural, nunca o LLM;
+- quem escolhe a emoção é o classificador JEV, nunca o LLM;
 - as listas são fechadas para o A2 poder contar e agregar sem ambiguidade;
-- o rótulo cru da RN (GoEmotions) e o grupo reduzido (Plutchik) são guardados juntos,
-  então trocar o mapeamento depois não exige reclassificar nada.
+- o JEV usa os grupos de Plutchik como rótulos. O diário também lê os rótulos
+  GoEmotions das entradas antigas.
 """
 
 from typing import Literal, TypedDict, get_args
 
-# Contexto do acontecimento. Emoção NÃO entra aqui: isso é papel da RN.
+# Contexto do acontecimento. Emoção NÃO entra aqui: isso é papel do classificador.
 Categoria = Literal[
     "trabalho_estudos",
     "relacoes",
@@ -19,7 +19,7 @@ Categoria = Literal[
     "outro",
 ]
 
-# Os 27 rótulos do GoEmotions mais "neutral". É o vocabulário de saída da RN.
+# Rótulos GoEmotions usados nas entradas antigas, incluindo "neutral".
 RotuloGoEmotions = Literal[
     "admiration", "amusement", "anger", "annoyance", "approval", "caring",
     "confusion", "curiosity", "desire", "disappointment", "disapproval",
@@ -74,9 +74,9 @@ assert set(GRUPO_POR_ROTULO) == set(ROTULOS), "mapeamento fora de sincronia com 
 
 
 class EmocaoDetectada(TypedDict):
-    rotulo: RotuloGoEmotions  # saída crua da RN
-    grupo: GrupoEmocao  # derivado de GRUPO_POR_ROTULO
-    score: float  # confiança da RN, 0..1 (não é intensidade)
+    rotulo: RotuloGoEmotions | GrupoEmocao
+    grupo: GrupoEmocao
+    score: float  # confiança do classificador, 0..1 (não é intensidade)
     origem: Literal["classificada", "declarada"]
 
 
@@ -85,7 +85,7 @@ class Entrada(TypedDict):
     registrado_em: str  # ISO, preenchido pelo sistema
     ocorrido_em: str  # ISO, resolvido pelo LLM ("ontem", "semana passada")
     resumo: str  # escrito pelo LLM, é o que vira embedding
-    trecho_original: str  # fala do usuário, só local, entra na RN
+    trecho_original: str  # fala do usuário enviada ao JEV para classificação
     categoria: Categoria
     envolve_conflito: bool
     emocoes: list[EmocaoDetectada]
