@@ -5,8 +5,10 @@ langgraph
 openai
 python-dotenv
 rich
-sentence-transformers
+sentence-transformers>=2.7
 numpy
 chromadb
 pypdf
 langgraph-checkpoint-sqlite
+transformers>=4.43
+torch>=2.1
