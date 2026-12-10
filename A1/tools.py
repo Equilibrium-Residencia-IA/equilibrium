@@ -185,6 +185,8 @@ def consultar_conhecimento(pergunta: str) -> str:
     buscar_memoria) nem para interpretar o que ela sente: as fontes são gerais, não sobre ela.
     - pergunta: o conceito ou dúvida, em linguagem natural.
     """
+    # Sem HyDE (gerador=None): nas avaliações ele não melhorou a recuperação e custa ~7 s de LLM
+    # por consulta. O suporte continua em conhecimento.buscar(gerador=hyde.gerar_hipotese).
     achados = conhecimento.buscar(obter_colecao_conhecimento(), pergunta)
     if not achados:
         return "Nenhuma fonte relevante encontrada. Responda sem citar fontes e sem inventar."

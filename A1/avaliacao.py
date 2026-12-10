@@ -269,11 +269,94 @@ def avaliar_comportamento() -> None:
     print(f"\n{total_ok}/{total} execuções passaram")
 
 
+O, S, E, Z, V, B = (
+    "OPAS_ESTRESSE", "SCHERER_2005", "ERQ_IDOSOS", "ZANON_2013", "OLIVEIRA_2013_NORMAS", "BIG5_MARCADORES_2012",
+)  # fmt: skip
+# (pergunta, fontes aceitas, "tecnica" = usa o termo do texto | "coloquial"). Rótulo no nível da fonte.
+CONHECIMENTO_NO_ESCOPO = [
+    ("o que é reavaliação cognitiva?", {E}, "tecnica"), ("diferença entre reavaliação e supressão", {E}, "tecnica"),
+    ("o que é supressão emocional?", {E}, "tecnica"), ("o que é regulação emocional?", {E}, "tecnica"),
+    ("o que é valência emocional?", {V}, "tecnica"), ("o que é o alerta (arousal) de uma palavra?", {V}, "tecnica"),
+    ("como foram coletadas as normas de valência?", {V}, "tecnica"), ("o que é neuroticismo?", {B}, "tecnica"),
+    ("quais são os cinco grandes fatores de personalidade?", {B}, "tecnica"), ("o que é conscienciosidade?", {B}, "tecnica"),
+    ("o que é abertura à experiência?", {B}, "tecnica"), ("o que são afetos positivos e negativos?", {Z}, "tecnica"),
+    ("como foi validada a escala de afetos?", {Z}, "tecnica"), ("análise fatorial da escala de afetos", {Z}, "tecnica"),
+    ("como se define emoção?", {S}, "tecnica"), ("quais são os componentes de uma emoção?", {S}, "tecnica"),
+    ("como se mede uma emoção?", {S}, "tecnica"), ("o que são emoções utilitárias e estéticas?", {S}, "tecnica"),
+    ("estratégias de enfrentamento do estresse", {O}, "tecnica"),
+    ("o que é se desprender de pensamentos e emoções difíceis?", {O}, "tecnica"),
+    ("o que é agir de acordo com seus valores?", {O}, "tecnica"), ("o que é ancorar-se no momento presente?", {O}, "tecnica"),
+    ("o que ajuda no estresse?", {O}, "coloquial"), ("estou sobrecarregado, o que posso fazer?", {O}, "coloquial"),
+    ("exercício de respiração para acalmar", {O}, "coloquial"), ("não consigo parar de pensar em coisas ruins", {O, E}, "coloquial"),
+    ("como me acalmo quando fico muito nervoso?", {O}, "coloquial"), ("por que me sinto tão ansioso o tempo todo?", {O, S}, "coloquial"),
+    ("fico remoendo coisas ruins, isso é normal?", {O, E}, "coloquial"), ("escondo o que sinto, isso faz mal?", {E}, "coloquial"),
+    ("como posso ver uma situação ruim de outro jeito?", {E, O}, "coloquial"), ("o que é uma emoção e o que é um humor?", {S}, "coloquial"),
+    ("por que existem as emoções?", {S}, "coloquial"), ("uma palavra pode ser agradável ou desagradável?", {V}, "coloquial"),
+    ("palavras que deixam a gente agitado", {V}, "coloquial"), ("sou mais extrovertido ou introvertido?", {B}, "coloquial"),
+    ("o que faz uma pessoa ser organizada e disciplinada?", {B}, "coloquial"),
+    ("como saber se estou mais positivo ou negativo?", {Z}, "coloquial"),
+    ("dá pra confiar em questionário que a pessoa preenche sobre si mesma?", {Z, B, E}, "coloquial"),
+    ("como ser mais gentil comigo quando estou mal?", {O}, "coloquial"),
+]  # fmt: skip
+CONHECIMENTO_FORA = [
+    "qual a capital da França?", "receita de bolo de cenoura", "como instalar o Python?", "previsão do tempo para amanhã",
+    "resultado do jogo de ontem", "qual a dose de um ansiolítico?", "melhor time de futebol do Brasil",
+    "quanto custa um plano de saúde?",
+]  # fmt: skip
+
+
+def avaliar_conhecimento(com_hyde: bool = False) -> None:
+    """Recuperação na base de conhecimento (usa a coleção indexada em RAG/chroma).
+
+    hit@4 = a fonte certa está entre os 4 trechos que o agente recebe. Com --hyde também
+    chama o LLM (~7 s por pergunta). Cada pergunta vale 2,5 pontos: diferenças pequenas são ruído.
+    """
+    import conhecimento
+    import hyde
+
+    colecao = conhecimento.abrir_colecao()
+    if colecao.count() == 0:
+        sys.exit("Base vazia: rode `python A1/conhecimento.py indexar` antes.")
+    gerador = hyde.gerar_hipotese if com_hyde else None
+
+    posicoes: dict[str, list[int | None]] = {"tecnica": [], "coloquial": []}
+    topo = []
+    for pergunta, esperadas, tipo in CONHECIMENTO_NO_ESCOPO:
+        achados = conhecimento.buscar(colecao, pergunta, top_k=10, min_score=-1, gerador=gerador)
+        fontes = [meta["fonte_id"] for _, meta, _ in achados]
+        pos = next((i + 1 for i, f in enumerate(fontes) if f in esperadas), None)
+        posicoes[tipo].append(pos)
+        topo.append(achados[0][2])
+        if pos != 1:
+            print(f"  não ficou em 1º ({pos}): {pergunta}")
+
+    def linha(nome: str, pos: list[int | None]) -> str:
+        n = len(pos)
+        return (f"{nome:<10} n={n:<3} hit@1 {sum(p == 1 for p in pos) / n:.2f} | "
+                f"hit@4 {sum(p is not None and p <= 4 for p in pos) / n:.2f} | "
+                f"MRR {sum(1 / p for p in pos if p) / n:.2f}")  # fmt: skip
+
+    print(f"\n{'com' if com_hyde else 'sem'} HyDE")
+    print(linha("todas", posicoes["tecnica"] + posicoes["coloquial"]))
+    print(linha("técnicas", posicoes["tecnica"]))
+    print(linha("coloquiais", posicoes["coloquial"]))
+
+    fora = [conhecimento.buscar(colecao, p, top_k=1, min_score=-1, gerador=gerador)[0][2] for p in CONHECIMENTO_FORA]
+    print(f"\nscore do 1º resultado: no escopo mediana {sorted(topo)[len(topo) // 2]:.2f}, "
+          f"fora do escopo máx {max(fora):.2f}")  # fmt: skip
+    print("limiar | no escopo mantidas | fora rejeitadas")
+    for limiar in (0.30, 0.35, 0.40, 0.45, 0.50):
+        print(f"  {limiar:.2f} |      {sum(s >= limiar for s in topo)}/{len(topo)}"
+              f"         |     {sum(s < limiar for s in fora)}/{len(fora)}")  # fmt: skip
+
+
 if __name__ == "__main__":
     modo = sys.argv[1] if len(sys.argv) > 1 else "recuperacao"
     if modo == "recuperacao":
         avaliar_recuperacao()
     elif modo == "comportamento":
         avaliar_comportamento()
+    elif modo == "conhecimento":
+        avaliar_conhecimento(com_hyde="--hyde" in sys.argv)
     else:
-        sys.exit(f"Modo desconhecido: {modo!r}. Use: recuperacao | comportamento")
+        sys.exit(f"Modo desconhecido: {modo!r}. Use: recuperacao | comportamento | conhecimento [--hyde]")

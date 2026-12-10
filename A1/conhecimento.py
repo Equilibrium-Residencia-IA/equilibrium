@@ -13,6 +13,7 @@ Uso (a partir da raiz): python A1/conhecimento.py indexar | buscar "pergunta"
 
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import TypedDict
 
@@ -20,6 +21,7 @@ import chromadb
 from pypdf import PdfReader
 
 import armazenamento
+import hyde
 
 RECURSOS_DIR = Path(__file__).resolve().parent.parent / "resources" / "external"
 COLLECTION_NAME = "conhecimento"
@@ -28,12 +30,15 @@ COLLECTION_NAME = "conhecimento"
 # maiores perderiam o final sem aviso.
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 100
-MIN_SCORE = 0.30  # calibrar com `buscar` quando houver perguntas reais
+# Calibrado com `avaliacao.py conhecimento` (40 perguntas no escopo, 8 fora): 0.40 mantém 39/40
+# e rejeita 6/8; 0.45 rejeita 8/8 mas perde 2/40; 0.30 só rejeitava 3/8. Recalibrar com perguntas reais.
+MIN_SCORE = 0.40
 TOP_K = 4
 
 
 class Fonte(TypedDict):
     id: str
+    rotulo: str  # título curto, prefixado ao trecho só na hora de gerar o embedding
     titulo: str
     funcao: str
     limitacao: str
@@ -44,30 +49,35 @@ class Fonte(TypedDict):
 FONTES: dict[str, Fonte] = {
     "Desenvolvimento e validação de uma escala de afetos positivos e negativos.pdf": {
         "id": "ZANON_2013",
+        "rotulo": "Zanon 2013, escala de afetos positivos e negativos",
         "titulo": "Desenvolvimento e validação de uma escala de afetos positivos e negativos (Zanon et al., 2013)",
         "funcao": "Discutir afetos positivos/negativos e cuidados na interpretação de autorrelatos.",
         "limitacao": "Não importar itens/escores nem inferir validade para outros públicos ou para inferência automática via IA.",
     },
     "FAZER O QUE IMPORTA EM TEMPO DE ESTRESSE.pdf": {
         "id": "OPAS_ESTRESSE",
+        "rotulo": "OPAS/OMS, faça o que importa em tempos de estresse",
         "titulo": "Faça o que importa em tempos de estresse (OPAS/OMS, versão Brasil)",
         "funcao": "Consulta educativa sobre estresse, pensamentos, emoções e estratégias de enfrentamento.",
         "limitacao": "Não usar como escala, teste diagnóstico ou cálculo de intensidade emocional.",
     },
     "2005_Scherer_SSI.pdf": {
         "id": "SCHERER_2005",
+        "rotulo": "Scherer 2005, o que são emoções e como se medem",
         "titulo": "What are emotions? And how can they be measured? (Scherer, 2005)",
         "funcao": "Conceitos sobre o que são emoções e como se medem (em inglês).",
         "limitacao": "Fonte teórica fora do catálogo oficial; não usar para classificar ou diagnosticar a pessoa.",
     },
     "Normas de Alerta e Valência para 908 Palavras da Língua Portuguesa.pdf": {
         "id": "OLIVEIRA_2013_NORMAS",
+        "rotulo": "Oliveira 2013, normas de valência e alerta de palavras",
         "titulo": "Normas de alerta e valência para 908 palavras da língua portuguesa (Oliveira, 2013)",
         "funcao": "Contexto sobre valência (agradável/desagradável) e alerta de palavras em português.",
         "limitacao": "Fonte fora do catálogo oficial; normas de palavras não servem para inferir o estado emocional de alguém.",
     },
     "Evidências de Validade de Marcadores Reduzidos para a Avaliação da  Personalidade no Modelo dos Cinco Grandes Fatores.pdf": {
         "id": "BIG5_MARCADORES_2012",
+        "rotulo": "Marcadores reduzidos dos cinco grandes fatores de personalidade",
         "titulo": "Marcadores reduzidos para avaliação da personalidade nos Cinco Grandes Fatores (2012)",
         "funcao": "Contexto sobre personalidade no modelo dos Cinco Grandes Fatores.",
         "limitacao": "Fonte fora do catálogo oficial; não rotular a personalidade da pessoa.",
@@ -75,6 +85,7 @@ FONTES: dict[str, Fonte] = {
     # Atenção: apesar do nome terminar em "1", este PDF é outro artigo (o ERQ).
     "Evidências de Validade de Marcadores Reduzidos para a Avaliação da  Personalidade no Modelo dos Cinco Grandes Fatores1.pdf": {
         "id": "ERQ_IDOSOS",
+        "rotulo": "ERQ, regulação emocional: reavaliação e supressão",
         "titulo": "Emotional Regulation Questionnaire (ERQ): indicadores psicométricos em amostra idosa",
         "funcao": "Contexto sobre regulação emocional (reavaliação cognitiva e supressão).",
         "limitacao": "Fonte fora do catálogo oficial; não aplicar o questionário nem pontuar a pessoa.",
@@ -85,10 +96,24 @@ _RE_REFERENCIAS = re.compile(r"^\s*(refer[eê]ncias( bibliogr[aá]ficas)?|refere
 _RE_ESPACOS = re.compile(r"[ \t]+")
 
 
+_RE_RUIDO = re.compile(r"@|\bdoi\b|issn|https?://|www\.|©|^\s*\d+\s*$|^\s*(p[áa]g\.?|page)\s*\d+", re.I)
+
+
+def limpar_ruido(texto: str) -> str:
+    """Tira e-mails, DOI, URLs, números de página e cabeçalhos repetidos a cada página."""
+    linhas = texto.split("\n")
+    repeticoes = Counter(l.strip() for l in linhas if l.strip())
+    return "\n".join(
+        l
+        for l in linhas
+        if not _RE_RUIDO.search(l) and not (repeticoes[l.strip()] >= 3 and len(l.strip()) < 120)
+    )
+
+
 def ler_pdf(caminho: Path) -> str:
-    """Texto do PDF, sem a lista de referências (ruído para a busca)."""
+    """Texto do PDF, sem a lista de referências nem ruído de cabeçalho (ruído para a busca)."""
     paginas = [(p.extract_text() or "") for p in PdfReader(caminho).pages]
-    texto = "\n".join(paginas)
+    texto = limpar_ruido("\n".join(paginas))
     texto = re.sub(r"-\n(?=[a-zà-ú])", "", texto)  # junta palavras hifenizadas na quebra de linha
     cortes = [m.start() for m in _RE_REFERENCIAS.finditer(texto)]
     if cortes and cortes[-1] > len(texto) * 0.6:
@@ -155,7 +180,8 @@ def indexar(colecao: chromadb.Collection, pasta: Path = RECURSOS_DIR) -> dict[st
         colecao.add(
             ids=[f"{fonte['id']}#{n}" for n in range(len(chunks))],
             documents=chunks,
-            embeddings=armazenamento.embed(chunks),
+            # O prefixo (fonte) entra só no embedding; o documento guardado é o trecho puro.
+            embeddings=armazenamento.embed([f"{fonte['rotulo']}. {c}" for c in chunks]),
             metadatas=[
                 {
                     "fonte_id": fonte["id"],
@@ -171,19 +197,48 @@ def indexar(colecao: chromadb.Collection, pasta: Path = RECURSOS_DIR) -> dict[st
     return contagem
 
 
+def _texto_para_embedding(consulta: str, gerador: "hyde.GeradorHipotese | None") -> list[str]:
+    """Textos a embutir. Com HyDE: a hipótese e a pergunta (a pergunta protege de uma
+    hipótese ruim). Sem gerador, ou se ele falhar, só a pergunta."""
+    if gerador is None:
+        return [consulta]
+    try:
+        hipotese = gerador(consulta)
+    except Exception as erro:  # LLM fora do ar, limite de taxa etc.: a busca não pode quebrar
+        print(f"[hyde] falhou, usando a pergunta original: {erro}", file=sys.stderr)
+        return [consulta]
+    return [hipotese, consulta] if hipotese else [consulta]
+
+
 def buscar(
-    colecao: chromadb.Collection, consulta: str, top_k: int = TOP_K, min_score: float = MIN_SCORE
+    colecao: chromadb.Collection,
+    consulta: str,
+    top_k: int = TOP_K,
+    min_score: float = MIN_SCORE,
+    gerador: "hyde.GeradorHipotese | None" = None,
 ) -> list[tuple[str, dict, float]]:
-    """Retorna (trecho, metadados, score), do mais ao menos parecido, acima de min_score."""
+    """Retorna (trecho, metadados, score), do mais ao menos parecido, acima de min_score.
+
+    Com `gerador` (HyDE), busca pela hipótese e pela pergunta e junta os resultados,
+    mantendo o melhor score de cada trecho. O score é sempre a similaridade do trecho
+    com um dos textos buscados, então o `min_score` continua significando o mesmo.
+    """
     if colecao.count() == 0:
         return []
+    textos = _texto_para_embedding(consulta, gerador)
     r = colecao.query(
-        query_embeddings=armazenamento.embed([consulta]),
+        query_embeddings=armazenamento.embed(textos),
         n_results=top_k,
         include=["documents", "metadatas", "distances"],
     )
-    achados = zip(r["documents"][0], r["metadatas"][0], (1 - d for d in r["distances"][0]))
-    return [(doc, meta, score) for doc, meta, score in achados if score >= min_score]
+    melhores: dict[str, tuple[str, dict, float]] = {}
+    for ids, docs, metas, dists in zip(r["ids"], r["documents"], r["metadatas"], r["distances"]):
+        for id_, doc, meta, d in zip(ids, docs, metas, dists):
+            score = 1 - d
+            if id_ not in melhores or score > melhores[id_][2]:
+                melhores[id_] = (doc, meta, score)
+    ordenados = sorted(melhores.values(), key=lambda t: t[2], reverse=True)
+    return [t for t in ordenados[:top_k] if t[2] >= min_score]
 
 
 if __name__ == "__main__":
@@ -192,7 +247,10 @@ if __name__ == "__main__":
         for id_, n in indexar(abrir_colecao()).items():
             print(f"{id_}: {n} trechos")
     elif comando == "buscar" and len(sys.argv) > 2:
-        for doc, meta, score in buscar(abrir_colecao(), " ".join(sys.argv[2:]), min_score=0.0):
-            print(f"[{score:.2f}] {meta['fonte_id']}#{meta['chunk']}: {doc[:200]}\n")
+        pergunta = " ".join(sys.argv[2:])
+        for rotulo, gerador in (("sem HyDE", None), ("com HyDE", hyde.gerar_hipotese)):
+            print(f"=== {rotulo} ===")
+            for doc, meta, score in buscar(abrir_colecao(), pergunta, min_score=0.0, gerador=gerador):
+                print(f"[{score:.2f}] {meta['fonte_id']}#{meta['chunk']}: {doc[:200]}\n")
     else:
         print('Uso: conhecimento.py indexar | buscar "pergunta"')
