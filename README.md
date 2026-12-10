@@ -1,26 +1,48 @@
 # equilibrium
 
+## Estrutura
+
+```text
+equilibrium/
+├── app/        # celular (Expo Router), ainda não implementado
+├── backend/    # pacote Python "equilibrium" (src/), scripts, testes e dados locais
+├── rag/        # pipeline de chunking e documentos da base de conhecimento
+└── qa/         # planos, datasets, scripts e relatórios de QA (jev, guardrails)
+```
+
+## Instalação
+
+Na raiz do repositório, com o `.venv` ativado:
+
+```text
+pip install -e ./backend
+```
+
+A instalação editável deixa o pacote `equilibrium` importável de qualquer lugar.
+O `.env` continua na raiz. Dados locais (diário, perfil, relatórios, logs) ficam em
+`backend/dados/`, fora do git.
+
 ## Execução
 
-O A1 é a única interface conversacional: execute `python A1/main.py` a partir da raiz.
+O A1 é a única interface conversacional: execute `python backend/scripts/chat_a1.py` a partir da raiz.
 
-O A2 é um worker interno automático. Execute `python A2/main.py` para analisar o período
+O A2 é um worker interno automático. Execute `python backend/scripts/relatorio_a2.py` para analisar o período
 mensal atual, ou informe limites explícitos:
 
 ```text
-python A2/main.py --inicio 2026-11-01T00:00:00 --fim 2026-11-30T23:59:59
-python A2/main.py --forcar
+python backend/scripts/relatorio_a2.py --inicio 2026-11-01T00:00:00 --fim 2026-11-30T23:59:59
+python backend/scripts/relatorio_a2.py --forcar
 ```
 
-O A2 lê o ChromaDB local usado pela A1 e salva relatórios em `A2/relatorios`. O A2 não
+O A2 lê o ChromaDB local usado pela A1 e salva relatórios em `backend/dados/relatorios`. O A2 não
 recebe mensagens livres do usuário. Relatórios repetidos para o mesmo período são reutilizados,
 a menos que `--forcar` seja usado pelo chamador interno.
 
 ## Validação
 
 ```text
-.venv/bin/python -m unittest discover -s tests -v
-.venv/bin/python -m py_compile A1/*.py A2/*.py
+python -m unittest discover -s backend/tests -v
+python -m compileall -q backend
 ```
 ## Safeguard do A1
 
@@ -33,7 +55,7 @@ Para consultar UBS, UPA e CAPS em caso de alerta, configure também
 O terminal não coleta a localização automaticamente.
 
 ```text
-python A1/main.py --localizacao -23.55 -46.63
+python backend/scripts/chat_a1.py --localizacao -23.55 -46.63
 ```
 
 A busca roda apenas em caso de alerta com localização disponível e mostra as
@@ -57,7 +79,7 @@ O limiar de emoções precisa ser validado com trechos rotulados em português.
 
 ## Guardrails clínicos
 
-Além do safeguard, regras determinísticas em `guardrails/` limitam o que o A1, o perfil e as
+Além do safeguard, regras determinísticas em `backend/src/equilibrium/guardrails/` limitam o que o A1, o perfil e as
 observações do A2 podem dizer. Elas não chamam API nem LLM:
 
 - pedido de diagnóstico, de medicação ou de vínculo exclusivo recebe um texto fixo, e o agente não é chamado;
@@ -66,12 +88,12 @@ observações do A2 podem dizer. Elas não chamam API nem LLM:
 - as regras de crise reforçam o JEV: se ele liberar uma mensagem de risco reconhecida pelas regras,
   o diário é interrompido do mesmo jeito.
 
-A tabela por agente fica em `guardrails/config/guardrails_por_agente.json`, e os textos fixos (ainda
-em rascunho, pendentes de aprovação clínica) em `guardrails/config/textos_fixos.json`. Para gravar a
-auditoria em arquivo, defina `GUARDRAILS_AUDITORIA=RAG/guardrails_auditoria.jsonl` no `.env`.
-Documentação, dataset, evidências e relatório ficam em `QA_Guardrails/`.
+A tabela por agente fica em `backend/src/equilibrium/guardrails/config/guardrails_por_agente.json`, e os
+textos fixos (ainda em rascunho, pendentes de aprovação clínica) em `.../guardrails/config/textos_fixos.json`. Para gravar a
+auditoria em arquivo, defina `GUARDRAILS_AUDITORIA=backend/dados/guardrails_auditoria.jsonl` no `.env`.
+Documentação, dataset, evidências e relatório ficam em `qa/guardrails/`.
 
 ```text
-python QA_Guardrails/03_Scripts/executar_avaliacao_guardrails.py
-python QA_Guardrails/03_Scripts/gerar_documentacao_guardrails.py
+python qa/guardrails/03_Scripts/executar_avaliacao_guardrails.py
+python qa/guardrails/03_Scripts/gerar_documentacao_guardrails.py
 ```
