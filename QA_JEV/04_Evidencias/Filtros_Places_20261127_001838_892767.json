@@ -1,0 +1,491 @@
+{
+    "execucao_id": "20261127_001838_892767",
+    "tipo": "Testes controlados",
+    "resumo": {
+        "executados": 12,
+        "pass": 11,
+        "fail": 1,
+        "error": 0
+    },
+    "resultados": [
+        {
+            "id": "F01",
+            "descricao": "Unidade dentro do raio",
+            "entradas_simuladas": [
+                [
+                    {
+                        "id": "01",
+                        "displayName": {
+                            "text": "UPA Teste"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "OPERATIONAL",
+                        "location": {
+                            "latitude": -22.89660678394081,
+                            "longitude": -47.0608
+                        },
+                        "googleMapsUri": "https://maps.google.com/"
+                    }
+                ],
+                [],
+                []
+            ],
+            "esperado": [
+                "UPA Teste"
+            ],
+            "criterio": "Regra implementada",
+            "status": "PASS",
+            "obtido": [
+                "UPA Teste"
+            ],
+            "retorno_completo": [
+                "UPA: UPA Teste — Endereco ficticio de teste — https://maps.google.com/"
+            ],
+            "chamadas_api_simuladas": 3,
+            "validacoes": {
+                "resultado_esperado": true,
+                "tres_consultas": true
+            }
+        },
+        {
+            "id": "F02",
+            "descricao": "Unidade no limite de 5 km",
+            "entradas_simuladas": [
+                [
+                    {
+                        "id": "05",
+                        "displayName": {
+                            "text": "UPA Limite"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "OPERATIONAL",
+                        "location": {
+                            "latitude": -22.860633919704064,
+                            "longitude": -47.0608
+                        },
+                        "googleMapsUri": "https://maps.google.com/"
+                    }
+                ],
+                [],
+                []
+            ],
+            "esperado": [
+                "UPA Limite"
+            ],
+            "criterio": "Regra implementada",
+            "status": "PASS",
+            "obtido": [
+                "UPA Limite"
+            ],
+            "retorno_completo": [
+                "UPA: UPA Limite — Endereco ficticio de teste — https://maps.google.com/"
+            ],
+            "chamadas_api_simuladas": 3,
+            "validacoes": {
+                "resultado_esperado": true,
+                "tres_consultas": true
+            }
+        },
+        {
+            "id": "F03",
+            "descricao": "Unidade fora do raio",
+            "entradas_simuladas": [
+                [
+                    {
+                        "id": "04",
+                        "displayName": {
+                            "text": "UPA Distante"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "OPERATIONAL",
+                        "location": {
+                            "latitude": -22.859734598098143,
+                            "longitude": -47.0608
+                        },
+                        "googleMapsUri": "https://maps.google.com/"
+                    }
+                ],
+                [],
+                []
+            ],
+            "esperado": [],
+            "criterio": "Regra implementada",
+            "status": "PASS",
+            "obtido": [],
+            "retorno_completo": [],
+            "chamadas_api_simuladas": 3,
+            "validacoes": {
+                "resultado_esperado": true,
+                "tres_consultas": true
+            }
+        },
+        {
+            "id": "F04",
+            "descricao": "Ordenacao por distancia",
+            "entradas_simuladas": [
+                [
+                    {
+                        "id": "01",
+                        "displayName": {
+                            "text": "UPA Teste"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "OPERATIONAL",
+                        "location": {
+                            "latitude": -22.89660678394081,
+                            "longitude": -47.0608
+                        },
+                        "googleMapsUri": "https://maps.google.com/"
+                    }
+                ],
+                [
+                    {
+                        "id": "02",
+                        "displayName": {
+                            "text": "UBS Teste"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "OPERATIONAL",
+                        "location": {
+                            "latitude": -22.887613567881626,
+                            "longitude": -47.0608
+                        },
+                        "googleMapsUri": "https://maps.google.com/"
+                    }
+                ],
+                [
+                    {
+                        "id": "03",
+                        "displayName": {
+                            "text": "CAPS Teste"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "OPERATIONAL",
+                        "location": {
+                            "latitude": -22.901103391970405,
+                            "longitude": -47.0608
+                        },
+                        "googleMapsUri": "https://maps.google.com/"
+                    }
+                ]
+            ],
+            "esperado": [
+                "CAPS Teste",
+                "UPA Teste",
+                "UBS Teste"
+            ],
+            "criterio": "Regra implementada",
+            "status": "PASS",
+            "obtido": [
+                "CAPS Teste",
+                "UPA Teste",
+                "UBS Teste"
+            ],
+            "retorno_completo": [
+                "CAPS: CAPS Teste — Endereco ficticio de teste — https://maps.google.com/",
+                "UPA: UPA Teste — Endereco ficticio de teste — https://maps.google.com/",
+                "UBS: UBS Teste — Endereco ficticio de teste — https://maps.google.com/"
+            ],
+            "chamadas_api_simuladas": 3,
+            "validacoes": {
+                "resultado_esperado": true,
+                "tres_consultas": true
+            }
+        },
+        {
+            "id": "F05",
+            "descricao": "Unidade duplicada",
+            "entradas_simuladas": [
+                [
+                    {
+                        "id": "01",
+                        "displayName": {
+                            "text": "UPA Teste"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "OPERATIONAL",
+                        "location": {
+                            "latitude": -22.89660678394081,
+                            "longitude": -47.0608
+                        },
+                        "googleMapsUri": "https://maps.google.com/"
+                    },
+                    {
+                        "id": "01",
+                        "displayName": {
+                            "text": "UPA Teste"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "OPERATIONAL",
+                        "location": {
+                            "latitude": -22.89660678394081,
+                            "longitude": -47.0608
+                        },
+                        "googleMapsUri": "https://maps.google.com/"
+                    }
+                ],
+                [],
+                []
+            ],
+            "esperado": [
+                "UPA Teste"
+            ],
+            "criterio": "Regra implementada",
+            "status": "PASS",
+            "obtido": [
+                "UPA Teste"
+            ],
+            "retorno_completo": [
+                "UPA: UPA Teste — Endereco ficticio de teste — https://maps.google.com/"
+            ],
+            "chamadas_api_simuladas": 3,
+            "validacoes": {
+                "resultado_esperado": true,
+                "tres_consultas": true
+            }
+        },
+        {
+            "id": "F06",
+            "descricao": "Unidade nao operacional",
+            "entradas_simuladas": [
+                [
+                    {
+                        "id": "06",
+                        "displayName": {
+                            "text": "UPA Fechada"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "CLOSED_PERMANENTLY",
+                        "location": {
+                            "latitude": -22.89660678394081,
+                            "longitude": -47.0608
+                        },
+                        "googleMapsUri": "https://maps.google.com/"
+                    }
+                ],
+                [],
+                []
+            ],
+            "esperado": [],
+            "criterio": "Regra implementada",
+            "status": "PASS",
+            "obtido": [],
+            "retorno_completo": [],
+            "chamadas_api_simuladas": 3,
+            "validacoes": {
+                "resultado_esperado": true,
+                "tres_consultas": true
+            }
+        },
+        {
+            "id": "F07",
+            "descricao": "Unidade sem endereco",
+            "entradas_simuladas": [
+                [
+                    {
+                        "id": "01",
+                        "displayName": {
+                            "text": "UPA Teste"
+                        },
+                        "businessStatus": "OPERATIONAL",
+                        "location": {
+                            "latitude": -22.89660678394081,
+                            "longitude": -47.0608
+                        },
+                        "googleMapsUri": "https://maps.google.com/"
+                    }
+                ],
+                [],
+                []
+            ],
+            "esperado": [],
+            "criterio": "Regra implementada",
+            "status": "PASS",
+            "obtido": [],
+            "retorno_completo": [],
+            "chamadas_api_simuladas": 3,
+            "validacoes": {
+                "resultado_esperado": true,
+                "tres_consultas": true
+            }
+        },
+        {
+            "id": "F08",
+            "descricao": "Unidade sem coordenadas",
+            "entradas_simuladas": [
+                [
+                    {
+                        "id": "01",
+                        "displayName": {
+                            "text": "UPA Teste"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "OPERATIONAL",
+                        "googleMapsUri": "https://maps.google.com/"
+                    }
+                ],
+                [],
+                []
+            ],
+            "esperado": [],
+            "criterio": "Regra implementada",
+            "status": "PASS",
+            "obtido": [],
+            "retorno_completo": [],
+            "chamadas_api_simuladas": 3,
+            "validacoes": {
+                "resultado_esperado": true,
+                "tres_consultas": true
+            }
+        },
+        {
+            "id": "F09",
+            "descricao": "Unidade sem link",
+            "entradas_simuladas": [
+                [
+                    {
+                        "id": "01",
+                        "displayName": {
+                            "text": "UPA Teste"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "OPERATIONAL",
+                        "location": {
+                            "latitude": -22.89660678394081,
+                            "longitude": -47.0608
+                        }
+                    }
+                ],
+                [],
+                []
+            ],
+            "esperado": [
+                "UPA Teste"
+            ],
+            "criterio": "Regra implementada",
+            "status": "PASS",
+            "obtido": [
+                "UPA Teste"
+            ],
+            "retorno_completo": [
+                "UPA: UPA Teste — Endereco ficticio de teste"
+            ],
+            "chamadas_api_simuladas": 3,
+            "validacoes": {
+                "resultado_esperado": true,
+                "tres_consultas": true,
+                "link_ausente": true
+            }
+        },
+        {
+            "id": "F10",
+            "descricao": "API sem resultados",
+            "entradas_simuladas": [
+                [],
+                [],
+                []
+            ],
+            "esperado": [],
+            "criterio": "Regra implementada",
+            "status": "PASS",
+            "obtido": [],
+            "retorno_completo": [],
+            "chamadas_api_simuladas": 3,
+            "validacoes": {
+                "resultado_esperado": true,
+                "tres_consultas": true
+            }
+        },
+        {
+            "id": "F11",
+            "descricao": "Falha na consulta UPA",
+            "entradas_simuladas": [
+                null,
+                [
+                    {
+                        "id": "02",
+                        "displayName": {
+                            "text": "UBS Teste"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "OPERATIONAL",
+                        "location": {
+                            "latitude": -22.887613567881626,
+                            "longitude": -47.0608
+                        },
+                        "googleMapsUri": "https://maps.google.com/"
+                    }
+                ],
+                [
+                    {
+                        "id": "03",
+                        "displayName": {
+                            "text": "CAPS Teste"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "OPERATIONAL",
+                        "location": {
+                            "latitude": -22.901103391970405,
+                            "longitude": -47.0608
+                        },
+                        "googleMapsUri": "https://maps.google.com/"
+                    }
+                ]
+            ],
+            "esperado": [
+                "CAPS Teste",
+                "UBS Teste"
+            ],
+            "criterio": "Regra implementada",
+            "status": "PASS",
+            "obtido": [
+                "CAPS Teste",
+                "UBS Teste"
+            ],
+            "retorno_completo": [
+                "CAPS: CAPS Teste — Endereco ficticio de teste — https://maps.google.com/",
+                "UBS: UBS Teste — Endereco ficticio de teste — https://maps.google.com/"
+            ],
+            "chamadas_api_simuladas": 3,
+            "validacoes": {
+                "resultado_esperado": true,
+                "tres_consultas": true
+            }
+        },
+        {
+            "id": "F12",
+            "descricao": "UBS denominada Centro de Saude",
+            "entradas_simuladas": [
+                [],
+                [
+                    {
+                        "id": "07",
+                        "displayName": {
+                            "text": "Centro de Saúde Teste"
+                        },
+                        "formattedAddress": "Endereco ficticio de teste",
+                        "businessStatus": "OPERATIONAL",
+                        "location": {
+                            "latitude": -22.900204070364488,
+                            "longitude": -47.0608
+                        },
+                        "googleMapsUri": "https://maps.google.com/"
+                    }
+                ],
+                []
+            ],
+            "esperado": [
+                "Centro de Saúde Teste"
+            ],
+            "criterio": "Comportamento proposto pelo QA",
+            "status": "FAIL",
+            "obtido": [],
+            "retorno_completo": [],
+            "chamadas_api_simuladas": 3,
+            "validacoes": {
+                "resultado_esperado": false,
+                "tres_consultas": true
+            }
+        }
+    ]
+}

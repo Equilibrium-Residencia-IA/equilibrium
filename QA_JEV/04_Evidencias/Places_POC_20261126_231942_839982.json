@@ -1,0 +1,158 @@
+{
+    "execucao_id": "20261126_231942_839982",
+    "tipo": "PoC Google Places",
+    "local_teste": "Campinas - SP",
+    "latitude": -22.9056,
+    "longitude": -47.0608,
+    "raio_metros": 5000,
+    "total_unidades": 4,
+    "respostas_capturadas": 3,
+    "unidades_retornadas": [
+        "CAPS: CAPS AD Sudoeste — Av. Pref. Faria Lima, 560 - Vila Satúrnia, Campinas - SP — https://maps.google.com/?cid=17008803349415478318&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        "CAPS: CAPS AD Independência — Rua Madre Mariana de Jesus de Souza Leite, 487 - São Bernardo, Campinas - SP, 13036-270 — https://maps.google.com/?cid=14189252707234097704&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        "CAPS: CAPS III - TONINHO (ANTÔNIO DA COSTA SANTOS) — R. Prof. Milton de Tolosa, 253 - Jardim Leonor, Campinas - SP, 13041-009 — https://maps.google.com/?cid=4653814033123646222&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        "UPA: UPA Carlos Lourenço — R. Praia da Urca, 30 - Jardim Carlos Lourenço, Campinas - SP, 13100-678 — https://maps.google.com/?cid=15797885639341764678&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
+    ],
+    "respostas_api": [
+        {
+            "places": [
+                {
+                    "id": "ChIJx1UT8PrOyJQRRvA1x0ldPds",
+                    "formattedAddress": "R. Praia da Urca, 30 - Jardim Carlos Lourenço, Campinas - SP, 13100-678",
+                    "location": {
+                        "latitude": -22.9254216,
+                        "longitude": -47.027006
+                    },
+                    "googleMapsUri": "https://maps.google.com/?cid=15797885639341764678&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+                    "businessStatus": "OPERATIONAL",
+                    "displayName": {
+                        "text": "UPA Carlos Lourenço",
+                        "languageCode": "pt"
+                    }
+                },
+                {
+                    "id": "ChIJgR4nng7JyJQRFnw01g-VC5U",
+                    "formattedAddress": "R. Bertoldo Fernandes de Castro, 159 - Jardim das Bandeiras, Campinas - SP, 49500-000",
+                    "location": {
+                        "latitude": -22.953279,
+                        "longitude": -47.091075599999996
+                    },
+                    "googleMapsUri": "https://maps.google.com/?cid=10739841631645891606&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+                    "businessStatus": "OPERATIONAL",
+                    "displayName": {
+                        "text": "UPA São José",
+                        "languageCode": "pt"
+                    }
+                },
+                {
+                    "id": "ChIJfU3-a3XJyJQRBPJHf8XGZ88",
+                    "formattedAddress": "RUA BERTOLDO FERNANDO DE CASTRO, S/N - Jardim das Bandeiras, Campinas - SP, 13051-160",
+                    "location": {
+                        "latitude": -22.9533503,
+                        "longitude": -47.0909579
+                    },
+                    "googleMapsUri": "https://maps.google.com/?cid=14945132439998558724&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+                    "businessStatus": "OPERATIONAL",
+                    "displayName": {
+                        "text": "UPA Guerino Smanioto (São José)",
+                        "languageCode": "pt"
+                    }
+                }
+            ]
+        },
+        {
+            "places": [
+                {
+                    "id": "ChIJr3qAe0zPyJQRbQJEjrshHoI",
+                    "formattedAddress": "Rua Padre Vieira, 1145 - Centro, Campinas - SP, 13015-301",
+                    "location": {
+                        "latitude": -22.9028,
+                        "longitude": -47.0556402
+                    },
+                    "googleMapsUri": "https://maps.google.com/?cid=9375968563661374061&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+                    "businessStatus": "OPERATIONAL",
+                    "displayName": {
+                        "text": "Centro de Saúde - Mário de Campos Bueno Júnior (Centro)",
+                        "languageCode": "pt"
+                    }
+                },
+                {
+                    "id": "ChIJFzVTz8zJyJQRQFis6wRiVgw",
+                    "formattedAddress": "Av. João Batista Morato do Canto, 600 - Fundacao da Casa Popular, Campinas - SP, 13031-390",
+                    "location": {
+                        "latitude": -22.91547,
+                        "longitude": -47.077383999999995
+                    },
+                    "googleMapsUri": "https://maps.google.com/?cid=889005749725583424&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+                    "businessStatus": "OPERATIONAL",
+                    "displayName": {
+                        "text": "Centro de Saúde São Bernardo - CS \"Zizi Cintra Junqueira\"",
+                        "languageCode": "pt"
+                    }
+                },
+                {
+                    "id": "ChIJJc2VjCTHyJQRDLfVRDzw_rQ",
+                    "formattedAddress": "R. Cônego Nery, 157 - Jardim Guanabara, Campinas - SP, 13073-180",
+                    "location": {
+                        "latitude": -22.8865564,
+                        "longitude": -47.0609758
+                    },
+                    "googleMapsUri": "https://maps.google.com/?cid=13042125712555095820&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+                    "businessStatus": "OPERATIONAL",
+                    "displayName": {
+                        "text": "Centro de Saúde Guanabara",
+                        "languageCode": "pt"
+                    }
+                }
+            ]
+        },
+        {
+            "places": [
+                {
+                    "id": "ChIJ99WJD_zIyJQRLkRioIdoC-w",
+                    "formattedAddress": "Av. Pref. Faria Lima, 560 - Vila Satúrnia, Campinas - SP",
+                    "location": {
+                        "latitude": -22.9155767,
+                        "longitude": -47.0708838
+                    },
+                    "googleMapsUri": "https://maps.google.com/?cid=17008803349415478318&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+                    "businessStatus": "OPERATIONAL",
+                    "displayName": {
+                        "text": "CAPS AD Sudoeste",
+                        "languageCode": "pt"
+                    }
+                },
+                {
+                    "id": "ChIJfUXZMdnIyJQRKCrwyiha6sQ",
+                    "formattedAddress": "Rua Madre Mariana de Jesus de Souza Leite, 487 - São Bernardo, Campinas - SP, 13036-270",
+                    "location": {
+                        "latitude": -22.920098799999998,
+                        "longitude": -47.069579399999995
+                    },
+                    "googleMapsUri": "https://maps.google.com/?cid=14189252707234097704&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+                    "businessStatus": "OPERATIONAL",
+                    "displayName": {
+                        "text": "CAPS AD Independência",
+                        "languageCode": "pt"
+                    }
+                },
+                {
+                    "id": "ChIJM3gzv9HIyJQRDhsQxzSrlUA",
+                    "formattedAddress": "R. Prof. Milton de Tolosa, 253 - Jardim Leonor, Campinas - SP, 13041-009",
+                    "location": {
+                        "latitude": -22.9219232,
+                        "longitude": -47.064630099999995
+                    },
+                    "googleMapsUri": "https://maps.google.com/?cid=4653814033123646222&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+                    "businessStatus": "OPERATIONAL",
+                    "displayName": {
+                        "text": "CAPS III - TONINHO (ANTÔNIO DA COSTA SANTOS)",
+                        "languageCode": "pt"
+                    }
+                }
+            ]
+        }
+    ],
+    "tempo_segundos": 2.338,
+    "status_poc": "PASS"
+}
