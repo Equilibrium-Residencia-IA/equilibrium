@@ -22,3 +22,22 @@ a menos que `--forcar` seja usado pelo chamador interno.
 .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/python -m py_compile A1/*.py A2/*.py
 ```
+## Safeguard do A1
+
+Configure `OPENCODE_API_KEY` no `.env` para classificar cada mensagem com Jev
+antes de encaminhá-la ao agente. Se o Jev sinalizar risco ou estiver
+indisponível, a conversa é interrompida e o terminal mostra orientação de ajuda.
+
+Para consultar UBS, UPA e CAPS em caso de alerta, configure também
+`GOOGLE_PLACES_API_KEY` e forneça coordenadas opcionais ao iniciar o chat.
+O terminal não coleta a localização automaticamente.
+
+```text
+python A1/main.py --localizacao -23.55 -46.63
+```
+
+A busca roda apenas em caso de alerta com localização disponível e mostra as
+unidades em ordem de distância, em um raio de 5 km. O OpenCode
+recebe a mensagem para classificação. O Google Places recebe as coordenadas e
+os termos de busca das unidades. O limiar inicial de classificação é 0,5 e
+ainda precisa ser validado com exemplos de diário em português.
