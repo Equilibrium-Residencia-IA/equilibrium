@@ -72,8 +72,12 @@ _CRITERIOS = {
 }
 
 
-def detectar_emocoes(texto: str) -> list[EmocaoDetectada]:
-    """Devolve até três emoções acima do limiar, em ordem decrescente de score."""
+def classificar_emocoes(texto: str) -> tuple[str, list[EmocaoDetectada]]:
+    """Classifica o trecho e diz o estado do resultado (REQ-06).
+
+    Estados: "classificada" (ao menos um rótulo), "sem_rotulo" (resposta válida,
+    nenhum rótulo passou do limiar) ou "indisponivel" (falha ou resposta inválida).
+    """
     texto = texto.strip()
     if not texto:
         raise ValueError("Texto vazio: não há o que classificar.")
@@ -81,7 +85,7 @@ def detectar_emocoes(texto: str) -> list[EmocaoDetectada]:
     scores = consultar_noul(texto, _PERGUNTAS, criterios=_CRITERIOS)
     if scores is None:
         _LOG.warning("Classificação de emoções pelo JEV indisponível.")
-        return []
+        return "indisponivel", []
 
     previsoes = [
         (rotulo, score)
@@ -92,7 +96,7 @@ def detectar_emocoes(texto: str) -> list[EmocaoDetectada]:
     if not previsoes and scores["neutral"] >= SCORE_MINIMO:
         previsoes = [("neutral", scores["neutral"])]
 
-    return [
+    emocoes: list[EmocaoDetectada] = [
         {
             "rotulo": rotulo,  # type: ignore[typeddict-item]
             "grupo": rotulo,  # type: ignore[typeddict-item]
@@ -101,3 +105,12 @@ def detectar_emocoes(texto: str) -> list[EmocaoDetectada]:
         }
         for rotulo, score in previsoes[:MAX_EMOCOES]
     ]
+    return ("classificada" if emocoes else "sem_rotulo"), emocoes
+
+
+def detectar_emocoes(texto: str) -> list[EmocaoDetectada]:
+    """Devolve até três emoções acima do limiar, em ordem decrescente de score.
+
+    Mantida para o CLI legado: falha e ausência de rótulo continuam como lista vazia.
+    """
+    return classificar_emocoes(texto)[1]
