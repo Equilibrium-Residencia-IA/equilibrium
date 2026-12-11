@@ -1,0 +1,146 @@
+"""Worker de relatórios: publica a outbox e processa os jobs (§5).
+
+O worker lê a projeção autorizada de Momentos, agrega contagens e cobertura e
+grava o resultado condicionado ao token da tentativa.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import datetime, timezone
+from typing import Any
+
+from equilibrium.bordas.erros import Conflito
+from equilibrium.dominio import tipos as t
+
+
+def publicar_pendentes(job_repo, broker) -> int:
+    """Publica as mensagens pendentes da outbox e as marca como enviadas.
+
+    Falha de publicação mantém a mensagem pendente para nova tentativa.
+    """
+    publicados = 0
+    for job_id in job_repo.obter_outbox_pendente():
+        try:
+            broker.publicar(job_id)
+        except Exception:
+            continue
+        job_repo.marcar_enviada(job_id)
+        publicados += 1
+    return publicados
+
+
+def processar_job(
+    job_repo,
+    momento_repo,
+    job_id: str,
+    gerar_observacoes: Callable[[dict, dict], str] | None = None,
+) -> None:
+    """Processa um job de relatório já entregue pelo broker."""
+    token = job_repo.reivindicar(job_id)
+    if token is None:
+        return
+
+    job = job_repo.obter_job(job_id)
+    if job is None:
+        return
+
+    try:
+        momentos = _coletar_momentos(momento_repo, job)
+        contagens, cobertura = _agregar(momentos)
+        observacoes, estado_sintese = _sintese(job, contagens, gerar_observacoes)
+        relatorio = t.Relatorio(
+            id=job.get("relatorio_id") or job_id,
+            job_id=job_id,
+            diario_id=job["diario_id"],
+            periodo_inicio=job["inicio"],
+            periodo_fim=job["fim"],
+            estado="concluido",
+            contagens=contagens,
+            cobertura=cobertura,
+            estado_sintese=estado_sintese,
+            observacoes=observacoes,
+            gerado_em=datetime.now(timezone.utc).isoformat(),
+        )
+        job_repo.concluir(job_id, token, relatorio)
+    except Conflito:
+        # Perdeu a concessão: o token vigente é de outra tentativa.
+        return
+    except Exception:
+        try:
+            job_repo.falhar(job_id, token, "erro_interno")
+        except Conflito:
+            # O lease também já foi perdido ao registrar a falha.
+            return
+
+
+def _coletar_momentos(momento_repo, job: dict) -> list[dict]:
+    """Pagina a projeção do período até esgotar o cursor."""
+    momentos: list[dict] = []
+    cursor: str | None = None
+    while True:
+        pagina = momento_repo.projecao_worker(
+            job["diario_id"], job["inicio"], job["fim"], cursor
+        )
+        momentos.extend(pagina.itens)
+        cursor = pagina.proximo_cursor
+        if not cursor:
+            return momentos
+
+
+def _sintese(
+    job: dict,
+    contagens: dict,
+    gerar_observacoes: Callable[[dict, dict], str] | None,
+) -> tuple[str | None, str | None]:
+    """Gera a síntese opcional; qualquer ausência ou falha é sinalizada."""
+    if not job["sintese"]:
+        return None, None
+    if gerar_observacoes is None:
+        return None, "indisponivel"
+    try:
+        return gerar_observacoes(contagens, job), "concluida"
+    except Exception:
+        return None, "indisponivel"
+
+
+def _agregar(momentos: list[dict]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Conta Momentos por categoria/rótulo e a cobertura da classificação.
+
+    Momentos sem dia do acontecimento ficam fora das contagens do intervalo e
+    um mesmo Momento pode somar em mais de um rótulo.
+    """
+    contagens: dict[str, Any] = {
+        "total": 0,
+        "categorias": {},
+        "conflitos": 0,
+        "rotulos": {},
+    }
+    cobertura: dict[str, int] = {
+        "total": 0,
+        "classificada": 0,
+        "sem_rotulo": 0,
+        "indisponivel": 0,
+    }
+
+    for momento in momentos:
+        if momento.get("data_do_acontecimento") is None:
+            continue
+        contagens["total"] += 1
+        cobertura["total"] += 1
+
+        categoria = momento.get("categoria")
+        if categoria is not None:
+            contagens["categorias"][categoria] = contagens["categorias"].get(categoria, 0) + 1
+        if momento.get("envolve_conflito"):
+            contagens["conflitos"] += 1
+        for emocao in momento.get("emocoes") or []:
+            rotulo = emocao.get("rotulo")
+            if rotulo is not None:
+                contagens["rotulos"][rotulo] = contagens["rotulos"].get(rotulo, 0) + 1
+
+        estado = momento.get("estado_classificacao")
+        if estado in cobertura:
+            cobertura[estado] += 1
+
+    return contagens, cobertura
