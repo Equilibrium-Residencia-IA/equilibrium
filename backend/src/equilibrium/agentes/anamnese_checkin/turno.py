@@ -375,7 +375,10 @@ def _trechos(fala: str) -> dict[str, str]:
 
 
 def _mesmo_assunto(a: str, b: str) -> bool:
-    return " ".join(a.casefold().split()).strip(" .") == " ".join(b.casefold().split()).strip(" .")
+    """Equivalência heurística (§1): mesmas palavras, ignorando ordem e maiúsculas."""
+    def _chave(t: str) -> tuple[str, ...]:
+        return tuple(sorted(re.findall(r"\w+", t.casefold())))
+    return _chave(a) == _chave(b)
 
 
 def _efeito(dados: dict) -> t.Efeito:

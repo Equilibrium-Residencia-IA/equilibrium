@@ -21,6 +21,9 @@ from equilibrium.integracoes import armazenamento
 
 Embed = Callable[[list[str]], list[list[float]]]
 
+# Teto de resultados da busca semântica: evita carregar a coleção inteira.
+_MAX_BUSCA_SEMANTICA = 50
+
 # Campos que uma edição pode alterar; o resto é derivado pelo repositório.
 _CAMPOS_EDITAVEIS = {
     "resumo",
@@ -240,7 +243,7 @@ class MomentoRepoChroma:
             return []
         resultado = self._colecao.query(
             query_embeddings=self._embed([consulta]),
-            n_results=max(1, self._colecao.count()),
+            n_results=min(max(1, self._colecao.count()), _MAX_BUSCA_SEMANTICA),
             where=_filtro(diario_id, inicio, fim, categoria),
             include=["documents", "metadatas"],
         )

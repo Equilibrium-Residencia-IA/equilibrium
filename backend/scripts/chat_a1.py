@@ -1,4 +1,5 @@
-"""Chat no terminal com o agente 1 (A1). Rode a partir da raiz: python backend/scripts/chat_a1.py"""
+"""    # legacy (referência): substituído pela API + serviço de turno (agentes/anamnese_checkin/turno.py).
+Chat no terminal com o agente 1 (A1). Rode a partir da raiz: python backend/scripts/chat_a1.py"""
 
 import argparse
 import sys

@@ -1,4 +1,6 @@
-"""A1 (Conversador): assistente de diário que registra momentos e consulta o diário.
+"""    # legacy (referência): substituído pela API + serviço de turno (agentes/anamnese_checkin/turno.py).
+
+A1 (Conversador): assistente de diário que registra momentos e consulta o diário.
 
 O prompt é montado a cada chamada porque precisa da data atual (para o LLM resolver
 "ontem") e do perfil do usuário. A memória de curto prazo vem do checkpointer; a de

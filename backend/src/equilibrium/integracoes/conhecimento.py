@@ -1,4 +1,6 @@
-"""Base de conhecimento (RAG sobre fontes externas): PDFs científicos e educativos.
+"""    # legacy (referência): substituído pela API + serviço de turno (agentes/anamnese_checkin/turno.py).
+
+Base de conhecimento (RAG sobre fontes externas): PDFs científicos e educativos.
 
 Separada do diário de propósito:
 - o diário (coleção `entradas`) tem dados pessoais da pessoa; aqui só entram documentos

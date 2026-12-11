@@ -24,19 +24,22 @@ O `.env` continua na raiz. Dados locais (diário, perfil, relatórios, logs) fic
 
 ## Execução
 
-O A1 é a única interface conversacional: execute `python backend/scripts/chat_a1.py` a partir da raiz.
-
-O A2 é um worker interno automático. Execute `python backend/scripts/relatorio_a2.py` para analisar o período
-mensal atual, ou informe limites explícitos:
+A API é a interface do produto (multiusuário):
 
 ```text
-python backend/scripts/relatorio_a2.py --inicio 2026-11-01T00:00:00 --fim 2026-11-30T23:59:59
-python backend/scripts/relatorio_a2.py --forcar
+docker compose up -d postgres rabbitmq
+python backend/scripts/migrar.py
+uvicorn equilibrium.api.principal:app
 ```
 
-O A2 lê o ChromaDB local usado pela A1 e salva relatórios em `backend/dados/relatorios`. O A2 não
-recebe mensagens livres do usuário. Relatórios repetidos para o mesmo período são reutilizados,
-a menos que `--forcar` seja usado pelo chamador interno.
+O worker de relatórios roda em processo separado: `python backend/scripts/worker.py`.
+
+Em desenvolvimento, `python backend/scripts/semear.py` cria duas contas de teste e
+`python backend/scripts/smoke.py` valida o fluxo completo (Momentos → relatório → worker).
+Em produção, defina `AMBIENTE`, `JWT_SECRET` (≥ 32 caracteres) e `HABILITAR_<DESTINO>` (§6).
+
+O CLI de terminal (`chat_a1.py`, `relatorio_a2.py`) é o protótipo legado de referência,
+não a interface do produto.
 
 ## Validação
 
