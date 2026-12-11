@@ -1,0 +1,48 @@
+{
+  "_sobre": "Manifesto do corpus de referências (rag/docs). Cada .md precisa de uma entrada. Funções e limitações vieram de integracoes/conhecimento.py (FONTES_E_LINKS.md). pergunta_teste é usada na validação do índice antes da ativação.",
+  "fontes": {
+    "desenvolvimento-e-validacao-de-uma-escala-de-afetos-positivos-e-negativos.md": {
+      "id": "ZANON_2013",
+      "titulo": "Desenvolvimento e validação de uma escala de afetos positivos e negativos (Zanon et al., 2013)",
+      "funcao": "Discutir afetos positivos/negativos e cuidados na interpretação de autorrelatos.",
+      "limitacao": "Não importar itens/escores nem inferir validade para outros públicos ou para inferência automática via IA.",
+      "pergunta_teste": "escala de afetos positivos e negativos"
+    },
+    "fazer-o-que-importa-em-tempo-de-estresse.md": {
+      "id": "OPAS_ESTRESSE",
+      "titulo": "Faça o que importa em tempos de estresse (OPAS/OMS, versão Brasil)",
+      "funcao": "Consulta educativa sobre estresse, pensamentos, emoções e estratégias de enfrentamento.",
+      "limitacao": "Não usar como escala, teste diagnóstico ou cálculo de intensidade emocional.",
+      "pergunta_teste": "como lidar com o estresse e pensamentos difíceis"
+    },
+    "2005-scherer-ssi.md": {
+      "id": "SCHERER_2005",
+      "titulo": "What are emotions? And how can they be measured? (Scherer, 2005)",
+      "funcao": "Conceitos sobre o que são emoções e como se medem (em inglês).",
+      "limitacao": "Fonte teórica fora do catálogo oficial; não usar para classificar ou diagnosticar a pessoa.",
+      "pergunta_teste": "what are emotions and how can they be measured"
+    },
+    "normas-de-alerta-e-valencia-para-908-palavras-da-lingua-portuguesa.md": {
+      "id": "OLIVEIRA_2013_NORMAS",
+      "titulo": "Normas de alerta e valência para 908 palavras da língua portuguesa (Oliveira, 2013)",
+      "funcao": "Contexto sobre valência (agradável/desagradável) e alerta de palavras em português.",
+      "limitacao": "Fonte fora do catálogo oficial; normas de palavras não servem para inferir o estado emocional de alguém.",
+      "pergunta_teste": "normas de alerta e valência de palavras"
+    },
+    "evidencias-de-validade-de-marcadores-reduzidos-para-a-avaliacao-da-personalidade.md": {
+      "id": "BIG5_MARCADORES_2012",
+      "titulo": "Marcadores reduzidos para avaliação da personalidade nos Cinco Grandes Fatores (2012)",
+      "funcao": "Contexto sobre personalidade no modelo dos Cinco Grandes Fatores.",
+      "limitacao": "Fonte fora do catálogo oficial; não rotular a personalidade da pessoa.",
+      "pergunta_teste": "marcadores reduzidos dos cinco grandes fatores de personalidade"
+    },
+    "evidencias-de-validade-de-marcadores-reduzidos-para-a-avaliacao-da-personalidade-2.md": {
+      "id": "ERQ_IDOSOS",
+      "titulo": "Emotional Regulation Questionnaire (ERQ): indicadores psicométricos em amostra idosa",
+      "funcao": "Contexto sobre regulação emocional (reavaliação cognitiva e supressão).",
+      "limitacao": "Fonte fora do catálogo oficial; não aplicar o questionário nem pontuar a pessoa.",
+      "pergunta_teste": "regulação emocional reavaliação cognitiva e supressão em idosos",
+      "observacao": "Apesar do nome do arquivo, é o artigo do ERQ, não o dos Cinco Grandes Fatores."
+    }
+  }
+}
