@@ -105,13 +105,24 @@ class MomentoRepoChroma:
         return dados["documents"][0], dados["metadatas"][0]
 
     def criar(self, momento: t.Momento) -> t.Efeito:
-        """Adiciona o Momento e devolve o efeito confirmado."""
-        self._colecao.add(
-            ids=[momento.id],
-            documents=[momento.resumo],
-            embeddings=self._embed([momento.resumo]),
-            metadatas=[_metadados(momento)],
-        )
+        """Adiciona o Momento e devolve o efeito confirmado.
+
+        Idempotente pelo ID estável (§2): um retry da mesma ação devolve o efeito do
+        Momento já gravado, sem duplicar nem sobrescrever.
+        """
+        existente = self._por_id(momento.id)
+        if existente is not None:
+            resumo, meta = existente
+            if meta["diario_id"] != momento.diario_id:
+                raise Conflito("ID de Momento já usado")
+            momento = _momento(momento.id, resumo, meta)
+        else:
+            self._colecao.add(
+                ids=[momento.id],
+                documents=[momento.resumo],
+                embeddings=self._embed([momento.resumo]),
+                metadatas=[_metadados(momento)],
+            )
         return t.Efeito(
             acao_id=momento.id,
             tipo="momento_criado",

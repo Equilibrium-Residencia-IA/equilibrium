@@ -1,7 +1,9 @@
-"""API HTTP do backend do Equilibrium (§3)."""
+"""API HTTP do backend do Equilibrium (§3).
 
-from equilibrium.api.app import criar_app
+Para subir com as bordas reais: `uvicorn equilibrium.api.principal:app`.
+Os testes usam `criar_app(...)` com fakes.
+"""
 
-app = criar_app()
+from equilibrium.api.app import criar_app, criar_app_producao
 
-__all__ = ["app", "criar_app"]
+__all__ = ["criar_app", "criar_app_producao"]

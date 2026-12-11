@@ -1,7 +1,3 @@
-"""Implementações em memória de cada porta, para os testes da Pessoa A e da Pessoa B.
-
-Cada fake tem "botões" para simular falhas (`indisponivel`, `incerto`) e contadores de
-chamadas, para verificar regras como "zero chamadas ao agente em turno interrompido".
 """Implementações fake dos ports, para testes de domínio (§2).
 
 Injetadas pelos mesmos contratos; nenhuma toca banco, rede ou arquivo.
@@ -9,367 +5,27 @@ Injetadas pelos mesmos contratos; nenhuma toca banco, rede ou arquivo.
 
 from __future__ import annotations
 
-import hashlib
-import uuid
-from dataclasses import dataclass, field, replace
-from datetime import date
-
-from equilibrium.dominio.tipos import (
-    ContextoTurno,
-    DecisaoTriagem,
-    EstadoApoioProximo,
-    EstadoClassificacao,
-    EstadoEfeito,
-    EstadoJob,
-    EstadoMemoria,
-    EscritaIncerta,
-    Indisponivel,
-    JobRelatorio,
-    MemoriaPerfil,
-    Mensagem,
-    Momento,
-    MomentoResumo,
-    NaoEncontrado,
-    OrigemMemoria,
-    Papel,
-    PropostaMemoria,
-    Relatorio,
-    ReservaTurno,
-    ResultadoApoioProximo,
-    ResultadoClassificacao,
-    ResultadoTurno,
-    SituacaoReserva,
-    StatusLeitura,
-    StatusProposta,
-    TrechoReferencia,
-)
-
-
-def _palavras(texto: str) -> set[str]:
-    return {p for p in "".join(c.lower() if c.isalnum() else " " for c in texto).split() if len(p) > 2}
-
-
-# --------------------------------------------------------------------------- ChatRepo
-@dataclass
-class _Turno:
-    turno_id: str
-    hash_pedido: str
-    recibo: ResultadoTurno | None = None
-
-
-@dataclass
-class ChatRepoFake:
-    conversas_ativas: set[str] = field(default_factory=set)
-    mensagens: dict[str, list[Mensagem]] = field(default_factory=dict)
-    turnos: dict[tuple[str, str], _Turno] = field(default_factory=dict)  # (conversa, chave)
-    por_id: dict[str, _Turno] = field(default_factory=dict)
-    rascunhos: dict[str, tuple[str, ResultadoTurno]] = field(default_factory=dict)
-
-    def ativar(self, conversa_id: str) -> None:
-        self.conversas_ativas.add(conversa_id)
-
-    def reservar_turno(self, contexto: ContextoTurno, chave: str, hash_pedido: str) -> ReservaTurno:
-        if contexto.conversa_id not in self.conversas_ativas:
-            return ReservaTurno(SituacaoReserva.CONVERSA_INATIVA)
-        existente = self.turnos.get((contexto.conversa_id, chave))
-        if existente is None:
-            turno = _Turno(contexto.turno_id, hash_pedido)
-            self.turnos[(contexto.conversa_id, chave)] = turno
-            self.por_id[contexto.turno_id] = turno
-            return ReservaTurno(SituacaoReserva.NOVO, contexto.turno_id)
-        if existente.hash_pedido != hash_pedido:
-            return ReservaTurno(SituacaoReserva.CONFLITO, existente.turno_id)
-        if existente.recibo is None:
-            return ReservaTurno(SituacaoReserva.EM_ANDAMENTO, existente.turno_id)
-        return ReservaTurno(SituacaoReserva.CONCLUIDO, existente.turno_id, existente.recibo)
-
-    def conversa_ativa(self, contexto: ContextoTurno) -> bool:
-        return contexto.conversa_id in self.conversas_ativas
-
-    def mensagens_recentes(self, contexto: ContextoTurno, limite: int) -> list[Mensagem]:
-        return list(self.mensagens.get(contexto.conversa_id, []))[-limite:]
-
-    def concluir_turno(self, contexto: ContextoTurno, mensagem_pessoa: str, recibo: ResultadoTurno) -> None:
-        lista = self.mensagens.setdefault(contexto.conversa_id, [])
-        lista.append(Mensagem(Papel.PESSOA, mensagem_pessoa, len(lista)))
-        if recibo.resposta:
-            lista.append(Mensagem(Papel.ASSISTENTE, recibo.resposta, len(lista)))
-        turno = self.por_id.get(contexto.turno_id)
-        if turno is not None:
-            turno.recibo = recibo
-
-    def recibo(self, contexto: ContextoTurno) -> ResultadoTurno | None:
-        turno = self.por_id.get(contexto.turno_id)
-        return turno.recibo if turno else None
-
-    def guardar_rascunho(self, contexto: ContextoTurno, mensagem_pessoa: str, parcial: ResultadoTurno) -> None:
-        self.rascunhos[contexto.turno_id] = (mensagem_pessoa, parcial)
-
-    def rascunho(self, contexto: ContextoTurno) -> tuple[str, ResultadoTurno] | None:
-        return self.rascunhos.get(contexto.turno_id)
-
-
-# --------------------------------------------------------------------------- AcaoRepo
-@dataclass
-class AcaoRepoFake:
-    acoes: dict[str, dict] = field(default_factory=dict)
-
-    def registrar(self, contexto: ContextoTurno, acao_id: str, dominio: str, operacao: str, alvo_id: str) -> None:
-        self.acoes.setdefault(acao_id, {
-            "turno_id": contexto.turno_id, "dominio": dominio, "operacao": operacao,
-            "alvo_id": alvo_id, "estado": EstadoEfeito.PENDENTE, "revisao": None,
-        })
-
-    def marcar(self, acao_id: str, estado: EstadoEfeito, revisao: int | None = None) -> None:
-        self.acoes[acao_id]["estado"] = estado
-        self.acoes[acao_id]["revisao"] = revisao
-
-    def pendentes(self, contexto: ContextoTurno) -> list[tuple[str, str, str]]:
-        return [
-            (aid, a["dominio"], a["alvo_id"]) for aid, a in self.acoes.items()
-            if a["turno_id"] == contexto.turno_id and a["estado"] is not EstadoEfeito.CONFIRMADO
-        ]
-
-
-# --------------------------------------------------------------------------- MomentoRepo
-@dataclass
-class MomentoRepoFake:
-    momentos: dict[str, Momento] = field(default_factory=dict)
-    indisponivel: bool = False
-    incerto_uma_vez: bool = False  # grava, mas "perde" a confirmação na primeira vez
-    gravacoes: int = 0
-
-    def gravar(self, momento: Momento) -> Momento:
-        if self.indisponivel:
-            raise Indisponivel("chroma fora do ar (fake)")
-        if momento.id in self.momentos:
-            return self.momentos[momento.id]
-        self.momentos[momento.id] = momento
-        self.gravacoes += 1
-        if self.incerto_uma_vez:
-            self.incerto_uma_vez = False
-            raise EscritaIncerta("confirmação perdida (fake)")
-        return momento
-
-    def obter(self, diario_id: str, momento_id: str) -> Momento:
-        m = self.momentos.get(momento_id)
-        if m is None or m.diario_id != diario_id:
-            raise NaoEncontrado(momento_id)
-        return m
-
-    def existe(self, diario_id: str, momento_id: str) -> bool:
-        if self.indisponivel:
-            raise Indisponivel("chroma fora do ar (fake)")
-        m = self.momentos.get(momento_id)
-        return m is not None and m.diario_id == diario_id
-
-    def buscar(self, diario_id, consulta, *, inicio=None, fim=None, categoria=None, limite=5) -> list[MomentoResumo]:
-        if self.indisponivel:
-            raise Indisponivel("chroma fora do ar (fake)")
-        alvo = _palavras(consulta)
-        candidatos = [
-            m for m in self.momentos.values()
-            if m.diario_id == diario_id
-            and (categoria is None or m.categoria == categoria)
-            and (inicio is None or (m.data_do_acontecimento and m.data_do_acontecimento >= inicio))
-            and (fim is None or (m.data_do_acontecimento and m.data_do_acontecimento <= fim))
-        ]
-        candidatos.sort(key=lambda m: len(alvo & _palavras(m.resumo)), reverse=True)
-        return [
-            MomentoResumo(m.id, m.resumo, m.data_do_acontecimento, m.categoria,
-                          tuple(e.rotulo for e in m.classificacao.emocoes))
-            for m in candidatos[:limite]
-        ]
-
-    def listar_periodo(self, diario_id, inicio, fim, *, cursor=None, limite=200):
-        itens = sorted(
-            (m for m in self.momentos.values() if m.diario_id == diario_id and m.data_do_acontecimento
-             and inicio <= m.data_do_acontecimento <= fim),
-            key=lambda m: (m.data_do_acontecimento, m.id),
-        )
-        inicio_idx = int(cursor or 0)
-        pagina = itens[inicio_idx:inicio_idx + limite]
-        proximo = str(inicio_idx + limite) if inicio_idx + limite < len(itens) else None
-        return pagina, proximo
-
-
-# --------------------------------------------------------------------------- PerfilRepo
-@dataclass
-class PerfilRepoFake:
-    memorias: dict[str, MemoriaPerfil] = field(default_factory=dict)
-    hoje: date = date(2026, 12, 10)
-    indisponivel: bool = False
-
-    def adicionar(self, usuario_id: str, texto: str, *, tipo: str = "contexto", prioritario=False,
-                  estado=EstadoMemoria.ATIVO) -> MemoriaPerfil:
-        m = MemoriaPerfil(f"mem_{uuid.uuid4().hex[:8]}", usuario_id, tipo, texto, OrigemMemoria.CHAT,
-                          estado, prioritario, None, self.hoje, 1)
-        self.memorias[m.id] = m
-        return m
-
-    def listar_ativas(self, usuario_id: str) -> list[MemoriaPerfil]:
-        return [m for m in self.memorias.values() if m.usuario_id == usuario_id and m.estado is EstadoMemoria.ATIVO]
-
-    def obter(self, usuario_id: str, memoria_id: str) -> MemoriaPerfil:
-        m = self.memorias.get(memoria_id)
-        if m is None or m.usuario_id != usuario_id:
-            raise NaoEncontrado(memoria_id)
-        return m
-
-    def aplicar(self, usuario_id: str, proposta: PropostaMemoria) -> tuple[StatusProposta, MemoriaPerfil | None]:
-        if self.indisponivel:
-            raise Indisponivel("postgres fora do ar (fake)")
-        # Repetição: mesmo assunto já guardado -> sem alteração, preserva o ID.
-        for m in self.listar_ativas(usuario_id):
-            if m.texto.strip().lower() == proposta.texto.strip().lower():
-                return StatusProposta.SEM_ALTERACAO, m
-        if proposta.memoria_id is None:
-            nova = MemoriaPerfil(proposta.acao_id.replace("act_", "mem_"), usuario_id, "contexto", proposta.texto,
-                                 OrigemMemoria.CHAT, EstadoMemoria.ATIVO, False, proposta.declarado_em, self.hoje, 1)
-            self.memorias[nova.id] = nova
-            return StatusProposta.PROPOSTA_PENDENTE, nova
-        atual = self.obter(usuario_id, proposta.memoria_id)
-        if proposta.revisao_esperada is not None and proposta.revisao_esperada != atual.revisao:
-            return StatusProposta.REQUER_ESCLARECIMENTO, atual
-        nova = replace(atual, texto=proposta.texto, revisao=atual.revisao + 1, atualizado_em=self.hoje,
-                       declarado_em=proposta.declarado_em or atual.declarado_em)
-        self.memorias[nova.id] = nova
-        return StatusProposta.PROPOSTA_PENDENTE, nova
-
-
-# --------------------------------------------------------------------------- JobRepo
-@dataclass
-class JobRepoFake:
-    jobs: dict[str, JobRelatorio] = field(default_factory=dict)
-    tokens: dict[str, str] = field(default_factory=dict)
-    relatorios: dict[str, Relatorio] = field(default_factory=dict)
-
-    def criar(self, diario_id, inicio, fim, com_sintese, chave) -> JobRelatorio:
-        job_id = "job_" + hashlib.sha256(f"{diario_id}:{chave}".encode()).hexdigest()[:10]
-        if job_id not in self.jobs:
-            self.jobs[job_id] = JobRelatorio(job_id, job_id.replace("job_", "rel_"), diario_id, inicio, fim,
-                                             com_sintese, EstadoJob.PENDENTE)
-        return self.jobs[job_id]
-
-    def reivindicar(self, job_id):
-        job = self.jobs[job_id]
-        if job_id in self.tokens or job.estado in (EstadoJob.CONCLUIDO, EstadoJob.FALHOU):
-            return None
-        token = uuid.uuid4().hex
-        self.tokens[job_id] = token
-        self.jobs[job_id] = replace(job, estado=EstadoJob.PROCESSANDO, tentativas=job.tentativas + 1)
-        return self.jobs[job_id], token
-
-    def concluir(self, job_id, token, relatorio) -> bool:
-        if self.tokens.get(job_id) != token:
-            return False
-        self.relatorios[job_id] = relatorio
-        self.jobs[job_id] = replace(self.jobs[job_id], estado=EstadoJob.CONCLUIDO)
-        del self.tokens[job_id]
-        return True
-
-    def falhar(self, job_id, token, codigo) -> None:
-        if self.tokens.get(job_id) == token:
-            self.jobs[job_id] = replace(self.jobs[job_id], estado=EstadoJob.FALHOU)
-            del self.tokens[job_id]
-
-
-# --------------------------------------------------------------------------- provedores
-@dataclass
-class TriagemFake:
-    """Por padrão libera tudo. `respostas` mapeia trecho da mensagem -> decisão."""
-
-    padrao: DecisaoTriagem = DecisaoTriagem.LIBERA
-    respostas: dict[str, DecisaoTriagem] = field(default_factory=dict)
-    contexto: DecisaoTriagem = DecisaoTriagem.ALERTA  # usado para confirmar escaladas tardias
-    chamadas: int = 0
-    chamadas_contexto: int = 0
-
-    def avaliar(self, texto: str) -> DecisaoTriagem:
-        self.chamadas += 1
-        for trecho, decisao in self.respostas.items():
-            if trecho in texto:
-                return decisao
-        return self.padrao
-
-    def avaliar_contexto(self, historico: list[Mensagem], texto: str) -> DecisaoTriagem:
-        self.chamadas_contexto += 1
-        return self.contexto
-
-
-@dataclass
-class ClassificacaoFake:
-    resultado: ResultadoClassificacao = field(
-        default_factory=lambda: ResultadoClassificacao(EstadoClassificacao.SEM_ROTULO))
-    chamadas: list[str] = field(default_factory=list)
-
-    def classificar(self, trecho: str) -> ResultadoClassificacao:
-        self.chamadas.append(trecho)
-        return self.resultado
-
-
-@dataclass
-class ModeloFake:
-    """Embrulha um BaseChatModel falso construído pelo teste."""
-
-    modelo: object
-
-    def chat_model(self):
-        return self.modelo
-
-
-@dataclass
-class ReferenciasFake:
-    trechos: list[TrechoReferencia] = field(default_factory=list)
-    indisponivel: bool = False
-
-    def buscar(self, pergunta: str, limite: int = 4) -> tuple[StatusLeitura, list[TrechoReferencia]]:
-        if self.indisponivel:
-            return StatusLeitura.INDISPONIVEL, []
-        alvo = _palavras(pergunta)
-        achados = [t for t in self.trechos if alvo & _palavras(t.texto + " " + t.secao)]
-        return (StatusLeitura.OK if achados else StatusLeitura.SEM_RESULTADOS), achados[:limite]
-
-
-@dataclass
-class PlacesFake:
-    resultado: ResultadoApoioProximo = field(
-        default_factory=lambda: ResultadoApoioProximo(EstadoApoioProximo.SEM_RESULTADOS))
-    chamadas: int = 0
-
-    def buscar(self, latitude: float, longitude: float) -> ResultadoApoioProximo:
-        self.chamadas += 1
-        return self.resultado
-
-
-@dataclass
-class BrokerFake:
-    publicadas: list[dict] = field(default_factory=list)
-
-    def publicar(self, tipo: str, versao: int, job_id: str) -> None:
-        self.publicadas.append({"versao": versao, "tipo": tipo, "job_id": job_id})
-
-
-@dataclass
-class RelogioFake:
-    data: date | None = date(2026, 12, 10)
-
-    def hoje(self, fuso_iana: str | None) -> date | None:
-        return self.data
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from equilibrium.dominio import tipos as t
 
 
 class FakeTriagem:
-    def __init__(self, decisao: t.DecisaoTriagem = "liberado"):
+    def __init__(self, decisao: t.DecisaoTriagem = "liberado",
+                 decisao_contexto: t.DecisaoTriagem = "alerta"):
         self.decisao = decisao
+        self.decisao_contexto = decisao_contexto
         self.mensagens: list[str] = []
+        self.contextos: list[tuple[list[str], str]] = []
 
     def avaliar(self, mensagem: str) -> t.DecisaoTriagem:
         self.mensagens.append(mensagem)
         return self.decisao
+
+    def avaliar_contexto(self, historico: list[str], mensagem: str) -> t.DecisaoTriagem:
+        self.contextos.append((list(historico), mensagem))
+        return self.decisao_contexto
 
 
 class FakeClassificacao:
@@ -388,6 +44,7 @@ class FakeChatRepo:
         self.conversas: dict[str, t.Conversa] = {}
         self.mensagens: list[t.Mensagem] = []
         self.turnos: dict[str, t.Turno] = {}
+        self.data_local: date | None = None  # testes fixam a data local do aceite
 
     def obter_ativa(self, usuario_id):
         for c in self.conversas.values():
@@ -396,6 +53,9 @@ class FakeChatRepo:
         return None
 
     def substituir(self, usuario_id, conversa_esperada, confirmar_exclusao):
+        ativa = self.obter_ativa(usuario_id)
+        if ativa is not None:
+            self.conversas[ativa.id] = replace(ativa, estado="encerrada")
         nova = t.Conversa(id=f"conv_{len(self.conversas) + 1}", usuario_id=usuario_id, estado="ativa")
         self.conversas[nova.id] = nova
         return nova
@@ -405,21 +65,48 @@ class FakeChatRepo:
         return t.Pagina(itens=sorted(itens, key=lambda m: m.ordem))
 
     def reservar_turno(self, conversa_id, chave_idempotencia, hash_requisicao):
+        existente = self.turno_por_chave(conversa_id, chave_idempotencia)
+        if existente is not None:
+            if existente.hash_requisicao != hash_requisicao:
+                return "chave_idempotencia_em_conflito"
+            return existente if existente.estado is not None else "turno_em_processamento"
+        # Turnos da mesma conversa são serializados (§3).
+        if any(tr.conversa_id == conversa_id and tr.estado is None and tr.codigo is None
+               for tr in self.turnos.values()):
+            return "turno_em_processamento"
         turno = t.Turno(
             id=f"trn_{len(self.turnos) + 1}",
             conversa_id=conversa_id,
             chave_idempotencia=chave_idempotencia,
             hash_requisicao=hash_requisicao,
-            data_local=date.today(),
+            data_local=self.data_local or date.today(),
+            criado_em=datetime.now(timezone.utc).isoformat(),
         )
         self.turnos[turno.id] = turno
         return turno
 
-    def concluir_turno(self, turno_id, estado, resposta, efeitos):
+    def concluir_turno(self, turno_id, estado, resposta, efeitos, codigo=None,
+                       mensagem_usuario=None):
         atual = self.turnos[turno_id]
         self.turnos[turno_id] = replace(
-            atual, estado=estado, recibo={"resposta": resposta, "efeitos": list(efeitos)}
+            atual, estado=estado, codigo=codigo,
+            recibo={"resposta": resposta, "efeitos": list(efeitos)},
         )
+        conversa = self.conversas.get(atual.conversa_id)
+        if mensagem_usuario is None or estado is None or codigo is not None:
+            return
+        if conversa is None or conversa.estado != "ativa":
+            return  # Chat substituído: nada entra no histórico de uma conversa encerrada
+        ordem = max((m.ordem for m in self.mensagens if m.conversa_id == atual.conversa_id), default=0)
+        for papel, texto in (("usuario", mensagem_usuario), ("assistente", resposta)):
+            ordem += 1
+            self.mensagens.append(t.Mensagem(
+                id=f"msg_{len(self.mensagens) + 1}", conversa_id=atual.conversa_id, ordem=ordem,
+                papel=papel, texto=texto, turno_id=turno_id,
+            ))
+
+    def obter_turno(self, turno_id):
+        return self.turnos.get(turno_id)
 
     def turno_por_chave(self, conversa_id, chave_idempotencia):
         for turno in self.turnos.values():
@@ -433,7 +120,7 @@ class FakeMomentoRepo:
         self.momentos: dict[tuple[str, str], t.Momento] = {}
 
     def criar(self, momento):
-        self.momentos[(momento.diario_id, momento.id)] = momento
+        momento = self.momentos.setdefault((momento.diario_id, momento.id), momento)
         return t.Efeito(
             acao_id=momento.id, tipo="momento_criado", recurso_id=momento.id,
             resumo=momento.resumo, data_do_acontecimento=momento.data_do_acontecimento,
@@ -559,6 +246,126 @@ class FakeJobRepo:
 
     def listar(self, diario_id):
         return [r for r in self.relatorios.values() if r.diario_id == diario_id]
+
+
+class FakeAcaoRepo:
+    def __init__(self):
+        self.acoes: dict[str, t.Acao] = {}
+        self.revisoes: dict[str, int] = {}
+
+    def registrar(self, acao):
+        return self.acoes.setdefault(acao.id, acao)
+
+    def marcar(self, acao_id, estado, revisao_efetivada=None, payload=None):
+        atual = self.acoes[acao_id]
+        if atual.dominio == "momentos" and estado in ("confirmado", "desfeita") and atual.estado != estado:
+            self.revisoes[atual.diario_id] = self.revisoes.get(atual.diario_id, 0) + 1
+        novo = replace(
+            atual, estado=estado,
+            revisao_efetivada=revisao_efetivada if revisao_efetivada is not None else atual.revisao_efetivada,
+            payload={**atual.payload, **(payload or {})},
+            vence_em=(datetime.now(timezone.utc) + timedelta(hours=24)).isoformat()
+            if estado == "confirmado" else atual.vence_em,
+        )
+        self.acoes[acao_id] = novo
+        return novo
+
+    def obter(self, usuario_id, acao_id):
+        acao = self.acoes.get(acao_id)
+        return acao if acao and acao.usuario_id == usuario_id else None
+
+    def do_turno(self, turno_id):
+        return [a for a in self.acoes.values() if a.turno_id == turno_id]
+
+    def estado_diario(self, diario_id):
+        pendentes = frozenset(
+            a.alvo_id for a in self.acoes.values()
+            if a.diario_id == diario_id and a.dominio == "momentos" and a.estado in ("pendente", "incerto")
+        )
+        return t.EstadoDiario(revisao=self.revisoes.get(diario_id, 0), pendentes=pendentes)
+
+
+class FakeOnboardingRepo:
+    """Onboarding sobre um `FakePerfilRepo`, com as mesmas regras do repositório real."""
+
+    def __init__(self, perfil: "FakePerfilRepo"):
+        self.perfil = perfil
+        self.formularios: dict[str, t.FormularioAnamnese] = {}
+        self.valores: dict[str, object] = {}
+
+    def publicar(self, formulario):
+        self.formularios[formulario.versao] = formulario
+
+    def formulario(self, versao=None):
+        if versao is None:
+            return list(self.formularios.values())[-1] if self.formularios else None
+        return self.formularios.get(versao)
+
+    def _item(self, usuario_id, chave):
+        itens = [m for m in self.perfil.memorias.values()
+                 if m.usuario_id == usuario_id and m.chave_semantica == chave]
+        itens.sort(key=lambda m: m.estado != "ativo")
+        return itens[0] if itens else None
+
+    def estado(self, usuario_id, formulario):
+        itens = []
+        for campo in formulario.campos:
+            m = self._item(usuario_id, campo.chave_semantica)
+            if m is not None:
+                itens.append(t.ItemOnboarding(campo.campo_id, m.id, self.valores.get(m.id), m.texto,
+                                              m.revisao, m.estado))
+        return itens
+
+    def aplicar(self, usuario_id, formulario, respostas, data):
+        from equilibrium.bordas.erros import Conflito
+        from equilibrium.dominio.onboarding import texto_da_memoria
+
+        copia, valores = dict(self.perfil.memorias), dict(self.valores)  # tudo ou nada
+        campos = {c.campo_id: c for c in formulario.campos}
+        gravados = []
+        try:
+            for r in respostas:
+                campo = campos[r.campo_id]
+                texto = texto_da_memoria(campo, r.valor)
+                atual = self._item(usuario_id, campo.chave_semantica)
+                if atual is not None and atual.estado != "ativo":
+                    raise Conflito("memória arquivada")
+                if atual is None:
+                    if r.revisao_esperada is not None:
+                        raise Conflito("memória não existe mais")
+                    atual = t.MemoriaPerfil(id=f"mem_{len(self.perfil.memorias) + 1}", usuario_id=usuario_id,
+                                            tipo=campo.tipo_memoria, texto=texto, origem="onboarding",
+                                            declarado_em=data, atualizado_em=data,
+                                            chave_semantica=campo.chave_semantica, versao_formulario=formulario.versao)
+                elif self.valores.get(atual.id) == r.valor and atual.texto == texto:
+                    pass
+                elif r.revisao_esperada != atual.revisao:
+                    raise Conflito("revisão divergente")
+                else:
+                    atual = replace(atual, texto=texto, revisao=atual.revisao + 1, declarado_em=data,
+                                    atualizado_em=data, versao_formulario=formulario.versao)
+                self.perfil.memorias[atual.id] = atual
+                self.valores[atual.id] = r.valor
+                gravados.append(t.ItemOnboarding(campo.campo_id, atual.id, r.valor, texto, atual.revisao, "ativo"))
+        except Conflito:
+            self.perfil.memorias, self.valores = copia, valores
+            raise
+        return gravados
+
+
+class FakeReferencias:
+    def __init__(self, trechos=None, status: t.StatusLeitura | None = None):
+        self.trechos = list(trechos or [])
+        self.status = status
+        self.perguntas: list[str] = []
+
+    def buscar(self, pergunta, limite=4):
+        self.perguntas.append(pergunta)
+        if self.status is not None:
+            return self.status, []
+        palavras = {p for p in pergunta.lower().split() if len(p) > 3}
+        achados = [tr for tr in self.trechos if palavras & set(tr.texto.lower().split())][:limite]
+        return ("ok" if achados else "sem_resultados"), achados
 
 
 class FakePlaces:

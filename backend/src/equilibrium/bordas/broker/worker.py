@@ -30,13 +30,27 @@ def publicar_pendentes(job_repo, broker) -> int:
     return publicados
 
 
+# Quantas vezes o worker relê o período quando o diário muda durante a leitura.
+TENTATIVAS_LEITURA = 3
+
+
+class LeituraInconsistente(Exception):
+    """O diário mudou durante todas as tentativas de leitura: nada é publicado."""
+
+
 def processar_job(
     job_repo,
     momento_repo,
     job_id: str,
     gerar_observacoes: Callable[[dict, dict], str] | None = None,
+    acoes=None,
 ) -> None:
-    """Processa um job de relatório já entregue pelo broker."""
+    """Processa um job de relatório já entregue pelo broker.
+
+    Com `acoes` (AcaoRepo), aplica o protocolo de leitura consistente da §5: lê a revisão
+    do diário e as pendências antes e depois da listagem; se mudarem, descarta e relê.
+    Momentos com ação pendente ou incerta ficam fora das contagens.
+    """
     token = job_repo.reivindicar(job_id)
     if token is None:
         return
@@ -46,7 +60,7 @@ def processar_job(
         return
 
     try:
-        momentos = _coletar_momentos(momento_repo, job)
+        momentos, revisao = _ler(momento_repo, acoes, job)
         contagens, cobertura = _agregar(momentos)
         observacoes, estado_sintese = _sintese(job, contagens, gerar_observacoes)
         relatorio = t.Relatorio(
@@ -56,6 +70,7 @@ def processar_job(
             periodo_inicio=job["inicio"],
             periodo_fim=job["fim"],
             estado="concluido",
+            revisao_diario=revisao,
             contagens=contagens,
             cobertura=cobertura,
             estado_sintese=estado_sintese,
@@ -66,12 +81,31 @@ def processar_job(
     except Conflito:
         # Perdeu a concessão: o token vigente é de outra tentativa.
         return
+    except LeituraInconsistente:
+        try:
+            job_repo.falhar(job_id, token, "leitura_inconsistente")
+        except Conflito:
+            return
     except Exception:
         try:
             job_repo.falhar(job_id, token, "erro_interno")
         except Conflito:
             # O lease também já foi perdido ao registrar a falha.
             return
+
+
+def _ler(momento_repo, acoes, job: dict) -> tuple[list[dict], int | None]:
+    """Momentos do período numa revisão estável do diário (ou sem protocolo, se `acoes` ausente)."""
+    if acoes is None:
+        return _coletar_momentos(momento_repo, job), None
+    for _ in range(TENTATIVAS_LEITURA):
+        antes = acoes.estado_diario(job["diario_id"])
+        momentos = _coletar_momentos(momento_repo, job)
+        depois = acoes.estado_diario(job["diario_id"])
+        if antes == depois:
+            visiveis = [m for m in momentos if m.get("id") not in antes.pendentes]
+            return visiveis, antes.revisao
+    raise LeituraInconsistente(job["diario_id"])
 
 
 def _coletar_momentos(momento_repo, job: dict) -> list[dict]:

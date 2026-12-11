@@ -20,7 +20,12 @@ from equilibrium.dominio import tipos as t
 
 load_dotenv()
 
-SEGREDO = os.getenv("JWT_SECRET", "dev-secret")
+_SEGREDO_DEV = "dev-secret"
+SEGREDO = os.getenv("JWT_SECRET") or _SEGREDO_DEV
+# O segredo de desenvolvimento só vale fora de homologação e produção (§6, §7: segredos
+# por ambiente, nunca no código). Lá, subir sem JWT_SECRET é erro de configuração.
+if SEGREDO == _SEGREDO_DEV and os.getenv("AMBIENTE", "dev") in {"homologacao", "producao"}:
+    raise RuntimeError("JWT_SECRET ausente: defina o segredo do ambiente antes de subir a API.")
 ALGORITMO = "HS256"
 VALIDADE = timedelta(minutes=15)
 

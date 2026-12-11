@@ -18,7 +18,7 @@ import chromadb
 from equilibrium.agentes.anamnese_checkin.modelo_falso import ModeloRoteirizado
 from equilibrium.agentes.anamnese_checkin.turno import ServicoTurno
 from equilibrium.dominio import fakes
-from equilibrium.dominio.tipos import ContextoTurno, PedidoTurno, StatusLeitura
+from equilibrium.dominio.tipos import Contexto
 from equilibrium.integracoes import referencias as R
 
 DIMENSOES = 4096
@@ -87,7 +87,7 @@ class TestIndiceVersionado(unittest.TestCase):
         self._tmp.cleanup()
 
     def test_sem_indice_ativo_a_leitura_fica_indisponivel(self):
-        self.assertEqual(self.indice.buscar("estresse"), (StatusLeitura.INDISPONIVEL, []))
+        self.assertEqual(self.indice.buscar("estresse"), ("indisponivel", []))
 
     def test_construir_nao_ativa_e_ativacao_so_depois_da_validacao(self):
         nome, trechos = self.indexador.construir()
@@ -102,14 +102,14 @@ class TestIndiceVersionado(unittest.TestCase):
     def test_busca_cita_fonte_secao_e_limitacao(self):
         self.indexador.construir_validar_ativar()
         status, trechos = self.indice.buscar("como lidar com o estresse e pensamentos difíceis")
-        self.assertEqual(status, StatusLeitura.OK)
+        self.assertEqual(status, "ok")
         self.assertIn("OPAS_ESTRESSE", {t.fonte_id for t in trechos})
         primeiro = trechos[0]
         self.assertTrue(primeiro.titulo and primeiro.secao and primeiro.limitacao and primeiro.versao_corpus)
 
     def test_pergunta_sem_relacao_nao_traz_trecho(self):
         self.indexador.construir_validar_ativar()
-        self.assertEqual(self.indice.buscar("xyzzy plugh quux"), (StatusLeitura.SEM_RESULTADOS, []))
+        self.assertEqual(self.indice.buscar("xyzzy plugh quux"), ("sem_resultados", []))
 
     def test_indice_invalido_nao_troca_o_ponteiro_e_reversao_volta_ao_anterior(self):
         self.ponteiro.ativar("referencias_antigo")
@@ -127,18 +127,16 @@ class TestIndiceVersionado(unittest.TestCase):
 
     def test_resposta_do_agente_recebe_a_fonte_pela_ferramenta(self):
         self.indexador.construir_validar_ativar()
-        chat = fakes.ChatRepoFake()
-        chat.ativar("chat_1")
         modelo = ModeloRoteirizado(roteiro=[
             [("consultar_referencias", {"pergunta": "o que fazer com o estresse no dia a dia"})],
             "Segundo o guia da OPAS/OMS, ...",
         ])
-        servico = ServicoTurno(chat=chat, acoes=fakes.AcaoRepoFake(), momentos=fakes.MomentoRepoFake(),
-                               perfil=fakes.PerfilRepoFake(), triagem=fakes.TriagemFake(),
-                               classificacao=fakes.ClassificacaoFake(), modelo=fakes.ModeloFake(modelo),
-                               referencias=self.indice)
-        ctx = ContextoTurno("usr_1", "dia_1", "chat_1", "trn_1", "req_1", date(2026, 12, 10))
-        servico.processar(PedidoTurno(ctx, "O que fazer com o estresse no dia a dia?", "k"))
+        servico = ServicoTurno(chat=fakes.FakeChatRepo(), acoes=fakes.FakeAcaoRepo(),
+                               momentos=fakes.FakeMomentoRepo(), perfil=fakes.FakePerfilRepo(),
+                               triagem=fakes.FakeTriagem(), classificacao=fakes.FakeClassificacao(),
+                               referencias=self.indice, modelo=modelo)
+        ctx = Contexto("usr_1", "dia_1", "req_1", None, "trn_1", date(2026, 12, 10))
+        servico(ctx, "O que fazer com o estresse no dia a dia?")
         resultado = json.loads(modelo.chamadas[1][-1].content)
         self.assertEqual(resultado["status"], "ok")
         citado = resultado["trechos"][0]

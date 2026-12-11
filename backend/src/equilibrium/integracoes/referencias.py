@@ -33,7 +33,7 @@ from pathlib import Path
 import chromadb
 
 from equilibrium.config import DADOS_DIR, PROJETO_DIR
-from equilibrium.dominio.tipos import StatusLeitura, TrechoReferencia
+from equilibrium.dominio.tipos import StatusLeitura, TrechoReferencia  # contrato T0
 
 CORPUS_DIR = PROJETO_DIR / "rag" / "docs"
 MANIFESTO = PROJETO_DIR / "rag" / "fontes.json"
@@ -281,20 +281,21 @@ class IndiceReferencias:
     def buscar(self, pergunta: str, limite: int = 4) -> tuple[StatusLeitura, list[TrechoReferencia]]:
         nome = self.ponteiro.ativa()
         if not nome or not pergunta.strip():
-            return (StatusLeitura.INDISPONIVEL if not nome else StatusLeitura.SEM_RESULTADOS), []
+            return ("indisponivel" if not nome else "sem_resultados"), []
         try:
             colecao = self.cliente.get_collection(nome)
             r = colecao.query(query_embeddings=self.embed([pergunta]), n_results=limite,
                               include=["documents", "metadatas", "distances"])
         except Exception:  # noqa: BLE001
-            return StatusLeitura.INDISPONIVEL, []
+            return "indisponivel", []
         trechos = [
-            TrechoReferencia(id_, doc, meta["fonte_id"], meta["titulo"], meta["secao"], meta["limitacao"],
-                             meta["versao"], round(1 - dist, 3))
+            TrechoReferencia(id=id_, texto=doc, fonte_id=meta["fonte_id"], titulo=meta["titulo"],
+                             secao=meta["secao"], limitacao=meta["limitacao"],
+                             versao_corpus=meta["versao"], score=round(1 - dist, 3))
             for id_, doc, meta, dist in zip(r["ids"][0], r["documents"][0], r["metadatas"][0], r["distances"][0])
             if 1 - dist >= self.min_score
         ]
-        return (StatusLeitura.OK if trechos else StatusLeitura.SEM_RESULTADOS), trechos
+        return ("ok" if trechos else "sem_resultados"), trechos
 
 
 def cliente_padrao() -> chromadb.ClientAPI:
@@ -325,7 +326,7 @@ def _main(argv: list[str]) -> int:
         return 0
     if comando == "buscar" and len(argv) > 1:
         status, trechos = IndiceReferencias(cliente, embed, ponteiro).buscar(" ".join(argv[1:]))
-        print(f"status: {status.value}")
+        print(f"status: {status}")
         for t in trechos:
             print(f"\n[{t.score:.2f}] {t.titulo} · {t.secao}\n{t.texto}\nLimitação: {t.limitacao}")
         return 0

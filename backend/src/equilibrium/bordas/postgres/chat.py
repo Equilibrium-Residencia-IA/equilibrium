@@ -9,8 +9,9 @@ from __future__ import annotations
 import json
 from contextlib import contextmanager
 from dataclasses import asdict
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Iterator
+from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.rows import dict_row
@@ -21,6 +22,19 @@ from equilibrium.dominio import tipos as t
 
 # Tamanho do lote de mensagens; o cursor é a `ordem` da última mensagem devolvida.
 _TAMANHO_PAGINA = 100
+
+# Um turno sem recibo há mais tempo que isto é tratado como abandonado e deixa de
+# bloquear novos turnos da conversa (queda do processo no meio da execução).
+_TURNO_ABANDONADO = "5 minutes"
+
+
+def data_local(fuso_iana: str | None, agora: datetime | None = None) -> date:
+    """Data de calendário do aceite no fuso da conta; sem fuso válido, UTC (§1)."""
+    agora = agora or datetime.now(timezone.utc)
+    try:
+        return agora.astimezone(ZoneInfo(fuso_iana)).date() if fuso_iana else agora.date()
+    except Exception:  # noqa: BLE001 - fuso inválido cai para UTC
+        return agora.astimezone(timezone.utc).date()
 
 
 def _conversa(linha: dict) -> t.Conversa:
@@ -57,6 +71,7 @@ def _turno(linha: dict) -> t.Turno:
         estado=linha["estado"],
         codigo=linha["codigo"],
         recibo=linha["recibo"] or {},
+        criado_em=linha["criado_em"].isoformat() if linha.get("criado_em") else None,
     )
 
 
@@ -143,7 +158,7 @@ class ChatRepoPostgres:
         """Decide o que devolver para um turno já existente com a mesma chave."""
         if turno.hash_requisicao != hash_requisicao:
             return "chave_idempotencia_em_conflito"
-        if turno.estado is None:
+        if turno.estado is None and turno.codigo is None:
             return "turno_em_processamento"
         return turno
 
@@ -154,7 +169,7 @@ class ChatRepoPostgres:
         """Busca um turno pela unicidade (conversa, chave)."""
         linha = cur.execute(
             "SELECT id, conversa_id, chave_idempotencia, hash_requisicao, data_local,"
-            " estado, codigo, recibo FROM turnos"
+            " estado, codigo, recibo, criado_em FROM turnos"
             " WHERE conversa_id = %s AND chave_idempotencia = %s",
             (conversa_id, chave_idempotencia),
         ).fetchone()
@@ -170,6 +185,24 @@ class ChatRepoPostgres:
                 if existente is not None:
                     return self._decidir_existente(existente, hash_requisicao)
 
+                # Turnos da mesma conversa são serializados, também entre instâncias (§3).
+                cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"turno:{conversa_id}",))
+                existente = self._buscar_turno(cur, conversa_id, chave_idempotencia)
+                if existente is not None:
+                    return self._decidir_existente(existente, hash_requisicao)
+                ocupado = cur.execute(
+                    "SELECT 1 FROM turnos WHERE conversa_id = %s AND estado IS NULL"
+                    f" AND codigo IS NULL AND criado_em > now() - interval '{_TURNO_ABANDONADO}'",
+                    (conversa_id,),
+                ).fetchone()
+                if ocupado is not None:
+                    return "turno_em_processamento"
+                fuso = cur.execute(
+                    "SELECT u.fuso_iana FROM conversas c JOIN usuarios u ON u.id = c.usuario_id"
+                    " WHERE c.id = %s",
+                    (conversa_id,),
+                ).fetchone()
+
                 cur.execute("SAVEPOINT reservar_turno")
                 try:
                     linha = cur.execute(
@@ -177,8 +210,9 @@ class ChatRepoPostgres:
                         " (conversa_id, chave_idempotencia, hash_requisicao, data_local)"
                         " VALUES (%s, %s, %s, %s)"
                         " RETURNING id, conversa_id, chave_idempotencia, hash_requisicao,"
-                        " data_local, estado, codigo, recibo",
-                        (conversa_id, chave_idempotencia, hash_requisicao, date.today()),
+                        " data_local, estado, codigo, recibo, criado_em",
+                        (conversa_id, chave_idempotencia, hash_requisicao,
+                         data_local(fuso["fuso_iana"] if fuso else None)),
                     ).fetchone()
                     return _turno(linha)
                 except psycopg.errors.UniqueViolation:
@@ -190,21 +224,65 @@ class ChatRepoPostgres:
                     return self._decidir_existente(existente, hash_requisicao)
 
     def concluir_turno(
-        self, turno_id: str, estado: t.EstadoTurno, resposta: str, efeitos: tuple[t.Efeito, ...]
+        self,
+        turno_id: str,
+        estado: t.EstadoTurno | None,
+        resposta: str,
+        efeitos: tuple[t.Efeito, ...],
+        codigo: t.CodigoTurno | None = None,
+        mensagem_usuario: str | None = None,
     ) -> None:
-        """Grava o estado funcional e o recibo (resposta e efeitos) do turno."""
+        """Grava estado, código e recibo; num desfecho funcional, também o histórico visível.
+
+        A fala e a resposta entregue entram em `mensagens` na mesma transação, só se a
+        conversa ainda estiver ativa (§3: verificar antes de gravar a resposta do turno).
+        """
         recibo = json.dumps(
             {"resposta": resposta, "efeitos": [asdict(efeito) for efeito in efeitos]},
             default=str,
         )
         with self._conexao_aberta() as conexao:
-            with conexao.cursor() as cur:
-                cur.execute(
-                    "UPDATE turnos SET estado = %s, recibo = %s::jsonb WHERE id = %s",
-                    (estado, recibo, turno_id),
-                )
-                if cur.rowcount == 0:
+            with conexao.cursor(row_factory=dict_row) as cur:
+                linha = cur.execute(
+                    "UPDATE turnos SET estado = %s, codigo = %s, recibo = %s::jsonb WHERE id = %s"
+                    " RETURNING conversa_id",
+                    (estado, codigo, recibo, turno_id),
+                ).fetchone()
+                if linha is None:
                     raise NaoEncontrado("turno não encontrado")
+                if mensagem_usuario is None or estado is None or codigo is not None:
+                    return
+                conversa_id = linha["conversa_id"]
+                cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"turno:{conversa_id}",))
+                ativa = cur.execute(
+                    "SELECT 1 FROM conversas WHERE id = %s AND estado = 'ativa'", (conversa_id,)
+                ).fetchone()
+                if ativa is None:
+                    return
+                ordem = cur.execute(
+                    "SELECT COALESCE(MAX(ordem), 0) AS ordem FROM mensagens WHERE conversa_id = %s",
+                    (conversa_id,),
+                ).fetchone()["ordem"]
+                cur.executemany(
+                    "INSERT INTO mensagens (conversa_id, turno_id, ordem, papel, texto)"
+                    " VALUES (%s, %s, %s, %s, %s)",
+                    [(conversa_id, turno_id, ordem + 1, "usuario", mensagem_usuario),
+                     (conversa_id, turno_id, ordem + 2, "assistente", resposta)],
+                )
+
+    def obter_turno(self, turno_id: str) -> t.Turno | None:
+        """Turno pelo ID (ou None, inclusive para um ID que nem é UUID)."""
+        with self._conexao_aberta() as conexao:
+            with conexao.cursor(row_factory=dict_row) as cur:
+                try:
+                    linha = cur.execute(
+                        "SELECT id, conversa_id, chave_idempotencia, hash_requisicao, data_local,"
+                        " estado, codigo, recibo, criado_em FROM turnos WHERE id = %s",
+                        (turno_id,),
+                    ).fetchone()
+                except psycopg.errors.InvalidTextRepresentation:
+                    return None
+        return _turno(linha) if linha else None
 
     def turno_por_chave(self, conversa_id: str, chave_idempotencia: str) -> t.Turno | None:
         """Turno registrado para a chave na conversa, ou None."""

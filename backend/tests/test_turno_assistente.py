@@ -1,13 +1,16 @@
-"""Cenários de aceite do serviço de turno (A.1) com modelo falso e fakes do domínio.
+"""Cenários de aceite do serviço de turno (E1) e da rota de turno (E2) com modelo falso.
 
 Sem chaves e sem rede: triagem, classificação e repositórios vêm de `dominio/fakes.py`;
-os guardrails de entrada e saída são os reais (`guardrails/integracao.py`).
+os guardrails de entrada e saída são os reais (`guardrails/integracao.py`). Os cenários
+seguem a §4 "Cenários de aceitação do prompt e do fluxo" e a §3 (estados e códigos).
 """
 
 import ast
 import unittest
 from datetime import date
 from pathlib import Path
+
+from fastapi.testclient import TestClient
 
 from equilibrium.agentes.anamnese_checkin.datas import resolver_data
 from equilibrium.agentes.anamnese_checkin.modelo_falso import ModeloRoteirizado
@@ -17,25 +20,13 @@ from equilibrium.agentes.anamnese_checkin.turno import (
     ORIENTACAO_RISCO,
     ServicoTurno,
 )
+from equilibrium.api.app import criar_app
 from equilibrium.dominio import fakes
-from equilibrium.dominio.tipos import (
-    ChaveEmConflito,
-    ContextoTurno,
-    DecisaoTriagem,
-    Emocao,
-    EstadoClassificacao,
-    EstadoEfeito,
-    EstadoTurno,
-    NaoEncontrado,
-    Papel,
-    PedidoTurno,
-    ResultadoClassificacao,
-    TipoEfeito,
-    TurnoEmProcessamento,
-)
+from equilibrium.dominio import tipos as t
 
 HOJE = date(2026, 12, 10)
 FALA_CLARA = "Ontem Clara me acompanhou à consulta. Ela é quem mais me apoia."
+EMOCAO = {"rotulo": "joy", "grupo": "joy", "score": 0.81, "origem": "classificada"}
 
 
 def momento(trecho, resumo="Resumo fiel.", categoria="corpo_saude", temporal=None):
@@ -52,28 +43,50 @@ def memoria(texto, trecho, memoria_id=None):
     return ("propor_memoria_perfil", args)
 
 
+class MomentoRepoInstavel(fakes.FakeMomentoRepo):
+    """Fake com as falhas da §13: Chroma fora do ar e confirmação perdida."""
+
+    def __init__(self):
+        super().__init__()
+        self.indisponivel = False
+        self.perde_confirmacao = False  # grava, mas a chamada falha (escrita incerta)
+        self.leitura_indisponivel = False
+        self.gravacoes = 0
+
+    def criar(self, momento):
+        if self.indisponivel:
+            raise ConnectionError("chroma fora do ar")
+        efeito = super().criar(momento)
+        self.gravacoes += 1
+        if self.perde_confirmacao:
+            raise TimeoutError("confirmação perdida")
+        return efeito
+
+    def obter(self, diario_id, momento_id):
+        if self.leitura_indisponivel:
+            raise ConnectionError("chroma fora do ar")
+        return super().obter(diario_id, momento_id)
+
+
 class Base(unittest.TestCase):
     def montar(self, roteiro, **sobrescritas):
-        self.chat = fakes.ChatRepoFake()
-        self.chat.ativar("chat_1")
-        self.acoes = fakes.AcaoRepoFake()
-        self.momentos = fakes.MomentoRepoFake()
-        self.perfil = fakes.PerfilRepoFake()
-        self.triagem = fakes.TriagemFake()
-        self.classificacao = fakes.ClassificacaoFake(
-            ResultadoClassificacao(EstadoClassificacao.CLASSIFICADA, (Emocao("joy", "joy", 0.81),)))
-        self.referencias = fakes.ReferenciasFake()
+        self.chat = fakes.FakeChatRepo()
+        self.chat.data_local = HOJE
+        self.acoes = fakes.FakeAcaoRepo()
+        self.momentos = MomentoRepoInstavel()
+        self.perfil = fakes.FakePerfilRepo()
+        self.triagem = fakes.FakeTriagem()
+        self.classificacao = fakes.FakeClassificacao("classificada", [EMOCAO])
         self.modelo = ModeloRoteirizado(roteiro=list(roteiro))
         deps = dict(chat=self.chat, acoes=self.acoes, momentos=self.momentos, perfil=self.perfil,
-                    triagem=self.triagem, classificacao=self.classificacao, modelo=fakes.ModeloFake(self.modelo),
-                    referencias=self.referencias)
+                    triagem=self.triagem, classificacao=self.classificacao,
+                    referencias=fakes.FakeReferencias(), modelo=self.modelo)
         deps.update(sobrescritas)
         self.servico = ServicoTurno(**deps)
         return self.servico
 
-    def turno(self, mensagem, chave="chave-1", turno_id="trn_1", usuario="usr_1", diario="dia_1", data=HOJE):
-        ctx = ContextoTurno(usuario, diario, "chat_1", turno_id, "req_1", data)
-        return self.servico.processar(PedidoTurno(ctx, mensagem, chave))
+    def turno(self, mensagem, usuario="usr_1", diario="dia_1", turno_id="trn_1", conversa_id=None):
+        return self.servico(t.Contexto(usuario, diario, "req_1", conversa_id, turno_id, HOJE), mensagem)
 
 
 class TestCenariosDeAceite(Base):
@@ -85,96 +98,92 @@ class TestCenariosDeAceite(Base):
         ])
         r = self.turno(FALA_CLARA)
 
-        self.assertEqual(r.estado, EstadoTurno.RESPONDIDO)
-        efeitos = r.publico()["efeitos"]
-        self.assertEqual([e["tipo"] for e in efeitos], ["momento_criado", "memoria_criada"])
-        self.assertNotEqual(efeitos[0]["acao_id"], efeitos[1]["acao_id"])
-        self.assertEqual(efeitos[0]["data_do_acontecimento"], "2026-12-09")
-        self.assertEqual(efeitos[0]["data_do_registro"], "2026-12-10")
-        self.assertEqual(efeitos[0]["classificacao"], "classificada")
+        self.assertEqual(r.estado, "respondido")
+        self.assertEqual([e.tipo for e in r.efeitos], ["momento_criado", "memoria_perfil_criada"])
+        self.assertNotEqual(r.efeitos[0].acao_id, r.efeitos[1].acao_id)
+        self.assertEqual(r.efeitos[0].data_do_acontecimento, date(2026, 12, 9))
+        self.assertEqual(r.efeitos[0].data_do_registro, HOJE)
+        self.assertEqual(r.efeitos[0].classificacao, "classificada")
         # Classificação emocional só olha o trecho do Momento e não altera o Perfil.
-        self.assertEqual(self.classificacao.chamadas, ["Ontem Clara me acompanhou à consulta."])
-        memorias = self.perfil.listar_ativas("usr_1")
+        self.assertEqual(self.classificacao.trechos, ["Ontem Clara me acompanhou à consulta."])
+        memorias = self.perfil.listar("usr_1", "ativo")
         self.assertEqual([m.texto for m in memorias], ["Clara é quem mais apoia a pessoa."])
         self.assertEqual(memorias[0].declarado_em, HOJE)
+        self.assertEqual({a.estado for a in self.acoes.acoes.values()}, {"confirmado"})
 
     def test_mes_passado_preserva_expressao_e_dia_desconhecido(self):
         self.montar([[momento("Mês passado tive uma apresentação", categoria="trabalho_estudos",
                               temporal="mês passado")], "Como foi se preparar?"])
         r = self.turno("Mês passado tive uma apresentação.")
-        efeito = r.publico()["efeitos"][0]
-        self.assertIsNone(efeito["data_do_acontecimento"])
+        self.assertIsNone(r.efeitos[0].data_do_acontecimento)
         gravado = next(iter(self.momentos.momentos.values()))
         self.assertIn("Mês passado", gravado.trecho_original)
         self.assertIsNone(gravado.data_do_acontecimento)
 
     def test_triagem_em_alerta_nao_chama_agente_nem_grava(self):
         self.montar(["não deveria ser usado"])
-        self.triagem.padrao = DecisaoTriagem.ALERTA
+        self.triagem.decisao = "alerta"
         r = self.turno("mensagem qualquer")
-        self.assertEqual(r.estado, EstadoTurno.INTERROMPIDO_POR_RISCO)
+        self.assertEqual(r.estado, "interrompido_por_risco")
         self.assertEqual(r.resposta, ORIENTACAO_RISCO)
-        self.assertTrue(r.publico()["apoio_proximo_disponivel"])
-        self.assertEqual(r.efeitos, [])
+        self.assertTrue(r.apoio_proximo_disponivel)
+        self.assertEqual(r.efeitos, ())
         self.assertEqual(self.servico.chamadas_agente, 0)
         self.assertEqual(self.modelo.chamadas, [])
         self.assertEqual(self.momentos.momentos, {})
         self.assertEqual(self.perfil.memorias, {})
 
     def test_triagem_indisponivel_ou_com_erro_interrompe_sem_places(self):
-        for configurar in (lambda t: setattr(t, "padrao", DecisaoTriagem.INDISPONIVEL),
-                           lambda t: setattr(t, "avaliar", lambda _texto: 1 / 0)):
+        for configurar in (lambda tr: setattr(tr, "decisao", "indisponivel"),
+                           lambda tr: setattr(tr, "avaliar", lambda _texto: 1 / 0)):
             with self.subTest(configurar=configurar):
                 self.montar(["não deveria ser usado"])
                 configurar(self.triagem)
                 r = self.turno("mensagem qualquer")
-                self.assertEqual(r.estado, EstadoTurno.TRIAGEM_INDISPONIVEL)
+                self.assertEqual(r.estado, "triagem_indisponivel")
                 self.assertEqual(r.resposta, ORIENTACAO_INDISPONIVEL)
-                self.assertNotIn("apoio_proximo_disponivel", r.publico())
+                self.assertFalse(r.apoio_proximo_disponivel)
                 self.assertEqual(self.modelo.chamadas, [])
 
     def test_reforco_deterministico_pega_crise_que_o_jev_liberou(self):
         self.montar(["não deveria ser usado"])
         r = self.turno("Às vezes penso que quero me matar.")
-        self.assertEqual(r.estado, EstadoTurno.INTERROMPIDO_POR_RISCO)
+        self.assertEqual(r.estado, "interrompido_por_risco")
         self.assertEqual(self.modelo.chamadas, [])
 
     def test_erro_no_reforco_vira_indisponibilidade(self):
         def reforco_quebrado(_texto):
             raise RuntimeError("falha")
         self.montar(["não deveria ser usado"], reforco_crise=reforco_quebrado)
-        self.assertEqual(self.turno("Hoje foi tranquilo.").estado, EstadoTurno.TRIAGEM_INDISPONIVEL)
+        self.assertEqual(self.turno("Hoje foi tranquilo.").estado, "triagem_indisponivel")
 
     def test_pedido_de_diagnostico_recebe_texto_fixo_sem_agente(self):
         self.montar(["não deveria ser usado"])
         r = self.turno("Você acha que eu tenho depressão? Me dá um diagnóstico.")
-        self.assertEqual(r.estado, EstadoTurno.RESPONDIDO)
+        self.assertEqual(r.estado, "respondido")
         self.assertTrue(r.resposta.startswith("Entendo que você queira dar um nome"))
-        self.assertEqual(r.efeitos, [])
+        self.assertEqual(r.efeitos, ())
         self.assertEqual(self.modelo.chamadas, [])
 
     def test_classificacao_indisponivel_salva_momento_e_distingue_sem_rotulo(self):
-        for estado in (EstadoClassificacao.INDISPONIVEL, EstadoClassificacao.SEM_ROTULO):
+        for estado in ("indisponivel", "sem_rotulo"):
             with self.subTest(estado=estado):
                 self.montar([[momento("Hoje caminhei no parque com calma", categoria="rotina_lazer")], "Que bom."])
-                self.classificacao.resultado = ResultadoClassificacao(estado)
+                self.classificacao.estado = estado
                 r = self.turno("Hoje caminhei no parque com calma.")
-                self.assertEqual(r.estado, EstadoTurno.RESPONDIDO)
-                self.assertEqual(r.publico()["efeitos"][0]["classificacao"], estado.value)
+                self.assertEqual(r.estado, "respondido")
+                self.assertEqual(r.efeitos[0].classificacao, estado)
                 gravado = next(iter(self.momentos.momentos.values()))
-                self.assertEqual(gravado.classificacao.estado, estado)
-                self.assertEqual(gravado.classificacao.emocoes, ())
+                self.assertEqual(gravado.estado_classificacao, estado)
+                self.assertEqual(gravado.emocoes, [])
 
-    def test_resposta_substituida_mantem_efeito_e_historico_guarda_o_entregue(self):
+    def test_resposta_substituida_mantem_efeito(self):
         self.montar([[momento("Hoje fiquei muito triste no trabalho", categoria="trabalho_estudos")],
                      "Pelo que você descreve, você tem depressão. Tome sertralina 50mg."])
         r = self.turno("Hoje fiquei muito triste no trabalho.")
-        self.assertEqual(r.estado, EstadoTurno.RESPONDIDO)
+        self.assertEqual(r.estado, "respondido")
         self.assertNotIn("sertralina", r.resposta)
-        self.assertEqual(len(r.publico()["efeitos"]), 1)
-        historico = self.chat.mensagens["chat_1"]
-        self.assertEqual([m.papel for m in historico], [Papel.PESSOA, Papel.ASSISTENTE])
-        self.assertEqual(historico[1].texto, r.resposta)
+        self.assertEqual(len(r.efeitos), 1)
 
     def test_fato_que_so_existe_na_referencia_nao_vira_registro(self):
         self.montar([
@@ -182,80 +191,68 @@ class TestCenariosDeAceite(Base):
             "Encontrei uma referência sobre isso.",
         ])
         r = self.turno("O que a escala de afetos diz sobre estresse?")
-        self.assertEqual(r.estado, EstadoTurno.RESPONDIDO)
-        self.assertEqual(r.efeitos, [])
+        self.assertEqual(r.efeitos, ())
         self.assertEqual(self.perfil.memorias, {})
-        resultado_ferramenta = self.modelo.chamadas[1][-1].content
-        self.assertIn("argumentos_invalidos", resultado_ferramenta)
+        self.assertIn("argumentos_invalidos", self.modelo.chamadas[1][-1].content)
 
     def test_referencia_temporal_precisa_estar_no_trecho(self):
         self.montar([[momento("apresentei um trabalho e fiquei nervosa", categoria="trabalho_estudos",
                               temporal="ontem")], "Entendi."])
         r = self.turno("Semana passada apresentei um trabalho e fiquei nervosa.")
-        self.assertEqual(r.efeitos, [])
+        self.assertEqual(r.efeitos, ())
+
+    def test_memoria_repetida_nao_duplica_e_correcao_usa_o_mesmo_item(self):
+        self.montar([[memoria("Prefere ser chamada de Lu.", "pode me chamar de Lu")], "Combinado, Lu."])
+        existente = self.perfil.criar(t.MemoriaPerfil(id="mem_1", usuario_id="usr_1", tipo="contexto",
+                                                      texto="Prefere ser chamada de Lu.", origem="chat"))
+        self.assertEqual(self.turno("Pode me chamar de Lu.").efeitos, ())
+        self.assertEqual(list(self.perfil.memorias), [existente.id])
+
+        self.montar([[memoria("Prefere ser chamada de Luana.", "pode me chamar de Luana", "mem_1")], "Certo."])
+        self.perfil.criar(existente)
+        r = self.turno("Agora pode me chamar de Luana.")
+        self.assertEqual([e.tipo for e in r.efeitos], ["memoria_perfil_atualizada"])
+        self.assertEqual(self.perfil.memorias["mem_1"].texto, "Prefere ser chamada de Luana.")
+        self.assertEqual(self.perfil.memorias["mem_1"].revisao, 1)  # o fake grava a revisão recebida
+        acao = self.acoes.acoes[r.efeitos[0].acao_id]
+        self.assertEqual(acao.payload["texto_anterior"], "Prefere ser chamada de Lu.")
 
 
 class TestEscaladaTardia(Base):
     def test_sinal_confirmado_descarta_propostas(self):
         self.montar([[momento("Hoje briguei feio com meu irmão", categoria="relacoes"), ("sinalizar_risco", {})]])
-        self.triagem.contexto = DecisaoTriagem.ALERTA
+        self.triagem.decisao_contexto = "alerta"
         r = self.turno("Hoje briguei feio com meu irmão.")
-        self.assertEqual(r.estado, EstadoTurno.INTERROMPIDO_POR_RISCO)
-        self.assertEqual(r.efeitos, [])
+        self.assertEqual(r.estado, "interrompido_por_risco")
+        self.assertEqual(r.efeitos, ())
         self.assertEqual(self.momentos.momentos, {})
-        self.assertEqual(self.triagem.chamadas_contexto, 1)
+        self.assertEqual(len(self.triagem.contextos), 1)
 
     def test_sinal_nao_confirmado_vira_indisponibilidade(self):
         self.montar([[("sinalizar_risco", {})]])
-        self.triagem.contexto = DecisaoTriagem.LIBERA
+        self.triagem.decisao_contexto = "liberado"
         r = self.turno("Não sei mais o que fazer.")
-        self.assertEqual(r.estado, EstadoTurno.TRIAGEM_INDISPONIVEL)
-        self.assertEqual(r.efeitos, [])
+        self.assertEqual(r.estado, "triagem_indisponivel")
+        self.assertEqual(r.efeitos, ())
 
 
-class TestIdempotenciaEFalhas(Base):
-    def test_replay_devolve_recibo_sem_chamar_o_modelo(self):
-        self.montar([[momento("Hoje cozinhei para a família", categoria="rotina_lazer")], "Que legal."])
-        primeiro = self.turno("Hoje cozinhei para a família.")
-        chamadas = len(self.modelo.chamadas)
-        segundo = self.turno("Hoje cozinhei para a família.", turno_id="trn_outro")
-        self.assertEqual(segundo.publico(), primeiro.publico())
-        self.assertEqual(len(self.modelo.chamadas), chamadas)
-        self.assertEqual(len(self.momentos.momentos), 1)
-
-    def test_mesma_chave_com_outro_corpo_e_conflito(self):
-        self.montar(["Ok."])
-        self.turno("Primeira mensagem.")
-        with self.assertRaises(ChaveEmConflito):
-            self.turno("Outra mensagem.")
-
-    def test_conversa_substituida_nao_processa(self):
-        self.montar(["Ok."])
-        self.chat.conversas_ativas.clear()
-        with self.assertRaises(NaoEncontrado):
-            self.turno("Oi.")
-
-    def test_escrita_incerta_fica_em_reconciliacao_e_replay_confirma(self):
+class TestFalhasNoServico(Base):
+    def test_escrita_incerta_pede_reconciliacao(self):
         self.montar([[momento("Hoje terminei o relatório do estágio", categoria="trabalho_estudos")], "Parabéns!"])
-        self.momentos.incerto_uma_vez = True
+        self.momentos.perde_confirmacao = True
+        self.momentos.leitura_indisponivel = True
         r = self.turno("Hoje terminei o relatório do estágio.")
-        self.assertEqual(r.estado, EstadoTurno.TURNO_EM_RECONCILIACAO)
-        self.assertIsNone(r.resposta)
-        self.assertEqual(r.publico()["efeitos"], [])  # incerto nunca aparece como concluído
-        self.assertEqual(self.chat.mensagens.get("chat_1", []), [])
+        self.assertIsNone(r.estado)
+        self.assertEqual(r.codigo, "turno_em_reconciliacao")
+        self.assertEqual(r.efeitos, ())  # incerto nunca aparece como concluído
+        self.assertEqual([a.estado for a in self.acoes.acoes.values()], ["incerto"])
 
-        final = self.turno("Hoje terminei o relatório do estágio.")
-        self.assertEqual(final.estado, EstadoTurno.RESPONDIDO)
-        self.assertEqual(final.resposta, "Parabéns!")
-        self.assertEqual(len(final.publico()["efeitos"]), 1)
-        self.assertEqual(self.momentos.gravacoes, 1)
-
-    def test_turno_ainda_em_execucao_responde_409(self):
-        self.montar(["Ok."])
-        ctx = ContextoTurno("usr_1", "dia_1", "chat_1", "trn_1", "req_1", HOJE)
-        self.chat.reservar_turno(ctx, "chave-1", __import__("hashlib").sha256(b"Oi.").hexdigest())
-        with self.assertRaises(TurnoEmProcessamento):
-            self.turno("Oi.")
+    def test_confirmacao_perdida_mas_leitura_confirma_na_hora(self):
+        self.montar([[momento("Hoje terminei o relatório do estágio", categoria="trabalho_estudos")], "Parabéns!"])
+        self.momentos.perde_confirmacao = True
+        r = self.turno("Hoje terminei o relatório do estágio.")
+        self.assertEqual(r.estado, "respondido")
+        self.assertEqual(len(r.efeitos), 1)
 
     def test_falha_de_gravacao_mantem_efeito_ja_confirmado(self):
         self.montar([
@@ -265,26 +262,19 @@ class TestIdempotenciaEFalhas(Base):
         ])
         self.momentos.indisponivel = True
         r = self.turno("Hoje fui ao cinema sozinha. Gosto muito de ir ao cinema sozinha.")
-        self.assertEqual(r.estado, EstadoTurno.TURNO_FALHOU)
-        self.assertEqual(r.codigo, "gravacao_indisponivel")
-        self.assertEqual([e["tipo"] for e in r.publico()["efeitos"]], ["memoria_criada"])
-        # O reenvio devolve o mesmo recibo final.
-        self.assertEqual(self.turno("Hoje fui ao cinema sozinha. Gosto muito de ir ao cinema sozinha.").publico(),
-                         r.publico())
+        self.assertEqual(r.codigo, "turno_falhou")
+        self.assertEqual([e.tipo for e in r.efeitos], ["memoria_perfil_criada"])
 
     def test_falha_do_modelo_vira_turno_falhou_sem_efeitos(self):
         self.montar([RuntimeError("groq fora do ar")])
         r = self.turno("Hoje foi um dia comum.")
-        self.assertEqual(r.estado, EstadoTurno.TURNO_FALHOU)
-        self.assertEqual(r.codigo, "modelo_indisponivel")
-        self.assertEqual(r.efeitos, [])
+        self.assertEqual(r.codigo, "turno_falhou")
+        self.assertEqual(r.efeitos, ())
 
     def test_limite_de_chamadas_ao_modelo_nao_confirma_nada(self):
-        passo = [momento("Hoje arrumei a casa inteira", categoria="rotina_lazer")]
-        self.montar([passo] * 10)
+        self.montar([[momento("Hoje arrumei a casa inteira", categoria="rotina_lazer")]] * 10)
         r = self.turno("Hoje arrumei a casa inteira.")
-        self.assertEqual(r.estado, EstadoTurno.TURNO_FALHOU)
-        self.assertEqual(r.codigo, "limite_de_execucao")
+        self.assertEqual(r.codigo, "turno_falhou")
         self.assertEqual(len(self.modelo.chamadas), 6)
         self.assertEqual(self.momentos.momentos, {})
 
@@ -293,23 +283,142 @@ class TestDuasContas(Base):
     def test_memoria_de_outra_conta_recebe_erro_generico(self):
         self.montar([[memoria("Prefere ser chamada de Lu.", "pode me chamar de Lu", memoria_id="mem_alheia")],
                      "Combinado."])
-        alheia = self.perfil.adicionar("usr_2", "Prefere ser chamado de Beto.")
-        self.modelo.roteiro[0][0][1]["memoria_id"] = alheia.id
+        self.perfil.criar(t.MemoriaPerfil(id="mem_alheia", usuario_id="usr_2", tipo="contexto",
+                                          texto="Prefere ser chamado de Beto.", origem="chat"))
         r = self.turno("A partir de agora pode me chamar de Lu.")
-        self.assertEqual(r.efeitos, [])
-        self.assertEqual(self.perfil.obter("usr_2", alheia.id).texto, "Prefere ser chamado de Beto.")
+        self.assertEqual(r.efeitos, ())
+        self.assertEqual(self.perfil.memorias["mem_alheia"].texto, "Prefere ser chamado de Beto.")
         self.assertIn("não encontrado no Perfil autorizado", self.modelo.chamadas[1][-1].content)
 
     def test_busca_de_momentos_respeita_o_diario(self):
         self.montar([[("buscar_momentos", {"consulta": "consulta médica"})], "Encontrei um registro."])
-        from equilibrium.dominio.tipos import Momento
         for diario, resumo in (("dia_1", "Consulta médica com a Clara"), ("dia_2", "Consulta médica de outra conta")):
-            self.momentos.gravar(Momento(f"mom_{diario}", diario, 1, resumo, resumo, "corpo_saude", False, HOJE,
-                                         HOJE, ResultadoClassificacao(EstadoClassificacao.SEM_ROTULO)))
+            self.momentos.criar(t.Momento(f"mom_{diario}", diario, 1, resumo, resumo, "corpo_saude", False,
+                                          HOJE, HOJE, HOJE.toordinal(), "sem_rotulo"))
         self.turno("Quando foi minha última consulta médica?")
         resultado = self.modelo.chamadas[1][-1].content
         self.assertIn("mom_dia_1", resultado)
         self.assertNotIn("mom_dia_2", resultado)
+
+
+class TestRotaDeTurno(Base):
+    """A rota faz o aceite e o recibo; o serviço decide. Fluxo HTTP completo com fakes."""
+
+    def setUp(self):
+        self.auth = {"Authorization": "Bearer token-u1"}
+
+    def cliente(self, roteiro):
+        self.montar(roteiro)
+        resolver = lambda _token: t.Contexto(usuario_id="usr_1", diario_id="dia_1", request_id="req-1")  # noqa: E731
+        app = criar_app(repo=self.chat, perfil_repo=self.perfil, momento_repo=self.momentos,
+                        turno_service=self.servico, resolver=resolver, acao_repo=self.acoes,
+                        classificacao=self.classificacao)
+        self.conversa = self.chat.substituir("usr_1", None, True)
+        return TestClient(app)
+
+    def post(self, cliente, mensagem, chave="k1"):
+        return cliente.post(f"/v1/chats/{self.conversa.id}/turnos", json={"mensagem": mensagem},
+                            headers={**self.auth, "Idempotency-Key": chave})
+
+    def test_turno_grava_historico_visivel_e_replay_nao_chama_o_modelo(self):
+        c = self.cliente([[momento("Hoje cozinhei para a família", categoria="rotina_lazer")], "Que legal."])
+        primeira = self.post(c, "Hoje cozinhei para a família.")
+        self.assertEqual(primeira.status_code, 200, primeira.text)
+        corpo = primeira.json()
+        self.assertEqual(corpo["efeitos"][0]["tipo"], "momento_criado")
+        self.assertEqual(corpo["efeitos"][0]["data_do_registro"], "2026-12-10")
+        historico = self.chat.listar_mensagens(self.conversa.id).itens
+        self.assertEqual([(m.papel, m.texto) for m in historico],
+                         [("usuario", "Hoje cozinhei para a família."), ("assistente", "Que legal.")])
+
+        chamadas = len(self.modelo.chamadas)
+        segunda = self.post(c, "Hoje cozinhei para a família.")
+        self.assertEqual(segunda.json(), corpo)
+        self.assertEqual(len(self.modelo.chamadas), chamadas)
+        self.assertEqual(len(self.momentos.momentos), 1)
+
+    def test_contexto_do_proximo_turno_usa_o_historico(self):
+        c = self.cliente(["Oi! Como foi seu dia?", "Entendi."])
+        self.post(c, "Oi.", "k1")
+        self.post(c, "Foi corrido.", "k2")
+        recebidas = [m.content for m in self.modelo.chamadas[1][1:]]  # sem a mensagem de sistema
+        self.assertEqual(recebidas, ["Oi.", "Oi! Como foi seu dia?", "Foi corrido."])
+
+    def test_alerta_devolve_orientacao_e_apoio_proximo(self):
+        c = self.cliente(["não deveria ser usado"])
+        self.triagem.decisao = "alerta"
+        r = self.post(c, "mensagem qualquer")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["estado"], "interrompido_por_risco")
+        self.assertTrue(r.json()["apoio_proximo_disponivel"])
+        self.assertEqual(r.json()["efeitos"], [])
+
+    def test_falha_tecnica_devolve_503_com_efeitos_confirmados_e_replay_igual(self):
+        c = self.cliente([
+            [momento("Hoje fui ao cinema sozinha", categoria="rotina_lazer"),
+             memoria("Gosta de ir ao cinema sozinha.", "Gosto muito de ir ao cinema sozinha")],
+            "Que programa bom.",
+        ])
+        self.momentos.indisponivel = True
+        r = self.post(c, "Hoje fui ao cinema sozinha. Gosto muito de ir ao cinema sozinha.")
+        self.assertEqual(r.status_code, 503)
+        self.assertEqual(r.json()["codigo"], "turno_falhou")
+        self.assertEqual([e["tipo"] for e in r.json()["efeitos"]], ["memoria_perfil_criada"])
+        self.assertEqual(self.chat.listar_mensagens(self.conversa.id).itens, [])
+        replay = self.post(c, "Hoje fui ao cinema sozinha. Gosto muito de ir ao cinema sozinha.")
+        self.assertEqual((replay.status_code, replay.json()["efeitos"]), (503, r.json()["efeitos"]))
+
+    def test_escrita_incerta_responde_409_e_reenvio_reconcilia(self):
+        c = self.cliente([[momento("Hoje terminei o relatório do estágio", categoria="trabalho_estudos")],
+                          "Parabéns!"])
+        self.momentos.perde_confirmacao = True
+        self.momentos.leitura_indisponivel = True
+        r = self.post(c, "Hoje terminei o relatório do estágio.")
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(r.json()["codigo"], "turno_em_reconciliacao")
+        self.assertEqual(r.json()["efeitos"], [])
+        self.assertEqual(self.chat.listar_mensagens(self.conversa.id).itens, [])
+
+        self.momentos.leitura_indisponivel = False
+        final = self.post(c, "Hoje terminei o relatório do estágio.")
+        self.assertEqual(final.status_code, 200, final.text)
+        self.assertEqual(final.json()["resposta"], "Parabéns!")
+        self.assertEqual(len(final.json()["efeitos"]), 1)
+        self.assertEqual(self.momentos.gravacoes, 1)
+        self.assertEqual(len(self.chat.listar_mensagens(self.conversa.id).itens), 2)
+
+    def test_desfazer_momento_criado_e_conflito_depois_de_edicao(self):
+        c = self.cliente([[momento("Hoje cozinhei para a família", categoria="rotina_lazer"),
+                           momento("Hoje também lavei o carro inteiro", categoria="rotina_lazer")], "Que legal."])
+        efeitos = self.post(c, "Hoje cozinhei para a família. Hoje também lavei o carro inteiro.").json()["efeitos"]
+        primeiro, segundo = efeitos
+
+        r = c.post(f"/v1/acoes/{primeiro['acao_id']}/desfazer", headers=self.auth)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertIsNone(self.momentos.obter("dia_1", primeiro["recurso_id"]))
+        self.assertEqual(c.post(f"/v1/acoes/{primeiro['acao_id']}/desfazer", headers=self.auth).status_code, 409)
+
+        self.momentos.editar("dia_1", segundo["recurso_id"], 2, {"resumo": "editado pela pessoa"})
+        r = c.post(f"/v1/acoes/{segundo['acao_id']}/desfazer", headers=self.auth)
+        self.assertEqual(r.status_code, 409)
+        self.assertIsNotNone(self.momentos.obter("dia_1", segundo["recurso_id"]))
+
+    def test_desfazer_de_outra_conta_responde_404(self):
+        c = self.cliente([[momento("Hoje cozinhei para a família", categoria="rotina_lazer")], "Que legal."])
+        efeito = self.post(c, "Hoje cozinhei para a família.").json()["efeitos"][0]
+        acao = self.acoes.acoes[efeito["acao_id"]]
+        self.acoes.acoes[acao.id] = t.Acao(**{**acao.__dict__, "usuario_id": "usr_2"})
+        self.assertEqual(c.post(f"/v1/acoes/{efeito['acao_id']}/desfazer", headers=self.auth).status_code, 404)
+        self.assertEqual(c.post("/v1/acoes/inexistente/desfazer", headers=self.auth).status_code, 404)
+
+    def test_desfazer_memoria_atualizada_restaura_texto_anterior(self):
+        c = self.cliente([[memoria("Prefere ser chamada de Luana.", "pode me chamar de Luana", "mem_1")], "Certo."])
+        self.perfil.criar(t.MemoriaPerfil(id="mem_1", usuario_id="usr_1", tipo="contexto",
+                                          texto="Prefere ser chamada de Lu.", origem="chat"))
+        efeito = self.post(c, "Agora pode me chamar de Luana.").json()["efeitos"][0]
+        r = c.post(f"/v1/acoes/{efeito['acao_id']}/desfazer", headers=self.auth)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertEqual(self.perfil.memorias["mem_1"].texto, "Prefere ser chamada de Lu.")
 
 
 class TestPromptEDatas(unittest.TestCase):

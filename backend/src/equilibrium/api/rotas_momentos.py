@@ -6,6 +6,7 @@ O roteador é autônomo: o wiring em `app.py` injeta `MomentoRepo` em
 
 from __future__ import annotations
 
+import uuid
 from datetime import date
 from typing import Annotated
 
@@ -13,7 +14,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from equilibrium.api.deps import obter_contexto
-from equilibrium.bordas.erros import NaoEncontrado
+from equilibrium.bordas.erros import Conflito, NaoEncontrado
 from equilibrium.dominio import tipos as t
 from equilibrium.dominio.portas import MomentoRepo
 
@@ -65,8 +66,7 @@ class EditarMomentoRequest(BaseModel):
     envolve_conflito: bool | None = None
     data_do_acontecimento: date | None = None
     data_do_registro: date | None = None
-    estado_classificacao: t.EstadoClassificacao | None = None
-    emocoes: list[dict] | None = None
+    # Classificação e emoções não são editáveis pelo cliente: são inferência do JEV (§4).
 
 
 class RevisaoRequest(BaseModel):
@@ -103,7 +103,8 @@ def obter_momento(id: str, contexto: ContextoDep, repo: MomentoRepoDep) -> Momen
 
 @router.patch("/v1/momentos/{id}", response_model=MomentoResposta)
 def editar_momento(
-    id: str, corpo: EditarMomentoRequest, contexto: ContextoDep, repo: MomentoRepoDep
+    id: str, corpo: EditarMomentoRequest, request: Request, contexto: ContextoDep,
+    repo: MomentoRepoDep,
 ) -> MomentoResposta:
     """Corrige um Momento autorizado, exigindo a revisão esperada."""
     campos = {
@@ -111,13 +112,61 @@ def editar_momento(
         for campo, valor in corpo.model_dump(exclude_unset=True).items()
         if campo != "revisao" and (valor is not None or campo == "data_do_acontecimento")
     }
-    momento = repo.editar(contexto.diario_id, id, corpo.revisao, campos)
+    if "trecho_original" in campos:
+        atual = repo.obter(contexto.diario_id, id)
+        if atual is not None and atual.trecho_original != campos["trecho_original"]:
+            # Editar o trecho invalida os rótulos antigos e reclassifica a nova revisão (§4).
+            # Sem classificador ou com falha: lista vazia e `indisponivel`.
+            campos["estado_classificacao"], campos["emocoes"] = _reclassificar(
+                request, campos["trecho_original"]
+            )
+    momento = _com_acao(request, contexto, id, "editar", corpo.revisao,
+                        lambda: repo.editar(contexto.diario_id, id, corpo.revisao, campos))
     return MomentoResposta.model_validate(momento)
+
+
+def _reclassificar(request: Request, trecho: str) -> tuple[t.EstadoClassificacao, list]:
+    classificacao = getattr(request.app.state, "classificacao", None)
+    if classificacao is None:
+        return "indisponivel", []
+    try:
+        estado, emocoes = classificacao.classificar(trecho)
+    except Exception:  # noqa: BLE001
+        return "indisponivel", []
+    return estado, (list(emocoes) if estado == "classificada" else [])
 
 
 @router.delete("/v1/momentos/{id}", status_code=204)
 def excluir_momento(
-    id: str, corpo: RevisaoRequest, contexto: ContextoDep, repo: MomentoRepoDep
+    id: str, corpo: RevisaoRequest, request: Request, contexto: ContextoDep, repo: MomentoRepoDep
 ) -> None:
     """Remove um Momento autorizado, exigindo a revisão esperada."""
-    repo.excluir(contexto.diario_id, id, corpo.revisao)
+    _com_acao(request, contexto, id, "excluir", corpo.revisao,
+              lambda: repo.excluir(contexto.diario_id, id, corpo.revisao))
+
+
+def _com_acao(request: Request, contexto: t.Contexto, momento_id: str, operacao: t.OperacaoAcao,
+              revisao: int, escrever):
+    """Protocolo de escrita da §5: ação pendente antes de mexer no ChromaDB, confirmada depois.
+
+    A confirmação sobe a revisão do diário (o worker usa isso para não misturar revisões).
+    Recusa antes de escrever (404, 409, campo inválido) descarta a ação; qualquer outra
+    falha deixa a ação incerta, fora da projeção do worker até a reconciliação.
+    """
+    acoes = getattr(request.app.state, "acao_repo", None)
+    if acoes is None:
+        return escrever()
+    acao = acoes.registrar(t.Acao(
+        id=str(uuid.uuid4()), usuario_id=contexto.usuario_id, diario_id=contexto.diario_id, turno_id=None,
+        dominio="momentos", operacao=operacao, alvo_id=momento_id, revisao_esperada=revisao,
+    ))
+    try:
+        resultado = escrever()
+    except (NaoEncontrado, Conflito, ValueError):
+        acoes.marcar(acao.id, "descartada")
+        raise
+    except Exception:
+        acoes.marcar(acao.id, "incerto")
+        raise
+    acoes.marcar(acao.id, "confirmado", getattr(resultado, "revisao", None))
+    return resultado

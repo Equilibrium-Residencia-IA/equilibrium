@@ -10,31 +10,57 @@ o modelo nunca controla esses campos.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
+import uuid
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 from langchain.tools import ToolRuntime, tool
 
 from equilibrium.agentes.anamnese_checkin.datas import resolver_data
 from equilibrium.dominio.portas import MomentoRepo, Referencias
-from equilibrium.dominio.tipos import (
-    Indisponivel,
-    MemoriaPerfil,
-    PropostaMemoria,
-    PropostaMomento,
-    StatusLeitura,
-    StatusProposta,
-)
+from equilibrium.dominio.tipos import MemoriaPerfil
 from equilibrium.guardrails.integracao import motivo_bloqueio
+from equilibrium.privacidade.identificadores import Minimizador
 from equilibrium.schema import CATEGORIAS
 
 LIMITE_MOMENTOS = 5
 LIMITE_REFERENCIAS = 4
 MIN_PALAVRAS_TRECHO = 3
+
+# Status internos das ferramentas (§4 "Contratos das ferramentas do assistente").
+StatusProposta = Literal[
+    "proposta_pendente", "sem_alteracao", "requer_esclarecimento", "argumentos_invalidos", "indisponivel"
+]
+
+# Namespace fixo dos IDs estáveis: o mesmo turno e trecho geram sempre o mesmo ID.
+_NAMESPACE_IDS = uuid.UUID("6f1d4c1e-6a3b-4f7e-9c43-0b8f2a0e5d11")
+
+
+@dataclass(frozen=True)
+class PropostaMomento:
+    """Registro proposto pelo agente. Só vira Momento depois da admissão pelo serviço."""
+
+    acao_id: str
+    momento_id: str
+    trecho_original: str  # já validado contra a fala humana do turno
+    resumo: str
+    categoria: str
+    envolve_conflito: bool
+    referencia_temporal: str | None
+    data_do_acontecimento: date | None
+
+
+@dataclass(frozen=True)
+class PropostaMemoria:
+    acao_id: str
+    texto: str
+    trecho_original: str
+    memoria_id: str | None  # None = criação nova
+    revisao_esperada: int | None
+    declarado_em: date | None
 
 
 @dataclass
@@ -50,7 +76,7 @@ class Coletor:
 class ContextoAssistente:
     """`context_schema` do agente. Montado pelo serviço de turno a partir da identidade autenticada."""
 
-    user_id: str
+    usuario_id: str
     diario_id: str
     turno_id: str
     request_id: str
@@ -58,6 +84,10 @@ class ContextoAssistente:
     fala: str  # mensagem humana atual: única fonte aceita para novos registros
     memorias: tuple[MemoriaPerfil, ...] = ()
     instrucoes: tuple[str, ...] = ()  # anotações dos guardrails de entrada (minimização, burla)
+    # Com minimização ligada, o provedor só vê texto tratado e o modelo cita a fala por
+    # `referencia_trecho`; marcadores em campos derivados são resolvidos antes de salvar.
+    minimizador: Minimizador | None = None
+    prazo: float | None = None  # time.monotonic() limite do turno
     trechos: dict[str, str] = field(default_factory=dict)  # referencia_trecho -> trecho (texto tratado)
     coletor: Coletor = field(default_factory=Coletor)
 
@@ -84,6 +114,8 @@ def _resolver_trecho(ctx: ContextoAssistente, trecho_original: str | None,
     """(trecho validado, motivo do erro). Exatamente um dos dois argumentos é aceito."""
     if bool(trecho_original) == bool(referencia_trecho):
         return None, "informe exatamente um entre trecho_original e referencia_trecho"
+    if ctx.minimizador is not None and trecho_original:
+        return None, "com texto tratado, use referencia_trecho (ex.: T1) em vez de copiar a fala"
     if referencia_trecho:
         trecho = ctx.trechos.get(referencia_trecho)
         if trecho is None:
@@ -97,8 +129,19 @@ def _resolver_trecho(ctx: ContextoAssistente, trecho_original: str | None,
     return trecho, None
 
 
-def _id(prefixo: str, *partes: str) -> str:
-    return prefixo + hashlib.sha256("|".join(partes).encode()).hexdigest()[:16]
+def _derivado(ctx: ContextoAssistente, texto: str) -> str | None:
+    """Campo escrito pelo modelo (resumo, memória). Com minimização, só aceita marcadores
+    emitidos neste turno e devolve o texto com os originais; None se inválido."""
+    if ctx.minimizador is None:
+        return texto
+    if not ctx.minimizador.marcadores_validos(texto):
+        return None
+    return ctx.minimizador.resolver(texto)
+
+
+def _id(tipo: str, *partes: str) -> str:
+    """UUID estável (v5): retries do mesmo turno reutilizam o mesmo ID (§2)."""
+    return str(uuid.uuid5(_NAMESPACE_IDS, "|".join((tipo, *partes))))
 
 
 def _json(dados: dict[str, Any]) -> str:
@@ -106,7 +149,7 @@ def _json(dados: dict[str, Any]) -> str:
 
 
 def _invalido(motivo: str) -> str:
-    return _json({"status": StatusProposta.ARGUMENTOS_INVALIDOS.value, "motivo": motivo})
+    return _json({"status": "argumentos_invalidos", "motivo": motivo})
 
 
 # --------------------------------------------------------------------------- ferramentas
@@ -138,18 +181,22 @@ def criar_ferramentas(servicos: Servicos) -> list:
             return _invalido(f"categoria deve ser uma de: {', '.join(CATEGORIAS)}")
         if not resumo.strip():
             return _invalido("resumo vazio")
+        resumo = _derivado(ctx, resumo)
+        if resumo is None:
+            return _invalido("o resumo usa marcadores que não vieram deste turno")
         if referencia_temporal and not _contido(referencia_temporal, trecho):
             return _invalido("referencia_temporal precisa aparecer no trecho")
 
-        acao_id = _id("act_", ctx.turno_id, "momento", " ".join(_palavras(trecho)))
+        chave = " ".join(_palavras(trecho))
+        acao_id = _id("acao-momento", ctx.turno_id, chave)
         for anterior in ctx.coletor.momentos:
             if anterior.acao_id == acao_id:
-                return _json({"status": StatusProposta.SEM_ALTERACAO.value, "acao_id": acao_id})
+                return _json({"status": "sem_alteracao", "acao_id": acao_id})
 
         data = resolver_data(referencia_temporal, ctx.data_local)
         ctx.coletor.momentos.append(PropostaMomento(
             acao_id=acao_id,
-            momento_id=acao_id.replace("act_", "mom_"),
+            momento_id=_id("momento", ctx.turno_id, chave),
             trecho_original=trecho,
             resumo=resumo.strip(),
             categoria=categoria,  # type: ignore[arg-type]
@@ -158,7 +205,7 @@ def criar_ferramentas(servicos: Servicos) -> list:
             data_do_acontecimento=data,
         ))
         return _json({
-            "status": StatusProposta.PROPOSTA_PENDENTE.value,
+            "status": "proposta_pendente",
             "acao_id": acao_id,
             "data_do_acontecimento": data.isoformat() if data else None,
             "aviso": "proposta pendente: a confirmação vem dos efeitos da API",
@@ -180,17 +227,18 @@ def criar_ferramentas(servicos: Servicos) -> list:
         if categoria is not None and categoria not in CATEGORIAS:
             return _json({"status": "argumentos_invalidos", "motivo": "categoria desconhecida"})
         try:
-            itens = servicos.momentos.buscar(ctx.diario_id, consulta, inicio=inicio, fim=fim,
-                                             categoria=categoria, limite=LIMITE_MOMENTOS)
-        except Indisponivel:
-            return _json({"status": StatusLeitura.INDISPONIVEL.value})
+            itens = servicos.momentos.buscar_semantico(ctx.diario_id, consulta, inicio, fim, categoria)
+        except Exception:  # noqa: BLE001 - falha explícita, nunca "diário vazio" (§13)
+            return _json({"status": "indisponivel"})
+        itens = list(itens)[:LIMITE_MOMENTOS]
         if not itens:
-            return _json({"status": StatusLeitura.SEM_RESULTADOS.value})
+            return _json({"status": "sem_resultados"})
         return _json({
-            "status": StatusLeitura.OK.value,
+            "status": "ok",
             "aviso": "seleção por significado; a lista completa fica na consulta por período",
             "momentos": [
-                {"id": m.id, "resumo": m.resumo, "categoria": m.categoria, "rotulos": list(m.rotulos),
+                {"id": m.id, "resumo": m.resumo, "categoria": m.categoria,
+                 "rotulos": [e.get("rotulo") for e in m.emocoes],
                  "data_do_acontecimento": m.data_do_acontecimento.isoformat() if m.data_do_acontecimento else None}
                 for m in itens
             ],
@@ -199,11 +247,14 @@ def criar_ferramentas(servicos: Servicos) -> list:
     @tool
     def consultar_referencias(pergunta: str) -> str:
         """Pesquisa o corpus de referências sobre emoções e bem-estar. Cite a fonte retornada."""
-        status, trechos = servicos.referencias.buscar(pergunta, LIMITE_REFERENCIAS)
-        if status is not StatusLeitura.OK:
-            return _json({"status": status.value})
+        try:
+            status, trechos = servicos.referencias.buscar(pergunta, LIMITE_REFERENCIAS)
+        except Exception:  # noqa: BLE001
+            status, trechos = "indisponivel", []
+        if status != "ok":
+            return _json({"status": status})
         return _json({
-            "status": status.value,
+            "status": status,
             "trechos": [
                 {"texto": t.texto, "titulo": t.titulo, "fonte": t.fonte_id, "secao": t.secao,
                  "limitacao": t.limitacao}
@@ -231,6 +282,9 @@ def criar_ferramentas(servicos: Servicos) -> list:
             return _invalido(erro)
         if not texto.strip():
             return _invalido("texto vazio")
+        texto = _derivado(ctx, texto)
+        if texto is None:
+            return _invalido("o texto usa marcadores que não vieram deste turno")
         if motivo_bloqueio("perfil", texto):
             return _invalido("texto fora da política do Perfil")
 
@@ -241,10 +295,10 @@ def criar_ferramentas(servicos: Servicos) -> list:
                 return _invalido("memoria_id não encontrado no Perfil autorizado")
             revisao = atual.revisao
 
-        acao_id = _id("act_", ctx.turno_id, "perfil", memoria_id or "", " ".join(_palavras(texto)))
+        acao_id = _id("acao-perfil", ctx.turno_id, memoria_id or "", " ".join(_palavras(texto)))
         for anterior in ctx.coletor.memorias:
             if anterior.acao_id == acao_id:
-                return _json({"status": StatusProposta.SEM_ALTERACAO.value, "acao_id": acao_id})
+                return _json({"status": "sem_alteracao", "acao_id": acao_id})
 
         ctx.coletor.memorias.append(PropostaMemoria(
             acao_id=acao_id,
@@ -255,7 +309,7 @@ def criar_ferramentas(servicos: Servicos) -> list:
             declarado_em=ctx.data_local,
         ))
         return _json({
-            "status": StatusProposta.PROPOSTA_PENDENTE.value,
+            "status": "proposta_pendente",
             "acao_id": acao_id,
             "aviso": "proposta pendente: a confirmação vem dos efeitos da API",
         })
