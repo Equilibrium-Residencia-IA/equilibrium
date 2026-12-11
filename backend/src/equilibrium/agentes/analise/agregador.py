@@ -53,6 +53,16 @@ def _observacoes_validas(texto: str) -> bool:
     return motivo_bloqueio("A2_observacoes", texto_limpo) is None
 
 
+def sintetizar_observacoes(
+    dados: dict, gerar: Callable[[str], str],
+) -> str | None:
+    """Gera e valida observações a partir de dados já agregados."""
+    agregados = json.dumps(dados, ensure_ascii=False, indent=2)
+    prompt = f"{PROMPT_RELATORIO}\n\nDados agregados:\n{agregados}"
+    texto = gerar(prompt).strip()
+    return texto if _observacoes_validas(texto) else None
+
+
 def _data_iso(valor: str) -> datetime:
     data = datetime.fromisoformat(valor)
     return data.astimezone().replace(tzinfo=None) if data.tzinfo else data
@@ -127,18 +137,6 @@ def gerar_relatorio(
     )
     relatorio = agregar(selecionadas, periodo_inicio, periodo_fim)
 
-    dados = json.dumps(
-        {
-            "periodo_inicio": relatorio["periodo_inicio"],
-            "periodo_fim": relatorio["periodo_fim"],
-            "total_entradas": relatorio["total_entradas"],
-            "frequencia_grupos": relatorio["frequencia_grupos"],
-            "frequencia_categorias": relatorio["frequencia_categorias"],
-            "total_conflitos": relatorio["total_conflitos"],
-        },
-        ensure_ascii=False,
-        indent=2,
-    )
     if relatorio["total_entradas"] == 0:
         relatorio["observacoes"] = (
             "Nenhuma entrada foi registrada neste período. "
@@ -146,13 +144,19 @@ def gerar_relatorio(
         )
         return relatorio
 
-    prompt = f"{PROMPT_RELATORIO}\n\nDados agregados:\n{dados}"
-
+    dados = {
+        "periodo_inicio": relatorio["periodo_inicio"],
+        "periodo_fim": relatorio["periodo_fim"],
+        "total_entradas": relatorio["total_entradas"],
+        "frequencia_grupos": relatorio["frequencia_grupos"],
+        "frequencia_categorias": relatorio["frequencia_categorias"],
+        "total_conflitos": relatorio["total_conflitos"],
+    }
     try:
-        texto = gerar(prompt).strip()
+        texto = sintetizar_observacoes(dados, gerar)
     except Exception:
-        texto = ""
-    if not _observacoes_validas(texto):
+        texto = None
+    if texto is None:
         texto = (
             "Não foi possível gerar observações seguras a partir dos dados deste período. "
             "Consulte as contagens agregadas acima; elas não são um diagnóstico."

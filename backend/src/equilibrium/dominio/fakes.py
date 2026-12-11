@@ -64,6 +64,10 @@ class FakeChatRepo:
         itens = [m for m in self.mensagens if m.conversa_id == conversa_id]
         return t.Pagina(itens=sorted(itens, key=lambda m: m.ordem))
 
+    def ultimas_mensagens(self, conversa_id, limite):
+        itens = sorted((m for m in self.mensagens if m.conversa_id == conversa_id), key=lambda m: m.ordem)
+        return itens[-limite:] if limite > 0 else []
+
     def reservar_turno(self, conversa_id, chave_idempotencia, hash_requisicao):
         existente = self.turno_por_chave(conversa_id, chave_idempotencia)
         if existente is not None:
@@ -94,9 +98,9 @@ class FakeChatRepo:
         )
         conversa = self.conversas.get(atual.conversa_id)
         if mensagem_usuario is None or estado is None or codigo is not None:
-            return
+            return True
         if conversa is None or conversa.estado != "ativa":
-            return  # Chat substituído: nada entra no histórico de uma conversa encerrada
+            return True  # Chat substituído: nada entra no histórico de uma conversa encerrada
         ordem = max((m.ordem for m in self.mensagens if m.conversa_id == atual.conversa_id), default=0)
         for papel, texto in (("usuario", mensagem_usuario), ("assistente", resposta)):
             ordem += 1
@@ -104,9 +108,13 @@ class FakeChatRepo:
                 id=f"msg_{len(self.mensagens) + 1}", conversa_id=atual.conversa_id, ordem=ordem,
                 papel=papel, texto=texto, turno_id=turno_id,
             ))
+        return True
 
     def obter_turno(self, turno_id):
         return self.turnos.get(turno_id)
+
+    def encerrar_turno_abandonado(self, turno_id):
+        return None  # fake: sem turno abandonado
 
     def turno_por_chave(self, conversa_id, chave_idempotencia):
         for turno in self.turnos.values():

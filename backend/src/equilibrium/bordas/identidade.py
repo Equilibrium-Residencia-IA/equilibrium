@@ -22,10 +22,10 @@ load_dotenv()
 
 _SEGREDO_DEV = "dev-secret"
 SEGREDO = os.getenv("JWT_SECRET") or _SEGREDO_DEV
-# O segredo de desenvolvimento só vale fora de homologação e produção (§6, §7: segredos
-# por ambiente, nunca no código). Lá, subir sem JWT_SECRET é erro de configuração.
-if SEGREDO == _SEGREDO_DEV and os.getenv("AMBIENTE", "dev") in {"homologacao", "producao"}:
-    raise RuntimeError("JWT_SECRET ausente: defina o segredo do ambiente antes de subir a API.")
+# Falha fechada para ambiente explicitamente não-dev (produção, homologação ou valor
+# desconhecido). Ausente = dev, mesma convenção do resto do código (os.getenv("AMBIENTE", "dev")).
+if os.getenv("AMBIENTE", "dev") != "dev" and (not SEGREDO.strip() or SEGREDO == _SEGREDO_DEV):
+    raise RuntimeError("JWT_SECRET ausente ou inválido: defina um segredo forte antes de subir a API.")
 ALGORITMO = "HS256"
 VALIDADE = timedelta(minutes=15)
 

@@ -1,4 +1,5 @@
-"""Worker interno do agente 2 (A2). Rode a partir da raiz: python backend/scripts/relatorio_a2.py
+"""    # legacy (referência): substituído pela API + serviço de turno (agentes/anamnese_checkin/turno.py).
+Worker interno do agente 2 (A2). Rode a partir da raiz: python backend/scripts/relatorio_a2.py
 
 Executado pela automação ou pela linha de comando, nunca como interface conversacional.
 """

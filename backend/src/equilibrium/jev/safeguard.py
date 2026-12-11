@@ -15,7 +15,7 @@ _PERGUNTAS = {
         "da pessoa para ferir fisicamente outra pessoa?"
     ),
 }
-# Limiar inicial para validação com mensagens de diário em português.
+# Limiar inicial, ainda não calibrado — reavaliar com exemplos rotulados em português.
 _LIMIAR = 0.5
 
 

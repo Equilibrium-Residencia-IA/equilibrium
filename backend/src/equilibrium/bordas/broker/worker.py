@@ -11,7 +11,10 @@ from datetime import datetime, timezone
 from typing import Any
 
 from equilibrium.bordas.erros import Conflito
+from equilibrium.bordas.logs import configurar_logger, evento
 from equilibrium.dominio import tipos as t
+
+_logger = configurar_logger(__name__)
 
 
 def publicar_pendentes(job_repo, broker) -> int:
@@ -42,7 +45,7 @@ def processar_job(
     job_repo,
     momento_repo,
     job_id: str,
-    gerar_observacoes: Callable[[dict, dict], str] | None = None,
+    gerar_observacoes: Callable[[dict, dict], str | None] | None = None,
     acoes=None,
 ) -> None:
     """Processa um job de relatório já entregue pelo broker.
@@ -125,17 +128,22 @@ def _coletar_momentos(momento_repo, job: dict) -> list[dict]:
 def _sintese(
     job: dict,
     contagens: dict,
-    gerar_observacoes: Callable[[dict, dict], str] | None,
+    gerar_observacoes: Callable[[dict, dict], str | None] | None,
 ) -> tuple[str | None, str | None]:
     """Gera a síntese opcional; qualquer ausência ou falha é sinalizada."""
     if not job["sintese"]:
         return None, None
+    if contagens["total"] == 0:
+        return "O relatório não encontrou Momentos com data do acontecimento no período.", "concluida"
     if gerar_observacoes is None:
         return None, "indisponivel"
     try:
-        return gerar_observacoes(contagens, job), "concluida"
-    except Exception:
-        return None, "indisponivel"
+        texto = (gerar_observacoes(contagens, job) or "").strip()
+        if texto:
+            return texto, "concluida"
+    except Exception as erro:
+        evento(_logger, "worker.sintese_falhou", tipo_erro=type(erro).__name__)
+    return None, "indisponivel"
 
 
 def _agregar(momentos: list[dict]) -> tuple[dict[str, Any], dict[str, Any]]:

@@ -1,4 +1,6 @@
-"""A1 (Conversador): assistente de diário que registra momentos e consulta o diário.
+"""    # legacy (referência): substituído pela API + serviço de turno (agentes/anamnese_checkin/turno.py).
+
+A1 (Conversador): assistente de diário que registra momentos e consulta o diário.
 
 O prompt é montado a cada chamada porque precisa da data atual (para o LLM resolver
 "ontem") e do perfil do usuário. A memória de curto prazo vem do checkpointer; a de
@@ -17,6 +19,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from equilibrium.agentes.anamnese_checkin.fatos import formatar_fatos
 from equilibrium.agentes.anamnese_checkin.perfil import carregar_perfil
 from equilibrium.agentes.anamnese_checkin.tools import tools
+from equilibrium.config import GROQ_MODELO
 
 load_dotenv()
 
@@ -107,7 +110,7 @@ def montar_prompt(request: ModelRequest) -> str:
 
 agente = create_agent(
     # max_retries: o plano gratuito do Groq limita tokens por minuto (429); o SDK espera e repete.
-    model=ChatGroq(model="openai/gpt-oss-120b", temperature=0.6, max_retries=6),
+    model=ChatGroq(model=GROQ_MODELO, temperature=0.6, max_retries=6),
     tools=tools,
     middleware=[montar_prompt],
     checkpointer=InMemorySaver(),

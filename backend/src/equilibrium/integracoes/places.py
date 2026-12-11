@@ -14,6 +14,15 @@ _UNIDADES = {
 }
 _RAIO_METROS = 5000
 
+# Contrato da Places API (New), compartilhado com `apoio_proximo.py`.
+_URL = "https://places.googleapis.com/v1/places:searchText"
+_CAMPOS = (
+    "places.id,places.displayName,places.formattedAddress,"
+    "places.googleMapsUri,places.businessStatus,places.location"
+)
+PAGE_SIZE = 3
+TIMEOUT_SEGUNDOS = 3
+
 
 def _distancia_metros(local: dict, latitude: float, longitude: float) -> float:
     lat_origem = math.radians(latitude)
@@ -40,7 +49,7 @@ def buscar_unidades(latitude: float, longitude: float) -> list[str]:
             "languageCode": "pt-BR",
             "regionCode": "BR",
             "rankPreference": "DISTANCE",
-            "pageSize": 3,
+            "pageSize": PAGE_SIZE,
             "locationBias": {
                 "circle": {
                     "center": {"latitude": latitude, "longitude": longitude},
@@ -49,19 +58,16 @@ def buscar_unidades(latitude: float, longitude: float) -> list[str]:
             },
         }
         requisicao = Request(
-            "https://places.googleapis.com/v1/places:searchText",
+            _URL,
             data=json.dumps(dados).encode(),
             headers={
                 "Content-Type": "application/json",
                 "X-Goog-Api-Key": chave,
-                "X-Goog-FieldMask": (
-                    "places.id,places.displayName,places.formattedAddress,"
-                    "places.googleMapsUri,places.businessStatus,places.location"
-                ),
+                "X-Goog-FieldMask": _CAMPOS,
             },
         )
         try:
-            with urlopen(requisicao, timeout=3) as resposta:
+            with urlopen(requisicao, timeout=TIMEOUT_SEGUNDOS) as resposta:
                 locais = json.load(resposta).get("places", [])
             for local in locais:
                 if local.get("businessStatus") != "OPERATIONAL":

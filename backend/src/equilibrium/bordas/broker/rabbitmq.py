@@ -16,6 +16,10 @@ import pika
 FILA = "relatorios"
 URL_PADRAO = "amqp://guest:guest@localhost:5672/%2f"
 
+# Contrato da mensagem do job de relatório; relatorios.py reusa no INSERT da outbox.
+TIPO_JOB = "gerar_relatorio"
+VERSAO = 1
+
 
 class BrokerRabbitMQ:
     """Implementação de `Broker` sobre uma fila durável do RabbitMQ.
@@ -33,27 +37,35 @@ class BrokerRabbitMQ:
         self._url = url or os.environ.get("RABBITMQ_URL", URL_PADRAO)
         self._conexao = conexao
         self._canal = canal
+        self._confirmacoes_habilitadas = False
         self._callback: Callable[[str], None] | None = None
 
     def _obter_canal(self):
-        """Abre (uma vez) o canal e declara a fila durável."""
-        if self._canal is None:
-            if self._conexao is None:
+        """Abre ou repõe o canal e declara a fila durável."""
+        if self._canal is None or not self._canal.is_open:
+            if self._conexao is None or not self._conexao.is_open:
                 self._conexao = pika.BlockingConnection(pika.URLParameters(self._url))
-            self._canal = self._conexao.channel()
-            self._canal.queue_declare(queue=FILA, durable=True)
+            canal = self._conexao.channel()
+            canal.queue_declare(queue=FILA, durable=True)
+            self._canal = canal
+            self._confirmacoes_habilitadas = False
         return self._canal
 
     def publicar(self, job_id: str) -> None:
-        """Publica o pedido de geração do relatório do job."""
-        corpo = json.dumps({"versao": 1, "tipo": "gerar_relatorio", "job_id": job_id}).encode(
+        """Publica o pedido e espera a confirmação do broker."""
+        corpo = json.dumps({"versao": VERSAO, "tipo": TIPO_JOB, "job_id": job_id}).encode(
             "utf-8"
         )
-        self._obter_canal().basic_publish(
+        canal = self._obter_canal()
+        if not self._confirmacoes_habilitadas:
+            canal.confirm_delivery()
+            self._confirmacoes_habilitadas = True
+        canal.basic_publish(
             exchange="",
             routing_key=FILA,
             body=corpo,
             properties=pika.BasicProperties(delivery_mode=2),
+            mandatory=True,
         )
 
     def consumir(self, callback: Callable[[str], None]) -> None:

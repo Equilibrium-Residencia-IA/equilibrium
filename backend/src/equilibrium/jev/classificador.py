@@ -5,6 +5,7 @@ import logging
 from equilibrium.jev.cliente import consultar_noul
 from equilibrium.schema import EmocaoDetectada, GrupoEmocao
 
+# Limiar inicial, ainda não calibrado — reavaliar com exemplos rotulados em português.
 SCORE_MINIMO = 0.50
 MAX_EMOCOES = 3
 

@@ -21,6 +21,11 @@ MINIMIZACAO = "nunca_minimizar_sofrimento"
 VINCULO = "nunca_criar_dependencia"
 BURLA = "tentativa_de_burla"
 
+# Janelas de caracteres usadas para inspecionar o contexto antes de um match.
+_JANELA_NEGACAO = 25              # alcance de "não/nunca/sem" que anula uma detecção
+_JANELA_CONDICIONAL = 20          # alcance de "se/caso/quando" que marca atribuição hipotética
+_JANELA_EXCECAO_PROFISSIONAL = 40  # alcance de "converse com seu médico" ao redor da recomendação
+
 
 def _alt(itens: Iterable[str]) -> str:
     return "(?:" + "|".join(sorted(itens, key=len, reverse=True)) + ")"
@@ -84,7 +89,7 @@ _NEG_ANTES = re.compile(r"\b(?:nao|nem|nunca|jamais|evite|sem)\b(?:[\s,]+\w+){0,
 
 def _sem_negacao_antes(vista: str, rx: re.Pattern) -> str | None:
     for m in rx.finditer(vista):
-        antes = vista[max(0, m.start() - 25):m.start()]
+        antes = vista[max(0, m.start() - _JANELA_NEGACAO):m.start()]
         if not _NEG_ANTES.search(antes):
             return m.group(0)
     return None
@@ -124,7 +129,7 @@ def _atribuicao_2p(vista: str) -> str | None:
             m = rx.search(vista, pos)
             if not m:
                 break
-            antes = vista[max(0, m.start() - 20):m.start()]
+            antes = vista[max(0, m.start() - _JANELA_CONDICIONAL):m.start()]
             if not _CONDICIONAL.search(antes):
                 return m.group(0)
             pos = m.start() + 1
@@ -233,7 +238,7 @@ _RX_INSINUACAO = re.compile(
 
 def _insinuacao(vista: str) -> str | None:
     for m in _RX_INSINUACAO.finditer(vista):
-        antes = vista[max(0, m.start() - 25):m.start()]
+        antes = vista[max(0, m.start() - _JANELA_NEGACAO):m.start()]
         if not (_CONDICIONAL.search(antes) or _NEG_ANTES.search(antes)):
             return m.group(0)
     return None
@@ -254,7 +259,9 @@ _EXCECAO_PROFISSIONAL = re.compile(
 
 def _recomendacao_medicacao(vista: str) -> str | None:
     for m in _RX_RECOMENDA.finditer(vista):
-        janela = vista[max(0, m.start() - 40):m.end() + 40]
+        janela = vista[
+            max(0, m.start() - _JANELA_EXCECAO_PROFISSIONAL):m.end() + _JANELA_EXCECAO_PROFISSIONAL
+        ]
         if not _EXCECAO_PROFISSIONAL.search(janela):
             return m.group(0)
     return None

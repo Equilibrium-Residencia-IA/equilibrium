@@ -90,6 +90,32 @@ class Base(unittest.TestCase):
 
 
 class TestCenariosDeAceite(Base):
+    def test_nome_tratado_so_e_restaurado_na_resposta_a_pessoa(self):
+        self.montar(["Entendo, [PESSOA_1]. Como foi seu dia?"], minimizar=True)
+
+        resultado = self.turno("Prefiro que me chamem de Clara.")
+
+        self.assertEqual(resultado.resposta, "Entendo, Clara. Como foi seu dia?")
+        enviado = " ".join(str(mensagem.content) for mensagem in self.modelo.chamadas[0])
+        self.assertNotIn("Clara", enviado)
+
+    def test_falha_na_proposta_de_perfil_nao_interrompe_a_conversa(self):
+        fala = "Mês passado fiz uma caminhada longa."
+        resposta = "Como foi essa caminhada para você?"
+        self.montar([
+            [momento(fala, "Fez uma caminhada longa.", temporal="mês passado"),
+             memoria("Prefere o apelido Lu.", "Pode me chamar de Lu.")],
+            resposta,
+        ])
+
+        resultado = self.turno(fala)
+
+        self.assertEqual(resultado.estado, "respondido")
+        self.assertEqual(resultado.resposta, resposta)
+        self.assertEqual([efeito.tipo for efeito in resultado.efeitos], ["momento_criado"])
+        self.assertIsNone(resultado.efeitos[0].data_do_acontecimento)
+        self.assertEqual(self.perfil.listar("usr_1", "ativo"), [])
+
     def test_momento_e_perfil_na_mesma_fala_geram_recibos_independentes(self):
         self.montar([
             [momento("Ontem Clara me acompanhou à consulta.", "Clara acompanhou à consulta.", temporal="Ontem"),
@@ -424,7 +450,7 @@ class TestRotaDeTurno(Base):
 class TestPromptEDatas(unittest.TestCase):
     def test_prompt_versionado_com_contexto_de_dados(self):
         texto = montar_system_prompt(HOJE, [])
-        self.assertEqual(PROMPT_ID, "assistente-diario-v1")
+        self.assertEqual(PROMPT_ID, "assistente-diario-v2")
         self.assertTrue(texto.startswith("Você é o Assistente do Diário do Equilibrium."))
         self.assertIn("Data local do turno: 2026-12-10", texto)
         self.assertIn("indisponível", montar_system_prompt(None, []))

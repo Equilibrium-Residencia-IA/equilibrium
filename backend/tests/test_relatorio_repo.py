@@ -5,8 +5,10 @@ from __future__ import annotations
 import unittest
 from dataclasses import replace
 from datetime import date
+from unittest.mock import Mock
 from uuid import uuid4
 
+from equilibrium.bordas.broker.reconciliador import reconciliar
 from equilibrium.bordas.db import conectar
 from equilibrium.bordas.erros import Conflito
 from equilibrium.bordas.postgres.relatorios import JobRepoPostgres
@@ -77,6 +79,52 @@ class TestJobRepoPostgres(unittest.TestCase):
                     (relatorio.job_id,),
                 ).fetchone()
         self.assertEqual((tipo, versao), ("gerar_relatorio", 1))
+
+    def test_republica_pendente_apos_janela_e_atualiza_confirmacao(self):
+        job_id = self._criar().job_id
+        self.assertNotIn(job_id, self.repo.obter_reentregar())
+        self.repo.marcar_enviada(job_id)
+        self.assertNotIn(job_id, self.repo.obter_reentregar())
+
+        with conectar() as conexao:
+            conexao.execute(
+                "UPDATE mensagens_outbox SET ultima_publicacao_em = now() - interval '2 minutes'"
+                " WHERE job_id = %s",
+                (job_id,),
+            )
+        self.assertIn(job_id, self.repo.obter_reentregar())
+
+        broker = Mock()
+        broker.publicar.side_effect = RuntimeError("sem confirmação")
+        self.assertEqual(reconciliar(self.repo, broker), 0)
+        self.assertIn(job_id, self.repo.obter_reentregar())
+
+        broker.publicar.side_effect = None
+        self.assertEqual(reconciliar(self.repo, broker), 1)
+        broker.publicar.assert_called_with(job_id)
+        self.assertNotIn(job_id, self.repo.obter_reentregar())
+
+    def test_reentrega_envio_anterior_a_migracao_e_tentativa_vencida(self):
+        job_id = self._criar().job_id
+        with conectar() as conexao:
+            conexao.execute(
+                "UPDATE mensagens_outbox SET estado_publicacao = 'enviada' WHERE job_id = %s",
+                (job_id,),
+            )
+        self.assertIn(job_id, self.repo.obter_reentregar())
+
+        self.assertIsNotNone(self.repo.reivindicar(job_id))
+        self.assertNotIn(job_id, self.repo.obter_reentregar())
+        with conectar() as conexao:
+            conexao.execute(
+                "UPDATE jobs_relatorio SET token_valido_ate = now() - interval '1 second'"
+                " WHERE id = %s",
+                (job_id,),
+            )
+        self.assertIn(job_id, self.repo.obter_reentregar())
+        token = self.repo.reivindicar(job_id)
+        self.repo.falhar(job_id, token, "erro_interno")
+        self.assertNotIn(job_id, self.repo.obter_reentregar())
 
     def test_criar_mesma_chave_devolve_o_mesmo_relatorio(self):
         primeiro = self._criar(chave_idempotencia="chave-1", hash_pedido="hash-1")

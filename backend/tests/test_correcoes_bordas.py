@@ -9,10 +9,14 @@
 """
 
 import hashlib
+import importlib
+import os
+import runpy
 import tempfile
 import unittest
 import uuid
 from datetime import date, datetime, timezone
+from unittest.mock import patch
 from uuid import uuid4
 
 import chromadb
@@ -258,18 +262,35 @@ class TestApiCorrecoes(unittest.TestCase):
 
 
 class TestSegredoJwt(unittest.TestCase):
-    def test_producao_sem_jwt_secret_nao_sobe(self):
-        import importlib
-        import os
-        from unittest.mock import patch
-
+    def test_segredo_de_desenvolvimento_exige_modo_dev_explicito(self):
         import equilibrium.bordas.identidade as identidade
 
-        with patch.dict(os.environ, {"AMBIENTE": "producao"}, clear=False):
-            os.environ.pop("JWT_SECRET", None)
-            with self.assertRaises(RuntimeError):
-                importlib.reload(identidade)
-        importlib.reload(identidade)  # volta ao estado de desenvolvimento
+        self.addCleanup(importlib.reload, identidade)
+        with patch("dotenv.load_dotenv"):
+            for ambiente in ({"AMBIENTE": "producao"}, {"AMBIENTE": "homologacao"},
+                             {"AMBIENTE": "desconhecido"}):
+                for segredo in ({}, {"JWT_SECRET": " "}, {"JWT_SECRET": "dev-secret"}):
+                    with self.subTest(ambiente=ambiente, segredo=segredo), patch.dict(
+                        os.environ, ambiente | segredo, clear=True
+                    ):
+                        with self.assertRaisesRegex(RuntimeError, "JWT_SECRET"):
+                            importlib.reload(identidade)
+            with patch.dict(os.environ, {"AMBIENTE": "dev"}, clear=True):
+                self.assertEqual(importlib.reload(identidade).SEGREDO, "dev-secret")
+
+
+class TestEntradaASGI(unittest.TestCase):
+    def test_rascunhos_bloqueiam_startup_fora_do_dev(self):
+        from equilibrium.guardrails import ConfigInvalida
+
+        with patch("equilibrium.api.app.criar_app_producao") as criar:
+            for ambiente in ({}, {"AMBIENTE": "producao"}):
+                with self.subTest(ambiente=ambiente), patch.dict(os.environ, ambiente, clear=True):
+                    with self.assertRaisesRegex(ConfigInvalida, "aprovação clínica"):
+                        runpy.run_module("equilibrium.api.principal")
+            criar.assert_not_called()
+            with patch.dict(os.environ, {"AMBIENTE": "dev"}, clear=True):
+                self.assertIs(runpy.run_module("equilibrium.api.principal")["app"], criar.return_value)
 
 
 if __name__ == "__main__":

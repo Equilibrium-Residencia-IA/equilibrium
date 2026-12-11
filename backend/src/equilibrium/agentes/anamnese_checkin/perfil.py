@@ -15,6 +15,7 @@ from pathlib import Path
 
 import chromadb
 
+from equilibrium.config import GROQ_MODELO
 from equilibrium.guardrails.integracao import motivo_bloqueio
 from equilibrium.integracoes import armazenamento
 from equilibrium.integracoes.armazenamento import STATE_DIR
@@ -98,7 +99,7 @@ def _formatar_entradas(entradas: list[Entrada]) -> str:
 def _gerar_com_llm(prompt: str) -> str:
     from langchain_groq import ChatGroq  # importado aqui: só atualizar precisa do LLM
 
-    modelo = ChatGroq(model="openai/gpt-oss-120b", temperature=0.2, max_retries=6)
+    modelo = ChatGroq(model=GROQ_MODELO, temperature=0.2, max_retries=6)
     return str(modelo.invoke(prompt).content)
 
 

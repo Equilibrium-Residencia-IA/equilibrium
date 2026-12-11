@@ -15,6 +15,7 @@ from pathlib import Path
 # Permite rodar o script mesmo sem "pip install -e ./backend".
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from equilibrium.agentes.analise.agente import gerar_observacoes_do_job  # noqa: E402
 from equilibrium.bordas.broker.rabbitmq import BrokerRabbitMQ  # noqa: E402
 from equilibrium.bordas.broker.reconciliador import reconciliar  # noqa: E402
 from equilibrium.bordas.broker.worker import (  # noqa: E402
@@ -46,7 +47,7 @@ def _publicador(job_repo) -> None:
 
 
 def _reconciliador(job_repo) -> None:
-    """Republica periodicamente os jobs com tentativa vencida."""
+    """Republica periodicamente jobs sem reivindicação ou com tentativa vencida."""
     broker = BrokerRabbitMQ()
     while True:
         try:
@@ -74,7 +75,13 @@ def main() -> None:
 
     evento(_logger, "worker.iniciado")
     try:
-        broker.consumir(lambda job_id: processar_job(job_repo, momento_repo, job_id, acoes=acoes))
+        broker.consumir(
+            lambda job_id: processar_job(
+                job_repo, momento_repo, job_id,
+                gerar_observacoes=gerar_observacoes_do_job,
+                acoes=acoes,
+            )
+        )
         broker.iniciar_consumo()
     except KeyboardInterrupt:
         pass
