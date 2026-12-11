@@ -12,6 +12,7 @@ contrato de erros, idempotência e exemplos de requisição e resposta com dados
 
 ## Índice
 
+0. [Tutorial de uso (comece aqui)](#0-tutorial-de-uso-comece-aqui)
 1. [Convenções](#1-convenções)
 2. [Autenticação](#2-autenticação)
 3. [Contrato de erros](#3-contrato-de-erros)
@@ -26,6 +27,375 @@ contrato de erros, idempotência e exemplos de requisição e resposta com dados
 12. [Apoio próximo](#12-apoio-próximo)
 13. [Relatórios](#13-relatórios)
 14. [Enums e vocabulários](#14-enums-e-vocabulários)
+
+---
+
+## 0. Tutorial de uso (comece aqui)
+
+Este tutorial leva do zero a um fluxo completo: abrir o chat, enviar uma mensagem, ver o
+que foi salvo, corrigir, desfazer e pedir um relatório. Todos os exemplos usam `curl` e
+Python; nenhum SDK é necessário.
+
+### 0.1 O que você precisa
+
+| Item | Valor |
+|---|---|
+| Base URL | `http://ic-docker.tail44e7f0.ts.net:8000` (dev) · em produção, o domínio HTTPS |
+| Token | JWT do tipo Bearer (ver 0.3) |
+| Header de conteúdo | `Content-Type: application/json` em POST/PATCH/PUT/DELETE |
+| Header de idempotência | `Idempotency-Key` nos endpoints marcados ⚠️ |
+
+```bash
+export BASE_URL="http://ic-docker.tail44e7f0.ts.net:8000"
+export TOKEN="<seu-token>"
+```
+
+### 0.2 Passo 1 — Verifique se a API está no ar
+
+```bash
+curl -s "$BASE_URL/health"          # { "status": "ok" }
+curl -s "$BASE_URL/ready"           # dependências (postgres, rabbitmq)
+```
+
+`/health` = processo vivo. `/ready` = dependências essenciais prontas. Se `/ready` der `503`,
+a API está de pé mas algo essencial (banco/broker) está fora.
+
+### 0.3 Passo 2 — Obtenha um token e confira sua conta
+
+Em **produção**, o token vem do provedor de identidade (contrato ainda em aberto). Em
+**dev**, gere direto no backend do servidor:
+
+```python
+from equilibrium.bordas.identidade import emitir_token
+print(emitir_token("<usuario_id>"))   # vale 15 min
+```
+
+> Em dev há duas contas semeadas: `python backend/scripts/semear.py` imprime o
+> `usuario_id` de `dev/dev-1` e `dev/dev-2`.
+
+```bash
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE_URL/v1/me"
+```
+```json
+{ "usuario_id": "292b...", "diario_id": "7c1f..." }
+```
+
+`diario_id` é o vínculo opaco que escopa Momentos e relatórios — você nunca precisa enviá-lo
+(é resolvido do token).
+
+⏱️ **Token expira em 15 min.** Se receber `401`, gere outro e repita a requisição.
+
+### 0.4 Passo 3 — Abra o chat
+
+Só existe **um** chat ativo por conta. Veja se já há um:
+
+```bash
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE_URL/v1/chat/ativo"
+```
+
+Se `conversa` for `null`, crie:
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"conversa_esperada": null, "confirmar_exclusao": false}' \
+  "$BASE_URL/v1/chat/ativo"
+```
+```json
+{ "id": "5660a1c0-...", "estado": "ativa", "inicio": "2026-12-11T18:27:38+00:00", "encerramento": null }
+```
+
+Guarde o `id`: é o `conversa_id` do próximo passo.
+
+> Para **começar outro chat**, envie `{"conversa_esperada":"<id-da-atual>","confirmar_exclusao":true}`.
+> A conversa anterior é encerrada; Perfil e Momentos **continuam**.
+
+### 0.5 Passo 4 — Envie a primeira mensagem
+
+```bash
+curl -s -X POST \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: $(uuidgen)" \
+  -d '{"mensagem":"Ontem apresentei um trabalho e fiquei nervoso antes de começar."}' \
+  "$BASE_URL/v1/chats/$CONVERSA_ID/turnos"
+```
+
+Resposta (resumida):
+
+```json
+{
+  "turno_id": "trn_123",
+  "estado": "respondido",
+  "resposta": "Entendo, foi um momento de bastante ansiedade. Como você lidou com o nervosismo?",
+  "efeitos": [{
+    "acao_id": "4b1c...", "tipo": "momento_criado", "recurso_id": "a9f2...",
+    "resumo": "Apresentou um trabalho e ficou nervoso antes de começar.",
+    "data_do_acontecimento": "2026-12-10", "data_do_registro": "2026-12-11",
+    "classificacao": "classificada", "desfazivel": true
+  }]
+}
+```
+
+**Como ler a resposta:**
+
+- `estado` diz o desfecho do turno (ver tabela em [§7](#7-chat-e-turnos)).
+- `resposta` é o texto **efetivamente entregue** (pode ser um texto fixo de guardrail).
+- `efeitos` lista **só o que foi salvo de fato** — use `recurso_id` para abrir o registro e
+  `acao_id` para desfazer.
+
+⚠️ **`Idempotency-Key` é obrigatório.** Use uma chave única por mensagem lógica. Em caso de
+timeout/erro de rede, **repita com a mesma chave** — a API devolve o mesmo recibo e não
+duplica o Momento.
+
+### 0.6 Passo 5 — Leia o que foi salvo
+
+```bash
+# Momentos do período (filtro pela data do ACONTECIMENTO)
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "$BASE_URL/v1/momentos?inicio=2026-12-01&fim=2026-12-31"
+```
+
+```bash
+# Perfil (memórias pessoais declaradas)
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE_URL/v1/perfil/memorias?estado=ativo"
+```
+
+Um Momento traz `resumo`, `trecho_original`, `categoria`, `data_do_acontecimento`,
+`data_do_registro`, `emocoes` (inferidas) e `estado_classificacao`.
+
+### 0.7 Passo 6 — Corrija e desfaça
+
+**Corrigir a categoria** de um Momento (envie a revisão que você leu):
+
+```bash
+curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"revisao":1,"categoria":"rotina_lazer"}' \
+  "$BASE_URL/v1/momentos/$MOMENTO_ID"
+```
+
+**Desfazer** a gravação automática do turno (janela padrão de 24 h):
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $TOKEN" \
+  "$BASE_URL/v1/acoes/$ACAO_ID/desfazer"
+```
+
+Se alguém editou o registro depois do turno, o desfazer responde `409` e **preserva a
+edição** — é intencional.
+
+### 0.8 Passo 7 — Peça um relatório (assíncrono)
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -H "Idempotency-Key: rel-$(uuidgen)" \
+  -d '{"inicio":"2026-12-01","fim":"2026-12-31","sintese":false}' \
+  "$BASE_URL/v1/relatorios"
+```
+```json
+{ "relatorio_id": "rel_9016...", "estado": "pendente" }
+```
+
+Consulte até concluir (sugestão: a cada 2 s, por até ~1 min):
+
+```bash
+curl -s -H "Authorization: Bearer $TOKEN" "$BASE_URL/v1/relatorios/rel_9016..."
+```
+
+`estado`: `pendente` → `processando` → `concluido` \| `falhou`. Só em `concluido` há
+`contagens`/`cobertura`. Reenviar o `POST` com a mesma chave devolve o mesmo ID.
+
+### 0.9 Passo 8 — Fluxo de crise (apoio próximo)
+
+Se o turno vier com `estado: "interrompido_por_risco"` e `apoio_proximo_disponivel: true`,
+o app pode oferecer a busca — **somente** com consentimento (a pessoa compartilha a
+localização):
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"turno_id":"trn_124","latitude":-23.55,"longitude":-46.63}' \
+  "$BASE_URL/v1/apoio-proximo"
+```
+
+O turno precisa ser seu, estar no chat ativo, ter alerta confirmado e menos de 15 min.
+Nunca afirme que a unidade está aberta agora — mostre a lista e a distância.
+
+### 0.10 Boas práticas para o cliente
+
+1. **Sempre envie `Idempotency-Key`** (turno e relatório). Guarde a chave até receber a
+   resposta final; em erro de rede, repita **a mesma**.
+2. **Trate `401` gerando novo token** e repetindo uma vez.
+3. **`409` é conflito de estado**, não bug: `turno_em_processamento` → aguarde e repita;
+   `revisao_divergente` → releia o recurso e reaplique; `chave_idempotencia_em_conflito` →
+   a chave foi reutilizada com outro corpo (use outra chave).
+4. **`503 turno_falhou`** vem com `efeitos` já confirmados. Reenvie a mesma chave para obter
+   o recibo final; não descarte os efeitos mostrados.
+5. **Datas do domínio** são `YYYY-MM-DD`. Não envie hora em `data_do_acontecimento`.
+6. **Datas relativas** ("ontem") são resolvidas no servidor, uma vez, no aceite do turno.
+7. **Não assuma IDs UUID**: trate `id` como texto opaco.
+8. **`404` é "não existe ou não é seu"** — nunca revele ao usuário que o recurso é de outra
+   conta.
+9. **Relatório não é polling apertado**: comece em 2 s e aumente o intervalo.
+
+### 0.11 Cliente mínimo em Python
+
+```python
+import httpx, uuid
+
+BASE = "http://ic-docker.tail44e7f0.ts.net:8000"
+
+class Equilibrium:
+    def __init__(self, token: str):
+        self.cli = httpx.Client(base_url=BASE, headers={"Authorization": f"Bearer {token}"}, timeout=120)
+
+    def me(self):
+        return self.cli.get("/v1/me").json()
+
+    def abrir_chat(self):
+        atual = self.cli.get("/v1/chat/ativo").json()["conversa"]
+        if atual:
+            return atual["id"]
+        r = self.cli.post("/v1/chat/ativo", json={"conversa_esperada": None, "confirmar_exclusao": False})
+        return r.json()["id"]
+
+    def enviar(self, conversa_id: str, mensagem: str, chave: str | None = None):
+        chave = chave or str(uuid.uuid4())
+        r = self.cli.post(
+            f"/v1/chats/{conversa_id}/turnos",
+            json={"mensagem": mensagem},
+            headers={"Idempotency-Key": chave},
+        )
+        return r.status_code, r.json()
+
+    def relatorio(self, inicio: str, fim: str):
+        r = self.cli.post("/v1/relatorios", json={"inicio": inicio, "fim": fim},
+                          headers={"Idempotency-Key": str(uuid.uuid4())})
+        return r.json()["relatorio_id"]
+
+# uso
+eq = Equilibrium("<token>")
+chat = eq.abrir_chat()
+status, turno = eq.enviar(chat, "Hoje tive um dia difícil no trabalho.")
+print(turno["estado"], turno["resposta"])
+for efeito in turno["efeitos"]:
+    print("salvo:", efeito["tipo"], efeito["recurso_id"], "desfazer:", efeito["acao_id"])
+```
+
+### 0.12 Troubleshooting
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| `401 nao_autorizado` | Token ausente/expirado | Gere novo token e repita. |
+| `404` em recurso seu | ID de outra conta, conversa substituída ou inexistente | Confirme o `conversa_id` atual com `GET /v1/chat/ativo`. |
+| `409 turno_em_processamento` | Turno anterior da mesma conversa ainda rodando | Aguarde e repita com a mesma chave. |
+| `409 revisao_divergente` | Alguém editou antes de você | Releia o recurso e reenvie com a revisão nova. |
+| `estado: triagem_indisponivel` | JEV desabilitado/fora | Verifique `HABILITAR_JEV=true` e `OPENCODE_API_KEY` no servidor. |
+| `estado: respondido` sem `efeitos` | Foi conversa/guardrail, não relato salvável | Normal; a mensagem não gerou Momento. |
+| `POST /v1/relatorios` sempre `pendente` | Worker parado | Verifique o container `worker` e a fila no RabbitMQ (`/ready`). |
+| `429 limite` no apoio próximo | Mais de 5 buscas em 10 min | Aguarde a janela; não insista. |
+| `/ready` com `503` | Postgres ou RabbitMQ fora | Suba os serviços; a API continua de pé mas degradada. |
+
+### 0.13 O fluxo completo em uma tela
+
+```
+1. GET  /health                    → processo vivo
+2. GET  /ready                     → postgres + rabbitmq ok
+3. GET  /v1/me                     → usuario_id, diario_id
+4. GET  /v1/chat/ativo             → conversa ativa (ou null)
+5. POST /v1/chat/ativo             → cria conversa
+6. POST /v1/chats/{id}/turnos  ⚠️  → resposta + efeitos (Momentos/Perfil)
+7. GET  /v1/momentos               → lê o que foi salvo
+8. PATCH/DELETE /v1/momentos/{id}  → corrige/remove (com revisão)
+9. POST /v1/acoes/{id}/desfazer    → desfaz uma gravação automática
+10. POST /v1/relatorios        ⚠️  → 202 com relatorio_id
+11. GET  /v1/relatorios/{id}       → acompanha até concluido
+12. POST /v1/apoio-proximo         → só após interrompido_por_risco
+```
+
+⚠️ = exige `Idempotency-Key`.
+
+### 0.14 Variáveis de ambiente e chaves necessárias
+
+**Onde configurar:** `.env` na raiz do repositório (dev) ou a aba **Environment** do serviço
+no Dokploy (produção). No Dokploy o `docker-compose.yml` repassa essas variáveis aos
+containers `api` e `worker` por interpolação.
+
+> ⚠️ **A chave sozinha não habilita nada.** Cada provedor externo exige também a flag
+> `HABILITAR_<DESTINO>=true` (§6). Sem a flag, o recurso responde como indisponível.
+
+#### Obrigatórias para subir
+
+| Variável | Exemplo | Para quê |
+|---|---|---|
+| `AMBIENTE` | `dev` | `dev` libera os textos clínicos em rascunho e o segredo padrão. Qualquer outro valor **exige** `JWT_SECRET` forte e textos aprovados. |
+| `JWT_SECRET` | `uma-string-aleatoria-com-32+caracteres` | Assina os tokens. Obrigatório fora de `dev` (falha fechada). |
+| `DATABASE_URL` | `postgresql://equilibrium:equilibrium@localhost:5432/equilibrium` | PostgreSQL (contas, chat, perfil, jobs, outbox). |
+| `RABBITMQ_URL` | `amqp://guest:guest@localhost:5672/%2f` | Filas dos relatórios. |
+
+#### Provedores externos (chave + flag)
+
+| Chave | Flag | Para quê | Onde obter |
+|---|---|---|---|
+| `OPENCODE_API_KEY` | `HABILITAR_JEV=true` | Triagem de risco + classificação emocional (JEV). | opencode.ai |
+| `GROQ_API_KEY` | `HABILITAR_GROQ=true` | Modelo conversacional do assistente. | console.groq.com |
+| `GOOGLE_PLACES_API_KEY` | `HABILITAR_PLACES=true` | Busca de UPA/UBS/CAPS no apoio próximo. | Google Cloud → Places API |
+
+Comportamento sem cada um:
+
+| Falta | Efeito |
+|---|---|
+| JEV (chave ou flag) | Todo turno retorna `estado: "triagem_indisponivel"`, sem efeitos. |
+| Groq (chave ou flag) | O turno falha antes do modelo (`503 turno_falhou`), sem efeitos. |
+| Places (chave ou flag) | `/v1/apoio-proximo` responde `estado: "indisponivel"`. |
+
+#### Opcionais (ajuste fino)
+
+| Variável | Padrão | Efeito |
+|---|---|---|
+| `GROQ_MODELO` | `openai/gpt-oss-120b` | Modelo do Groq. |
+| `PRAZO_MODELO_SEGUNDOS` | `30` | Timeout por chamada ao modelo. |
+| `TENTATIVAS_MODELO` | `2` | Retries do SDK do Groq. |
+| `PRAZO_TURNO_SEGUNDOS` | `60` | Prazo total do turno. |
+| `DESFAZER_JANELA_HORAS` | `24` | Janela para `POST /v1/acoes/{id}/desfazer`. |
+| `APOIO_JANELA_MINUTOS` | `15` | Validade do alerta para apoio próximo. |
+| `APOIO_LIMITE_BUSCAS` | `5` | Buscas de apoio por usuário na janela. |
+| `APOIO_LIMITE_JANELA_SEGUNDOS` | `600` | Janela do limite acima. |
+| `MINIMIZAR_GROQ` | `0` | `1` ativa a remoção de identificadores no envio ao modelo. |
+| `FILTRO_IDENTIFICADORES_JEV` | `0` | `1` ativa o filtro no classificador emocional. |
+| `GUARDRAILS_AUDITORIA` | — | Caminho de um `.jsonl` para a auditoria dos guardrails. |
+| `SERVICO` / `VERSAO` | `api` / `0.1.0` | Campos `service`/`version` dos logs em JSON (`AMBIENTE` acima também entra neles). |
+
+#### Exemplo de `.env` mínimo (dev, sem provedores)
+
+```bash
+AMBIENTE=dev
+JWT_SECRET=troque-por-uma-string-aleatoria-de-32-caracteres
+DATABASE_URL=postgresql://equilibrium:equilibrium@localhost:5432/equilibrium
+RABBITMQ_URL=amqp://guest:guest@localhost:5672/%2f
+```
+
+Subindo assim, a API funciona para contas, chat (sem LLM), Momentos, Perfil e relatórios;
+o turno responde `triagem_indisponivel`.
+
+#### Exemplo de `.env` completo (dev, com provedores)
+
+```bash
+AMBIENTE=dev
+JWT_SECRET=troque-por-uma-string-aleatoria-de-32-caracteres
+DATABASE_URL=postgresql://equilibrium:equilibrium@localhost:5432/equilibrium
+RABBITMQ_URL=amqp://guest:guest@localhost:5672/%2f
+
+OPENCODE_API_KEY=<sua-chave>
+HABILITAR_JEV=true
+
+GROQ_API_KEY=<sua-chave>
+HABILITAR_GROQ=true
+
+GOOGLE_PLACES_API_KEY=<sua-chave>
+HABILITAR_PLACES=true
+```
+
+> **Segurança:** nunca versione o `.env` (ele está no `.gitignore`). Em produção use os
+> **Secrets** do Dokploy e rotacione qualquer chave que tenha aparecido em log/terminal.
 
 ---
 
@@ -342,6 +712,7 @@ curl -H "Authorization: Bearer $TOKEN" \
   "itens": [
     {
       "id": "a9f2...",
+      "revisao": 1,
       "resumo": "Apresentou um trabalho e ficou nervoso antes de começar.",
       "trecho_original": "Ontem apresentei um trabalho e fiquei nervoso antes de começar.",
       "categoria": "trabalho_estudos",
@@ -370,7 +741,7 @@ curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/js
 
 | Campo | Editável | Observação |
 |---|---|---|
-| `revisao` | — | **Obrigatório.** Revisão esperada. |
+| `revisao` | — | **Obrigatório.** Revisão esperada; GET/PATCH devolvem a revisão atual na resposta. |
 | `resumo` | ✅ | Muda o embedding. |
 | `trecho_original` | ✅ | Mudar o trecho **invalida os rótulos** e reclassifica automaticamente. |
 | `categoria`, `envolve_conflito` | ✅ | |
@@ -460,8 +831,9 @@ curl -X DELETE -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/j
 ```
 → `204`.
 
-> **Arquivar** (*soft*) é feito por `PATCH` com `estado: "arquivado"` quando o item deve sair
-> do contexto automático mas continuar restaurável. `DELETE` remove definitivamente.
+> **Arquivar** (soft delete) existe no domínio, mas ainda **não tem rota HTTP publicada**;
+> hoje o cliente usa `DELETE` (remoção definitiva). Quando a rota de arquivamento for
+> publicada, o item sai do contexto automático mas continua restaurável.
 
 ---
 
