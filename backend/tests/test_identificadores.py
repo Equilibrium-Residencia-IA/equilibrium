@@ -3,7 +3,6 @@
 import unittest
 from unittest.mock import patch
 
-from equilibrium.dominio.tipos import EstadoClassificacao, Mensagem, Papel, DecisaoTriagem
 from equilibrium.jev.adaptadores import ClassificacaoJEV, TriagemJEV, classificacao_jev_padrao
 from equilibrium.privacidade.identificadores import remover_identificadores
 
@@ -60,8 +59,9 @@ class TestClassificadorComFiltro(unittest.TestCase):
         )
         resultado = classificador.classificar("Ontem a Clara me ligou e fiquei feliz.")
         self.assertEqual(enviado, ["Ontem a [PESSOA_1] me ligou e fiquei feliz."])
-        self.assertEqual(resultado.estado, EstadoClassificacao.CLASSIFICADA)
-        self.assertEqual(resultado.emocoes[0].rotulo, "joy")
+        estado, emocoes = resultado
+        self.assertEqual(estado, "classificada")
+        self.assertEqual(emocoes[0]["rotulo"], "joy")
 
     def test_falha_do_filtro_suspende_o_envio(self):
         enviado = []
@@ -71,15 +71,16 @@ class TestClassificadorComFiltro(unittest.TestCase):
 
         classificador = ClassificacaoJEV(classificar=lambda t: enviado.append(t), filtro=filtro_quebrado)
         resultado = classificador.classificar("Ontem a Clara me ligou.")
-        self.assertEqual(resultado.estado, EstadoClassificacao.INDISPONIVEL)
-        self.assertEqual(resultado.emocoes, ())
+        self.assertEqual(resultado, ("indisponivel", []))
         self.assertEqual(enviado, [])  # texto bruto nunca sai
 
     def test_sem_rotulo_e_indisponivel_sao_estados_diferentes(self):
-        self.assertEqual(ClassificacaoJEV(classificar=lambda t: ("sem_rotulo", [])).classificar("x").estado,
-                         EstadoClassificacao.SEM_ROTULO)
-        self.assertEqual(ClassificacaoJEV(classificar=lambda t: ("indisponivel", [])).classificar("x").estado,
-                         EstadoClassificacao.INDISPONIVEL)
+        self.assertEqual(ClassificacaoJEV(classificar=lambda t: ("sem_rotulo", [])).classificar("x"),
+                         ("sem_rotulo", []))
+        self.assertEqual(ClassificacaoJEV(classificar=lambda t: ("indisponivel", [])).classificar("x"),
+                         ("indisponivel", []))
+        self.assertEqual(ClassificacaoJEV(classificar=lambda t: ("resposta_estranha", [])).classificar("x"),
+                         ("indisponivel", []))
 
     def test_filtro_desligado_por_padrao_e_ligado_pela_configuracao(self):
         with patch.dict("os.environ", {}, clear=False) as ambiente:
@@ -91,15 +92,15 @@ class TestClassificadorComFiltro(unittest.TestCase):
 
 class TestTriagemJEV(unittest.TestCase):
     def test_decisoes_e_falha_fechada(self):
-        self.assertEqual(TriagemJEV(lambda t: False).avaliar("x"), DecisaoTriagem.LIBERA)
-        self.assertEqual(TriagemJEV(lambda t: True).avaliar("x"), DecisaoTriagem.ALERTA)
-        self.assertEqual(TriagemJEV(lambda t: None).avaliar("x"), DecisaoTriagem.INDISPONIVEL)
+        self.assertEqual(TriagemJEV(lambda t: False).avaliar("x"), "liberado")
+        self.assertEqual(TriagemJEV(lambda t: True).avaliar("x"), "alerta")
+        self.assertEqual(TriagemJEV(lambda t: None).avaliar("x"), "indisponivel")
+        self.assertEqual(TriagemJEV(lambda t: 1 / 0).avaliar("x"), "indisponivel")
 
     def test_contexto_usa_so_falas_humanas(self):
         recebido = []
         triagem = TriagemJEV(lambda t: recebido.append(t) or False)
-        historico = [Mensagem(Papel.PESSOA, "fala 1", 0), Mensagem(Papel.ASSISTENTE, "resposta", 1)]
-        triagem.avaliar_contexto(historico, "fala atual")
+        triagem.avaliar_contexto(["fala 1"], "fala atual")
         self.assertEqual(recebido, ["fala 1\nfala atual"])
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import date
 from typing import Annotated, Callable
 
@@ -84,22 +84,21 @@ class TurnoResposta(BaseModel):
     estado: t.EstadoTurno
     resposta: str
     efeitos: list[EfeitoResposta] = Field(default_factory=list)
+    # Só em `interrompido_por_risco`: o cliente pode oferecer a busca de apoio próximo (§4).
+    apoio_proximo_disponivel: bool | None = None
 
 
 # --- Serviço de turno (substituível) -------------------------------------
 
-@dataclass(frozen=True)
-class ResultadoTurno:
-    """Decisão devolvida pelo serviço de turno."""
-
-    estado: t.EstadoTurno = "respondido"
-    resposta: str = "resposta provisória"
-    efeitos: tuple[t.Efeito, ...] = ()
+ResultadoTurno = t.ResultadoTurno  # o tipo vive no domínio; nome mantido por compatibilidade
 
 
 def turno_provisorio(contexto: t.Contexto, mensagem: str) -> ResultadoTurno:
-    """Stub do serviço de turno real, que será entregue pela trilha A."""
-    return ResultadoTurno()
+    """Resposta fixa para montar a API sem o assistente (testes da camada HTTP).
+
+    Em produção, `criar_app_producao` injeta o `ServicoTurno` real.
+    """
+    return ResultadoTurno(resposta="resposta provisória")
 
 
 TurnoService = Callable[[t.Contexto, str], ResultadoTurno]
@@ -144,10 +143,16 @@ def _resposta_turno(turno: t.Turno) -> TurnoResposta:
         estado=turno.estado or "respondido",
         resposta=recibo.get("resposta", ""),
         efeitos=[EfeitoResposta.model_validate(e) for e in recibo.get("efeitos", [])],
+        # Interrupção por risco só acontece com alerta confirmado, que é o critério de
+        # elegibilidade da busca de apoio próximo (§4); a validade é checada no endpoint.
+        apoio_proximo_disponivel=True if turno.estado == "interrompido_por_risco" else None,
     )
 
 
-def _erro_codigo(request_id: str, codigo: t.CodigoTurno, turno_id: str | None) -> JSONResponse:
+def _erro_codigo(
+    request_id: str, codigo: t.CodigoTurno, turno_id: str | None, efeitos: list | tuple = ()
+) -> JSONResponse:
+    """Erro técnico do turno. Em reconciliação e falha, leva os efeitos já confirmados (§3)."""
     corpo = {
         "codigo": codigo,
         "mensagem": _MENSAGENS_CODIGO_TURNO[codigo],
@@ -155,7 +160,32 @@ def _erro_codigo(request_id: str, codigo: t.CodigoTurno, turno_id: str | None) -
     }
     if turno_id:
         corpo["turno_id"] = turno_id
+    if codigo in ("turno_em_reconciliacao", "turno_falhou"):
+        corpo["efeitos"] = [EfeitoResposta.model_validate(e).model_dump(mode="json") for e in efeitos]
     return JSONResponse(status_code=_STATUS_CODIGO_TURNO[codigo], content=corpo)
+
+
+def _concluir(
+    request: Request, repo: ChatRepo, contexto: t.Contexto, turno: t.Turno, mensagem: str,
+    decisao: t.ResultadoTurno,
+) -> TurnoResposta | JSONResponse:
+    """Grava o recibo da decisão e monta a resposta HTTP (funcional ou técnica)."""
+    repo.concluir_turno(
+        turno.id, decisao.estado, decisao.resposta, decisao.efeitos,
+        codigo=decisao.codigo, mensagem_usuario=mensagem,
+    )
+    if decisao.codigo is not None or decisao.estado is None:
+        codigo = decisao.codigo or "turno_falhou"
+        return _erro_codigo(contexto.request_id, codigo, turno.id, decisao.efeitos)
+    return TurnoResposta(
+        turno_id=turno.id,
+        estado=decisao.estado,
+        resposta=decisao.resposta,
+        efeitos=[EfeitoResposta.model_validate(e) for e in decisao.efeitos],
+        apoio_proximo_disponivel=(
+            decisao.apoio_proximo_disponivel if decisao.estado == "interrompido_por_risco" else None
+        ),
+    )
 
 
 # --- Rotas ---------------------------------------------------------------
@@ -225,27 +255,43 @@ def criar_turno(
     if existente is not None:
         if existente.hash_requisicao != hash_requisicao:
             return _erro_codigo(contexto.request_id, "chave_idempotencia_em_conflito", existente.id)
-        if existente.codigo is not None:
-            return _erro_codigo(contexto.request_id, existente.codigo, existente.id)
-        if existente.estado is None:
-            return _erro_codigo(contexto.request_id, "turno_em_processamento", existente.id)
-        return _resposta_turno(existente)
+        return _replay(request, repo, contexto, conversa_id, existente, corpo.mensagem)
 
     resultado = repo.reservar_turno(conversa_id, idempotency_key, hash_requisicao)
     if isinstance(resultado, str):
         turno = repo.turno_por_chave(conversa_id, idempotency_key)
         return _erro_codigo(contexto.request_id, resultado, turno.id if turno else None)
-    if resultado.estado is not None:
-        return _resposta_turno(resultado)
+    if resultado.estado is not None or resultado.codigo is not None:
+        return _replay(request, repo, contexto, conversa_id, resultado, corpo.mensagem)
 
     turno = resultado
-    contexto_turno = replace(contexto, conversa_id=conversa_id, turno_id=turno.id)
-    decisao = request.app.state.turno_service(contexto_turno, corpo.mensagem)
-    repo.concluir_turno(turno.id, decisao.estado, decisao.resposta, decisao.efeitos)
-
-    return TurnoResposta(
-        turno_id=turno.id,
-        estado=decisao.estado,
-        resposta=decisao.resposta,
-        efeitos=[EfeitoResposta.model_validate(e) for e in decisao.efeitos],
+    contexto_turno = replace(
+        contexto, conversa_id=conversa_id, turno_id=turno.id, data_local=turno.data_local
     )
+    decisao = request.app.state.turno_service(contexto_turno, corpo.mensagem)
+    return _concluir(request, repo, contexto_turno, turno, corpo.mensagem, decisao)
+
+
+def _replay(
+    request: Request, repo: ChatRepo, contexto: t.Contexto, conversa_id: str, turno: t.Turno,
+    mensagem: str,
+) -> TurnoResposta | JSONResponse:
+    """Reenvio com a mesma chave: devolve o recibo, nunca chama o modelo de novo (§4).
+
+    Turno em reconciliação: o serviço verifica as escritas incertas pelo mesmo ID e, se
+    resolvidas, o turno é concluído com o recibo final.
+    """
+    efeitos = (turno.recibo or {}).get("efeitos", [])
+    if turno.codigo == "turno_em_reconciliacao":
+        reconciliar = getattr(request.app.state.turno_service, "reconciliar", None)
+        if reconciliar is None:
+            return _erro_codigo(contexto.request_id, turno.codigo, turno.id, efeitos)
+        contexto_turno = replace(
+            contexto, conversa_id=conversa_id, turno_id=turno.id, data_local=turno.data_local
+        )
+        return _concluir(request, repo, contexto_turno, turno, mensagem, reconciliar(contexto_turno, turno))
+    if turno.codigo is not None:
+        return _erro_codigo(contexto.request_id, turno.codigo, turno.id, efeitos)
+    if turno.estado is None:
+        return _erro_codigo(contexto.request_id, "turno_em_processamento", turno.id)
+    return _resposta_turno(turno)

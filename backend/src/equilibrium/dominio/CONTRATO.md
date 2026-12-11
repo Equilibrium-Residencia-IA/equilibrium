@@ -1,40 +1,44 @@
-# Contrato T0 — domínio compartilhado (rascunho para fechar com a Pessoa B)
+# Contrato T0 — domínio compartilhado
 
-Este pacote é a fronteira entre a Pessoa A (domínio e conversa) e a Pessoa B (dados,
-broker, worker, identidade). **Ainda não está congelado**: revisar juntos e fechar num PR
-único. Depois disso, qualquer mudança aqui é avisada antes ao outro lado.
+Fronteira entre a trilha A (domínio e conversa) e a trilha B (bordas e infraestrutura).
+Base: o T0 da trilha B (`ec37dd9`, PR #12), que é o que a API, os repositórios e o worker
+implementam. Qualquer mudança aqui é avisada antes ao outro lado.
 
-| Arquivo | Conteúdo | Quem mexe |
-|---|---|---|
-| `tipos.py` | Estados públicos, erros de domínio e dataclasses (Momento, MemoriaPerfil, Efeito, ResultadoTurno, Relatorio...) | A e B, só por acordo |
-| `portas.py` | Protocolos que o serviço de turno consome | A define o uso, B implementa |
-| `fakes.py` | Implementações em memória de todas as portas, para testes | Os dois |
-
-## O que a Pessoa B implementa (A.4 liga tudo)
-
-| Porta | Regras que o fake já segue e o real precisa manter |
+| Arquivo | Conteúdo |
 |---|---|
-| `ChatRepo` | `reservar_turno` devolve NOVO / EM_ANDAMENTO / CONCLUIDO / CONFLITO / CONVERSA_INATIVA pela chave e pelo hash do corpo. `concluir_turno` grava fala, resposta entregue e recibo numa transação. `guardar_rascunho`/`rascunho` guardam o recibo parcial de um turno com escrita incerta, fora do histórico visível. |
-| `AcaoRepo` | Ação `pendente` antes da escrita no Chroma, `confirmado` ou `incerto` depois. `pendentes` filtra pelo turno. |
-| `MomentoRepo` | `gravar` idempotente pelo ID (mesmo ID devolve o Momento existente). `EscritaIncerta` quando a confirmação se perde, `Indisponivel` quando o Chroma está fora. Toda leitura filtra por `diario_id`; Momento de outro diário = `NaoEncontrado`. |
-| `PerfilRepo` | `aplicar` grava a memória e o registro da ação na mesma transação, idempotente pelo `acao_id`; devolve `proposta_pendente` (aplicada), `sem_alteracao` (repetição) ou `requer_esclarecimento` (revisão divergente). Memória de outra conta = `NaoEncontrado`. |
-| `JobRepo`, `Broker` | Usados só pelo fluxo de relatórios (Pessoa B). |
+| `tipos.py` | Estados (`Literal`), `Contexto`, `Efeito`, `Momento`, `MemoriaPerfil`, `Turno`, `Relatorio`... |
+| `portas.py` | Protocolos que serviços, API e worker consomem |
+| `fakes.py` | Implementações em memória de todas as portas, para testes |
 
-`Triagem` e `Classificacao` já têm adaptador real em `jev/adaptadores.py` (Pessoa A).
-`Referencias` tem o real em `integracoes/referencias.py`. `Modelo` embrulha o `ChatGroq`.
+## Acréscimos da unificação (todos aditivos, com valor padrão)
 
-## Como o serviço de turno usa as portas
+| Onde | O quê | Por quê (especificação) |
+|---|---|---|
+| `Contexto.data_local` | Data do aceite do turno, preenchida pela rota a partir do `Turno` | §1 "Datas do domínio" |
+| `ResultadoTurno` | Saiu de `api/rotas.py` para cá (o nome continua exportado lá). Ganhou `codigo` e `apoio_proximo_disponivel` | §3: 409/503 com efeitos confirmados; elegibilidade do apoio próximo |
+| `Acao`, `EstadoAcao` e porta `AcaoRepo` | Ação com ID estável antes da escrita: `pendente` → `confirmado` / `incerto` → `desfeita` | §2 `acoes_dominio`; §3 desfazer e reconciliação |
+| `StatusLeitura`, `TrechoReferencia` e porta `Referencias` | Leitura do índice de referências ativo | §2 `referencias_<versao>`; §4 `consultar_referencias` |
+| `Triagem.avaliar_contexto` | Confirma a escalada tardia lendo as falas humanas recentes | §4 "Escalada tardia" |
+| `ChatRepo.concluir_turno(..., codigo, mensagem_usuario)` | Grava o recibo técnico e, num desfecho funcional, a fala e a resposta no histórico | §2 (histórico visível) e §3 |
+| `MomentoRepo.criar` | Passa a ser idempotente pelo ID | §2 (retry pelo mesmo ID) |
+| `AcaoRepo.estado_diario` e `EstadoDiario` | Revisão do diário + Momentos com ação pendente/incerta; confirmar ou desfazer ação de Momentos sobe a revisão | §5 "Protocolo de leitura consistente" |
+| `EstadoAcao` (`descartada`) e `OperacaoAcao` (`editar`, `excluir`) | Edições e exclusões pela API também passam pelo protocolo de escrita | §5 |
+| `Turno.criado_em` e `ChatRepo.obter_turno` | Elegibilidade de 15 min do apoio próximo | §4 "Busca de apoio próximo" |
+| `CampoAnamnese`, `FormularioAnamnese`, `RespostaOnboarding`, `ItemOnboarding` e porta `OnboardingRepo` | Onboarding determinístico com formulário versionado (migração `0005_onboarding.sql`) | §1 "Contrato proposto do onboarding" |
 
-`agentes/anamnese_checkin/turno.py` (`ServicoTurno.processar`) segue a ordem fixa:
-reserva → triagem → reforço determinístico → guardrails de entrada → agente → escalada
-tardia → guardrails de saída → confirmação de efeitos. Exceções de domínio que a rota HTTP
-traduz: `ChaveEmConflito` e `TurnoEmProcessamento` (409), `NaoEncontrado` (404). Os
-estados `turno_em_reconciliacao` (409) e `turno_falhou` (503) vêm no `ResultadoTurno`.
+## Quem implementa o quê
 
-## Pontos em aberto para fechar juntos
+| Porta | Implementação real | Fake |
+|---|---|---|
+| `ChatRepo` | `bordas/postgres/chat.py` | `FakeChatRepo` |
+| `AcaoRepo` | `bordas/postgres/acoes.py` (migração `0004_acoes.sql`) | `FakeAcaoRepo` |
+| `MomentoRepo` | `bordas/chroma/momentos.py` | `FakeMomentoRepo` |
+| `PerfilRepo` | `bordas/postgres/perfil.py` | `FakePerfilRepo` |
+| `JobRepo`, `Broker` | `bordas/postgres/relatorios.py`, `bordas/broker/rabbitmq.py` | `FakeJobRepo`, `FakeBroker` |
+| `Triagem`, `Classificacao` | `jev/adaptadores.py` | `FakeTriagem`, `FakeClassificacao` |
+| `Referencias` | `integracoes/referencias.py` | `FakeReferencias` |
+| `Places` | `integracoes/apoio_proximo.py` | `FakePlaces` |
+| `OnboardingRepo` | `bordas/postgres/onboarding.py` | `FakeOnboardingRepo` |
+| `TurnoService` | `agentes/anamnese_checkin/turno.py` (`ServicoTurno`) | `api.rotas.turno_provisorio` |
 
-1. Persistir a `data_local` do primeiro aceite para reutilizar em retries (hoje o chamador
-   passa no `ContextoTurno`; o `ChatRepo` real pode guardá-la na reserva).
-2. Prazo de retenção dos recibos e dos rascunhos de reconciliação.
-3. Se `AcaoRepo` também deve guardar ações do Perfil (o rascunho atual deixa o Perfil fora,
-   porque ele é transacional no PostgreSQL).
+`api/app.py:criar_app_producao` liga tudo; `uvicorn equilibrium.api.principal:app` sobe a API.

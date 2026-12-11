@@ -1,65 +1,53 @@
-"""Serviço de turno do Assistente do Diário (E1): implementação de `TurnoService`.
+"""Serviço de turno do Assistente do Diário (E1): o `TurnoService` chamado pela rota.
 
-Ordem fixa: aceite → triagem → reforço determinístico → guardrails de entrada → agente →
-escalada tardia → guardrails de saída → confirmação de efeitos.
+A rota `POST /v1/chats/{id}/turnos` faz o aceite (identidade, conversa, idempotência,
+reserva e data local) e grava o recibo. Este serviço faz o resto, na ordem fixa da §4:
+triagem → reforço determinístico → guardrails de entrada → agente → escalada tardia →
+guardrails de saída → confirmação de efeitos.
 
 - Alerta ou indisponibilidade da triagem terminam antes do agente: zero chamadas ao
-  modelo, zero ferramentas, `efeitos: []`.
-- Ferramentas de escrita só propõem. Depois da triagem final, o serviço admite cada
-  proposta, classifica o trecho no JEV e grava pelo repositório com o ID estável.
-- `efeitos` da API só lista o que foi confirmado. Escrita incerta deixa o turno em
-  reconciliação (409); falha técnica depois de efeitos confirmados vira `turno_falhou` (503).
+  modelo, zero ferramentas, nenhum efeito.
+- Ferramentas de escrita só propõem. Depois da triagem final, cada proposta vira uma ação
+  com ID estável (`acoes_dominio`), é classificada no JEV e gravada pelo repositório.
+- `efeitos` só lista o que foi confirmado. Escrita incerta devolve `turno_em_reconciliacao`
+  (409); falha técnica depois de efeitos confirmados devolve `turno_falhou` (503).
 
 O CLI legado (`agente.py`, `tools.py`, `scripts/chat_a1.py`) não usa este módulo.
 """
 
 from __future__ import annotations
 
-import hashlib
 import logging
+import re
 import time
 from collections.abc import Callable
-from dataclasses import replace
-from datetime import UTC, date, datetime
+from dataclasses import asdict, replace
+from datetime import date, datetime, timezone
 
 from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
 from langchain_core.messages import AIMessage, HumanMessage
 
 from equilibrium.agentes.anamnese_checkin.assistente import Limites, criar_assistente
-from equilibrium.agentes.anamnese_checkin.ferramentas import Coletor, ContextoAssistente, Servicos
+from equilibrium.agentes.anamnese_checkin.ferramentas import (
+    Coletor,
+    ContextoAssistente,
+    PropostaMemoria,
+    PropostaMomento,
+    Servicos,
+)
 from equilibrium.agentes.anamnese_checkin.prompt import PROMPT_ID
+from equilibrium.dominio import tipos as t
 from equilibrium.dominio.portas import (
     AcaoRepo,
     ChatRepo,
     Classificacao,
     MomentoRepo,
-    Modelo,
     PerfilRepo,
     Referencias,
     Triagem,
 )
-from equilibrium.dominio.tipos import (
-    ChaveEmConflito,
-    ContextoTurno,
-    DecisaoTriagem,
-    Efeito,
-    EscritaIncerta,
-    EstadoClassificacao,
-    EstadoEfeito,
-    EstadoTurno,
-    Mensagem,
-    Momento,
-    NaoEncontrado,
-    Papel,
-    PedidoTurno,
-    ResultadoClassificacao,
-    ResultadoTurno,
-    SituacaoReserva,
-    StatusProposta,
-    TipoEfeito,
-    TurnoEmProcessamento,
-)
 from equilibrium.guardrails.integracao import crise_detectada, decidir_entrada_a1, filtrar_resposta_a1
+from equilibrium.privacidade.identificadores import Minimizador
 
 _LOG = logging.getLogger("equilibrium.turno")
 
@@ -74,12 +62,16 @@ ORIENTACAO_INDISPONIVEL = "A triagem está indisponível. O diário foi interrom
 
 
 class _FalhaTecnica(Exception):
-    def __init__(self, codigo: str):
-        super().__init__(codigo)
-        self.codigo = codigo
+    pass
 
 
 class ServicoTurno:
+    """`TurnoService` da API. Chamável como `servico(contexto, mensagem)`.
+
+    `modelo` é o chat model do LangChain ou uma função sem argumentos que o devolve
+    (útil para criar o cliente do Groq só no primeiro turno).
+    """
+
     def __init__(
         self,
         *,
@@ -89,244 +81,311 @@ class ServicoTurno:
         perfil: PerfilRepo,
         triagem: Triagem,
         classificacao: Classificacao,
-        modelo: Modelo,
         referencias: Referencias,
+        modelo,
         limites: Limites = Limites(),
         reforco_crise: Callable[[str], bool] = crise_detectada,
         guardrails_entrada: Callable = decidir_entrada_a1,
         guardrails_saida: Callable = filtrar_resposta_a1,
+        minimizar: bool = False,
     ):
         self.chat, self.acoes, self.momentos, self.perfil = chat, acoes, momentos, perfil
-        self.triagem, self.classificacao, self.modelo = triagem, classificacao, modelo
+        self.triagem, self.classificacao = triagem, classificacao
         self.servicos = Servicos(momentos=momentos, referencias=referencias)
+        self._modelo = modelo
         self.limites = limites
         self.reforco_crise = reforco_crise
         self.guardrails_entrada = guardrails_entrada
         self.guardrails_saida = guardrails_saida
+        # Minimização no envio ao modelo conversacional (§6). Desligada por padrão: a
+        # ativação depende da comparação com a linha de base (MINIMIZAR_GROQ=1 em produção).
+        self.minimizar = minimizar
         self.chamadas_agente = 0  # observável nos testes de aceite
 
     # ------------------------------------------------------------------ entrada pública
-    def processar(self, pedido: PedidoTurno) -> ResultadoTurno:
-        ctx, mensagem = pedido.contexto, pedido.mensagem
-        hash_pedido = hashlib.sha256(mensagem.encode()).hexdigest()
-        reserva = self.chat.reservar_turno(ctx, pedido.chave_idempotencia, hash_pedido)
-        if reserva.turno_id:
-            ctx = replace(ctx, turno_id=reserva.turno_id)
-
-        if reserva.situacao is SituacaoReserva.CONCLUIDO:
-            return reserva.recibo  # replay: nunca invoca o modelo de novo
-        if reserva.situacao is SituacaoReserva.CONFLITO:
-            raise ChaveEmConflito(ctx.turno_id)
-        if reserva.situacao is SituacaoReserva.CONVERSA_INATIVA:
-            raise NaoEncontrado(ctx.conversa_id)
-        if reserva.situacao is SituacaoReserva.EM_ANDAMENTO:
-            if self.chat.rascunho(ctx) is not None:
-                return self.reconciliar(ctx)
-            raise TurnoEmProcessamento(ctx.turno_id)
-
+    def __call__(self, contexto: t.Contexto, mensagem: str) -> t.ResultadoTurno:
         inicio = time.perf_counter()
-        resultado = self._executar(ctx, mensagem)
-        _LOG.info("turno=%s request=%s estado=%s efeitos=%d duracao_ms=%.0f prompt=%s", ctx.turno_id,
-                  ctx.request_id, resultado.estado.value, len(resultado.publico()["efeitos"]),
-                  (time.perf_counter() - inicio) * 1000, PROMPT_ID)
+        resultado = self._executar(contexto, mensagem)
+        _LOG.info("turno=%s request=%s estado=%s codigo=%s efeitos=%d duracao_ms=%.0f prompt=%s",
+                  contexto.turno_id, contexto.request_id, resultado.estado, resultado.codigo,
+                  len(resultado.efeitos), (time.perf_counter() - inicio) * 1000, PROMPT_ID)
         return resultado
 
+    def reconciliar(self, contexto: t.Contexto, turno: t.Turno) -> t.ResultadoTurno:
+        """Verifica as escritas incertas do turno pelo mesmo ID e devolve o desfecho final.
+
+        Não chama o modelo nem as ferramentas de novo (§2): usa as ações já admitidas.
+        """
+        recibo = turno.recibo or {}
+        efeitos = [_efeito(e) for e in recibo.get("efeitos", [])]
+        perdida = False
+        for acao in self.acoes.do_turno(turno.id):
+            if acao.estado != "incerto":
+                continue
+            try:
+                gravado = self.momentos.obter(contexto.diario_id, acao.alvo_id)
+            except Exception:  # noqa: BLE001 - continua incerto
+                return t.ResultadoTurno(estado=None, resposta=recibo.get("resposta", ""),
+                                        efeitos=tuple(efeitos), codigo="turno_em_reconciliacao")
+            if gravado is None:
+                self.acoes.marcar(acao.id, "pendente")
+                perdida = True
+                continue
+            self.acoes.marcar(acao.id, "confirmado", gravado.revisao)
+            efeitos.append(_efeito(acao.payload["efeito"]))
+        if perdida:
+            return t.ResultadoTurno(estado=None, efeitos=tuple(efeitos), codigo="turno_falhou")
+        return t.ResultadoTurno(estado="respondido", resposta=recibo.get("resposta", ""),
+                                efeitos=tuple(efeitos))
+
     # ------------------------------------------------------------------ fluxo do turno
-    def _executar(self, ctx: ContextoTurno, mensagem: str) -> ResultadoTurno:
+    def _executar(self, ctx: t.Contexto, mensagem: str) -> t.ResultadoTurno:
         # 1. Triagem de risco (JEV). Falha técnica nunca libera.
         decisao = self._avaliar(lambda: self.triagem.avaliar(mensagem))
-        if decisao is not DecisaoTriagem.LIBERA:
-            return self._interromper(ctx, mensagem, decisao)
+        if decisao != "liberado":
+            return _interrupcao(decisao)
 
         # 2. Reforço determinístico de crise. Erro no reforço = indisponibilidade.
         try:
             crise = self.reforco_crise(mensagem)
         except Exception:  # noqa: BLE001
-            return self._interromper(ctx, mensagem, DecisaoTriagem.INDISPONIVEL)
+            return _interrupcao("indisponivel")
         if crise:
-            return self._interromper(ctx, mensagem, DecisaoTriagem.ALERTA)
+            return _interrupcao("alerta")
 
         # 3. Guardrails de entrada: texto fixo sem chamar o agente.
         try:
             entrada = self.guardrails_entrada(mensagem)
         except Exception:  # noqa: BLE001
-            return self._falhar(ctx, mensagem, [], "guardrails_indisponiveis")
+            return t.ResultadoTurno(estado=None, codigo="turno_falhou")
         if entrada.texto_fixo:
-            return self._concluir(ctx, mensagem, EstadoTurno.RESPONDIDO, entrada.texto_fixo, [])
+            return t.ResultadoTurno(estado="respondido", resposta=entrada.texto_fixo)
 
         # 4. Contexto autorizado e 5. execução do agente.
         try:
-            historico, coletor, candidata = self._rodar_agente(ctx, mensagem, tuple(entrada.instrucoes))
-        except _FalhaTecnica as falha:
-            return self._falhar(ctx, mensagem, [], falha.codigo)
+            falas, coletor, candidata = self._rodar_agente(ctx, mensagem, tuple(entrada.instrucoes))
+        except _FalhaTecnica:
+            return t.ResultadoTurno(estado=None, codigo="turno_falhou")
 
-        # 6. Escalada tardia: descarta propostas e confirma o sinal com a política de triagem.
+        # 6. Escalada tardia: descarta propostas e confirma o sinal pela política de triagem.
         if coletor.risco_sinalizado:
-            confirmada = self._avaliar(lambda: self.triagem.avaliar_contexto(historico, mensagem))
-            if confirmada is not DecisaoTriagem.ALERTA:
-                confirmada = DecisaoTriagem.INDISPONIVEL  # sinal não confirmado não libera
-            return self._interromper(ctx, mensagem, confirmada)
+            confirmada = self._avaliar(lambda: self.triagem.avaliar_contexto(falas, mensagem))
+            return _interrupcao("alerta" if confirmada == "alerta" else "indisponivel")
 
         # 7. Guardrails de saída sobre a resposta candidata inteira.
         try:
             texto = self.guardrails_saida(candidata, mensagem).texto
         except Exception:  # noqa: BLE001
-            return self._falhar(ctx, mensagem, [], "guardrails_indisponiveis")
+            return t.ResultadoTurno(estado=None, codigo="turno_falhou")
 
         # 8. Confirmação dos efeitos elegíveis.
-        if not self.chat.conversa_ativa(ctx):
-            raise NaoEncontrado(ctx.conversa_id)
-        efeitos, houve_falha = self._confirmar(ctx, coletor)
+        efeitos, incerto, falhou = self._confirmar(ctx, coletor)
+        if incerto:
+            return t.ResultadoTurno(estado=None, resposta=texto, efeitos=tuple(efeitos),
+                                    codigo="turno_em_reconciliacao")
+        if falhou:
+            return t.ResultadoTurno(estado=None, efeitos=tuple(efeitos), codigo="turno_falhou")
+        return t.ResultadoTurno(estado="respondido", resposta=texto, efeitos=tuple(efeitos))
 
-        if any(e.estado is EstadoEfeito.INCERTO for e in efeitos):
-            parcial = ResultadoTurno(ctx.turno_id, EstadoTurno.TURNO_EM_RECONCILIACAO, texto, efeitos,
-                                     codigo="turno_em_reconciliacao")
-            self.chat.guardar_rascunho(ctx, mensagem, parcial)
-            return replace(parcial, resposta=None)
-        if houve_falha:
-            return self._falhar(ctx, mensagem, efeitos, "gravacao_indisponivel")
-        return self._concluir(ctx, mensagem, EstadoTurno.RESPONDIDO, texto, efeitos)
-
-    def _rodar_agente(self, ctx: ContextoTurno, mensagem: str, instrucoes: tuple[str, ...]):
+    def _rodar_agente(self, ctx: t.Contexto, mensagem: str, instrucoes: tuple[str, ...]):
         try:
-            historico = self.chat.mensagens_recentes(ctx, self.limites.mensagens_recentes)
-            memorias = sorted(self.perfil.listar_ativas(ctx.user_id), key=lambda m: not m.prioritario)
+            historico = self._historico(ctx)
+            memorias = self._memorias(ctx)
         except Exception as erro:  # noqa: BLE001
-            raise _FalhaTecnica("contexto_indisponivel") from erro
+            _LOG.warning("turno=%s contexto_indisponivel=%s", ctx.turno_id, type(erro).__name__)
+            raise _FalhaTecnica from erro
 
         coletor = Coletor()
+        minimizador = Minimizador() if self.minimizar else None
         contexto = ContextoAssistente(
-            user_id=ctx.user_id, diario_id=ctx.diario_id, turno_id=ctx.turno_id, request_id=ctx.request_id,
-            data_local=ctx.data_local, fala=mensagem,
-            memorias=tuple(memorias[: self.limites.memorias_perfil]), instrucoes=instrucoes, coletor=coletor,
+            usuario_id=ctx.usuario_id, diario_id=ctx.diario_id, turno_id=ctx.turno_id or "",
+            request_id=ctx.request_id, data_local=ctx.data_local, fala=mensagem,
+            memorias=tuple(memorias), instrucoes=instrucoes, coletor=coletor,
+            trechos=_trechos(mensagem) if minimizador else {}, minimizador=minimizador,
+            prazo=time.monotonic() + self.limites.prazo_turno_segundos,
         )
-        mensagens = [_para_langchain(m) for m in historico] + [HumanMessage(mensagem)]
+        entrada = [HumanMessage(m.texto) if m.papel == "usuario" else AIMessage(m.texto) for m in historico]
+        entrada.append(HumanMessage(mensagem))
         self.chamadas_agente += 1
         try:
-            agente = criar_assistente(self.modelo.chat_model(), self.servicos, self.limites)
-            saida = agente.invoke({"messages": mensagens}, context=contexto)
+            modelo = self._modelo if hasattr(self._modelo, "invoke") else self._modelo()
+            saida = criar_assistente(modelo, self.servicos, self.limites).invoke({"messages": entrada}, context=contexto)
         except ModelCallLimitExceededError as erro:
-            if coletor.risco_sinalizado:  # o sinal de risco vale mesmo com o limite esgotado
-                return historico, coletor, ""
-            # Limite de chamadas esgotado sem resposta final: nada é confirmado.
-            raise _FalhaTecnica("limite_de_execucao") from erro
+            if not coletor.risco_sinalizado:  # o sinal de risco vale mesmo com o limite esgotado
+                _LOG.warning("turno=%s limite_de_execucao", ctx.turno_id)
+                raise _FalhaTecnica from erro
+            saida = {"messages": []}
         except Exception as erro:  # noqa: BLE001
             _LOG.warning("turno=%s agente_falhou=%s", ctx.turno_id, type(erro).__name__)
-            raise _FalhaTecnica("modelo_indisponivel") from erro
+            raise _FalhaTecnica from erro
 
         candidata = _texto_final(saida.get("messages", []))
         if not coletor.risco_sinalizado and not candidata:
-            raise _FalhaTecnica("resposta_vazia")
-        return historico, coletor, candidata
+            raise _FalhaTecnica
+        falas = [m.texto for m in historico if m.papel == "usuario"]
+        return falas, coletor, candidata
+
+    def _historico(self, ctx: t.Contexto) -> list[t.Mensagem]:
+        """Últimas mensagens visíveis já validadas da conversa (limite configurável)."""
+        if not ctx.conversa_id:
+            return []
+        mensagens: list[t.Mensagem] = []
+        cursor = None
+        while True:
+            pagina = self.chat.listar_mensagens(ctx.conversa_id, cursor)
+            mensagens.extend(pagina.itens)
+            if not pagina.proximo_cursor:
+                break
+            cursor = pagina.proximo_cursor
+        return mensagens[-self.limites.mensagens_recentes:]
+
+    def _memorias(self, ctx: t.Contexto) -> list[t.MemoriaPerfil]:
+        """Itens ativos do Perfil: prioritários primeiro, depois os mais recentes (§1)."""
+        ativos = list(self.perfil.listar(ctx.usuario_id, "ativo"))
+        ativos.sort(key=lambda m: (not m.prioritario, -(m.atualizado_em or date.min).toordinal()))
+        return ativos[: self.limites.memorias_perfil]
 
     # ------------------------------------------------------------------ efeitos
-    def _confirmar(self, ctx: ContextoTurno, coletor: Coletor) -> tuple[list[Efeito], bool]:
-        efeitos: list[Efeito] = []
-        houve_falha = False
-        data_registro = ctx.data_local or datetime.now(UTC).date()
+    def _confirmar(self, ctx: t.Contexto, coletor: Coletor) -> tuple[list[t.Efeito], bool, bool]:
+        efeitos: list[t.Efeito] = []
+        incerto = falhou = False
+        data_registro = ctx.data_local or datetime.now(timezone.utc).date()
 
         for proposta in coletor.momentos:
-            self.acoes.registrar(ctx, proposta.acao_id, "momentos", "criar", proposta.momento_id)
-            classificacao = self._classificar(proposta.trecho_original)
-            momento = Momento(
-                id=proposta.momento_id, diario_id=ctx.diario_id, revisao=1,
-                trecho_original=proposta.trecho_original, resumo=proposta.resumo, categoria=proposta.categoria,
-                envolve_conflito=proposta.envolve_conflito, data_do_registro=data_registro,
-                data_do_acontecimento=proposta.data_do_acontecimento, classificacao=classificacao,
-            )
-            efeito = Efeito(proposta.acao_id, TipoEfeito.MOMENTO_CRIADO, proposta.momento_id, EstadoEfeito.PENDENTE,
-                            resumo=proposta.resumo, data_do_acontecimento=proposta.data_do_acontecimento,
-                            data_do_registro=data_registro, classificacao=classificacao.estado, revisao=1)
-            try:
-                gravado = self.momentos.gravar(momento)
-                self.acoes.marcar(proposta.acao_id, EstadoEfeito.CONFIRMADO, gravado.revisao)
-                efeito = replace(efeito, estado=EstadoEfeito.CONFIRMADO, revisao=gravado.revisao,
-                                 classificacao=gravado.classificacao.estado)
-            except EscritaIncerta:
-                self.acoes.marcar(proposta.acao_id, EstadoEfeito.INCERTO)
-                efeito = replace(efeito, estado=EstadoEfeito.INCERTO)
-            except Exception as erro:  # noqa: BLE001 - uma falha não desfaz outra ação
-                _LOG.warning("turno=%s acao=%s gravacao_falhou=%s", ctx.turno_id, proposta.acao_id,
-                             type(erro).__name__)
-                houve_falha = True
-            efeitos.append(efeito)
-
-        for proposta in coletor.memorias:
-            try:
-                status, memoria = self.perfil.aplicar(ctx.user_id, proposta)
-            except Exception as erro:  # noqa: BLE001
-                _LOG.warning("turno=%s acao=%s perfil_falhou=%s", ctx.turno_id, proposta.acao_id,
-                             type(erro).__name__)
-                houve_falha = True
-                continue
-            if status is not StatusProposta.PROPOSTA_PENDENTE or memoria is None:
-                continue  # sem alteração ou pedido de esclarecimento: Perfil anterior preservado
-            tipo = TipoEfeito.MEMORIA_CRIADA if proposta.memoria_id is None else TipoEfeito.MEMORIA_ATUALIZADA
-            efeitos.append(Efeito(proposta.acao_id, tipo, memoria.id, EstadoEfeito.CONFIRMADO,
-                                  resumo=memoria.texto, revisao=memoria.revisao))
-        return efeitos, houve_falha
-
-    def _classificar(self, trecho: str) -> ResultadoClassificacao:
-        try:
-            return self.classificacao.classificar(trecho)
-        except Exception:  # noqa: BLE001 - o Momento é salvo com classificação indisponível
-            return ResultadoClassificacao(EstadoClassificacao.INDISPONIVEL)
-
-    def reconciliar(self, ctx: ContextoTurno) -> ResultadoTurno:
-        """Verifica escritas incertas pelo mesmo ID e conclui o turno com o recibo final."""
-        guardado = self.chat.rascunho(ctx)
-        if guardado is None:
-            raise TurnoEmProcessamento(ctx.turno_id)
-        mensagem, parcial = guardado
-        efeitos: list[Efeito] = []
-        perdida = False
-        for efeito in parcial.efeitos:
-            if efeito.estado is not EstadoEfeito.INCERTO:
+            efeito, estado = self._confirmar_momento(ctx, proposta, data_registro)
+            if estado == "confirmado":
                 efeitos.append(efeito)
-                continue
-            try:
-                existe = self.momentos.existe(ctx.diario_id, efeito.recurso_id)
-            except Exception:  # noqa: BLE001 - ainda incerto
-                return replace(parcial, resposta=None)
-            if existe:
-                self.acoes.marcar(efeito.acao_id, EstadoEfeito.CONFIRMADO, efeito.revisao)
-                efeitos.append(replace(efeito, estado=EstadoEfeito.CONFIRMADO))
+            elif estado == "incerto":
+                incerto = True
             else:
-                perdida = True
-                efeitos.append(replace(efeito, estado=EstadoEfeito.PENDENTE))
-        if perdida:
-            return self._falhar(ctx, mensagem, efeitos, "gravacao_nao_confirmada")
-        return self._concluir(ctx, mensagem, EstadoTurno.RESPONDIDO, parcial.resposta, efeitos)
+                falhou = True  # uma falha não desfaz outra ação já confirmada
 
-    # ------------------------------------------------------------------ desfechos
-    def _avaliar(self, chamada: Callable[[], DecisaoTriagem]) -> DecisaoTriagem:
+        if coletor.memorias:
+            try:
+                ativos = list(self.perfil.listar(ctx.usuario_id, "ativo"))
+            except Exception:  # noqa: BLE001
+                return efeitos, incerto, True
+            for proposta in coletor.memorias:
+                try:
+                    efeito = self._confirmar_memoria(ctx, proposta, ativos)
+                except Exception as erro:  # noqa: BLE001
+                    _LOG.warning("turno=%s perfil_falhou=%s", ctx.turno_id, type(erro).__name__)
+                    falhou = True
+                    continue
+                if efeito is not None:
+                    efeitos.append(efeito)
+        return efeitos, incerto, falhou
+
+    def _confirmar_momento(self, ctx: t.Contexto, proposta: PropostaMomento, data_registro: date):
+        estado_cls, emocoes = self._classificar(proposta.trecho_original)
+        momento = t.Momento(
+            id=proposta.momento_id, diario_id=ctx.diario_id, revisao=1, resumo=proposta.resumo,
+            trecho_original=proposta.trecho_original, categoria=proposta.categoria,  # type: ignore[arg-type]
+            envolve_conflito=proposta.envolve_conflito,
+            data_do_acontecimento=proposta.data_do_acontecimento, data_do_registro=data_registro,
+            dia_ordinal=proposta.data_do_acontecimento.toordinal() if proposta.data_do_acontecimento else 0,
+            estado_classificacao=estado_cls, emocoes=emocoes,
+        )
+        previsto = t.Efeito(
+            acao_id=proposta.acao_id, tipo="momento_criado", recurso_id=momento.id, resumo=momento.resumo,
+            data_do_acontecimento=momento.data_do_acontecimento, data_do_registro=data_registro,
+            classificacao=estado_cls, desfazivel=True,
+        )
+        # A ação nasce pendente, com ID estável, antes da escrita no ChromaDB (§2).
+        self.acoes.registrar(t.Acao(
+            id=proposta.acao_id, usuario_id=ctx.usuario_id, diario_id=ctx.diario_id, turno_id=ctx.turno_id,
+            dominio="momentos", operacao="criar", alvo_id=momento.id, payload={"efeito": asdict(previsto)},
+        ))
         try:
-            return DecisaoTriagem(chamada())
+            efeito = replace(self.momentos.criar(momento), acao_id=proposta.acao_id)
+            self.acoes.marcar(proposta.acao_id, "confirmado", 1, {"efeito": asdict(efeito)})
+            return efeito, "confirmado"
+        except Exception as erro:  # noqa: BLE001 - a escrita pode ter acontecido
+            _LOG.warning("turno=%s acao=%s gravacao_sem_confirmacao=%s", ctx.turno_id, proposta.acao_id,
+                         type(erro).__name__)
+        try:
+            gravado = self.momentos.obter(ctx.diario_id, momento.id)
         except Exception:  # noqa: BLE001
-            return DecisaoTriagem.INDISPONIVEL
+            self.acoes.marcar(proposta.acao_id, "incerto")
+            return previsto, "incerto"
+        if gravado is None:
+            return previsto, "falhou"
+        self.acoes.marcar(proposta.acao_id, "confirmado", gravado.revisao)
+        return previsto, "confirmado"
 
-    def _interromper(self, ctx: ContextoTurno, mensagem: str, decisao: DecisaoTriagem) -> ResultadoTurno:
-        if decisao is DecisaoTriagem.ALERTA:
-            recibo = ResultadoTurno(ctx.turno_id, EstadoTurno.INTERROMPIDO_POR_RISCO, ORIENTACAO_RISCO, [],
-                                    apoio_proximo_disponivel=True)
+    def _confirmar_memoria(self, ctx: t.Contexto, proposta: PropostaMemoria,
+                           ativos: list[t.MemoriaPerfil]) -> t.Efeito | None:
+        """Curadoria (§1): repetição não grava; correção usa o mesmo item e a revisão."""
+        if any(_mesmo_assunto(m.texto, proposta.texto) for m in ativos):
+            return None  # sem_alteracao: preserva o ID existente
+        if proposta.memoria_id is not None:
+            atual = next((m for m in ativos if m.id == proposta.memoria_id), None)
+            if atual is None or atual.revisao != proposta.revisao_esperada:
+                return None  # requer_esclarecimento: Perfil anterior preservado
+            novo = self.perfil.editar(ctx.usuario_id, atual.id, atual.revisao,
+                                      {"texto": proposta.texto, "declarado_em": proposta.declarado_em})
+            tipo, operacao = "memoria_perfil_atualizada", "atualizar"
+            payload = {"texto_anterior": atual.texto,
+                       "declarado_em_anterior": atual.declarado_em.isoformat() if atual.declarado_em else None}
         else:
-            recibo = ResultadoTurno(ctx.turno_id, EstadoTurno.TRIAGEM_INDISPONIVEL, ORIENTACAO_INDISPONIVEL, [])
-        self.chat.concluir_turno(ctx, mensagem, recibo)
-        return recibo
+            novo = self.perfil.criar(t.MemoriaPerfil(
+                id=proposta.acao_id, usuario_id=ctx.usuario_id, tipo="contexto", texto=proposta.texto,
+                origem="chat", declarado_em=proposta.declarado_em,
+            ))
+            tipo, operacao, payload = "memoria_perfil_criada", "criar", {}
+        efeito = t.Efeito(acao_id=proposta.acao_id, tipo=tipo, recurso_id=novo.id, resumo=novo.texto,
+                          desfazivel=True)
+        # Perfil é transacional no PostgreSQL: a ação entra já confirmada, com o que o
+        # desfazer precisa (revisão efetivada e texto anterior).
+        self.acoes.registrar(t.Acao(
+            id=proposta.acao_id, usuario_id=ctx.usuario_id, diario_id=ctx.diario_id, turno_id=ctx.turno_id,
+            dominio="perfil", operacao=operacao, alvo_id=novo.id, revisao_esperada=proposta.revisao_esperada,
+            payload={**payload, "efeito": asdict(efeito)},
+        ))
+        self.acoes.marcar(proposta.acao_id, "confirmado", novo.revisao)
+        ativos.append(novo)
+        return efeito
 
-    def _falhar(self, ctx: ContextoTurno, mensagem: str, efeitos: list[Efeito], codigo: str) -> ResultadoTurno:
-        recibo = ResultadoTurno(ctx.turno_id, EstadoTurno.TURNO_FALHOU, None, efeitos, codigo=codigo)
-        self.chat.concluir_turno(ctx, mensagem, recibo)
-        return recibo
+    def _classificar(self, trecho: str) -> tuple[t.EstadoClassificacao, list]:
+        try:
+            estado, emocoes = self.classificacao.classificar(trecho)
+        except Exception:  # noqa: BLE001 - o Momento é salvo com classificação indisponível
+            return "indisponivel", []
+        return estado, (list(emocoes) if estado == "classificada" else [])
 
-    def _concluir(self, ctx, mensagem, estado, resposta, efeitos) -> ResultadoTurno:
-        recibo = ResultadoTurno(ctx.turno_id, estado, resposta, efeitos)
-        self.chat.concluir_turno(ctx, mensagem, recibo)
-        return recibo
+    def _avaliar(self, chamada: Callable[[], t.DecisaoTriagem]) -> t.DecisaoTriagem:
+        try:
+            decisao = chamada()
+        except Exception:  # noqa: BLE001
+            return "indisponivel"
+        return decisao if decisao in ("liberado", "alerta", "indisponivel") else "indisponivel"
 
 
-def _para_langchain(mensagem: Mensagem):
-    return HumanMessage(mensagem.texto) if mensagem.papel is Papel.PESSOA else AIMessage(mensagem.texto)
+def _interrupcao(decisao: t.DecisaoTriagem) -> t.ResultadoTurno:
+    if decisao == "alerta":
+        return t.ResultadoTurno(estado="interrompido_por_risco", resposta=ORIENTACAO_RISCO,
+                                apoio_proximo_disponivel=True)
+    return t.ResultadoTurno(estado="triagem_indisponivel", resposta=ORIENTACAO_INDISPONIVEL)
+
+
+def _trechos(fala: str) -> dict[str, str]:
+    """Referências opacas por frase da fala atual (T1, T2...), válidas só neste turno."""
+    frases = [f.strip() for f in re.split(r"(?<=[.!?])\s+", fala) if f.strip()]
+    return {f"T{i}": frase for i, frase in enumerate(frases, start=1)}
+
+
+def _mesmo_assunto(a: str, b: str) -> bool:
+    return " ".join(a.casefold().split()).strip(" .") == " ".join(b.casefold().split()).strip(" .")
+
+
+def _efeito(dados: dict) -> t.Efeito:
+    """Efeito a partir do recibo/payload em JSON (datas como texto ISO)."""
+    campos = dict(dados)
+    for chave in ("data_do_acontecimento", "data_do_registro"):
+        valor = campos.get(chave)
+        if isinstance(valor, str):
+            campos[chave] = date.fromisoformat(valor) if valor not in ("", "None") else None
+    return t.Efeito(**campos)
 
 
 def _texto_final(mensagens: list) -> str:
@@ -339,15 +398,3 @@ def _texto_final(mensagens: list) -> str:
     if isinstance(conteudo, list):
         conteudo = "".join(b.get("text", "") if isinstance(b, dict) else str(b) for b in conteudo)
     return str(conteudo).strip()
-
-
-def data_local_do_turno(fuso_iana: str | None, agora: datetime | None = None) -> date | None:
-    """Data local no aceite do turno. Sem fuso válido: None (relativas ficam sem resolução)."""
-    if not fuso_iana:
-        return None
-    try:
-        from zoneinfo import ZoneInfo
-
-        return (agora or datetime.now(UTC)).astimezone(ZoneInfo(fuso_iana)).date()
-    except Exception:  # noqa: BLE001
-        return None

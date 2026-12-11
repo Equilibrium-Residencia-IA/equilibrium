@@ -81,12 +81,14 @@ class _Marcadores:
     def __init__(self):
         self._vistos: dict[tuple[str, str], str] = {}
         self._contagem: dict[str, int] = {}
+        self.originais: dict[str, str] = {}  # marcador -> primeiro valor visto (só em memória)
 
     def __call__(self, tipo: str, valor: str) -> str:
         chave = (tipo, _normalizar(valor))
         if chave not in self._vistos:
             self._contagem[tipo] = self._contagem.get(tipo, 0) + 1
             self._vistos[chave] = f"[{tipo}_{self._contagem[tipo]}]"
+            self.originais[self._vistos[chave]] = valor
         return self._vistos[chave]
 
 
@@ -102,11 +104,39 @@ def _palavra_anterior(texto: str, posicao: int) -> str:
     return _normalizar(m[1]) if m else ""
 
 
+_MARCADOR = re.compile(r"\[[A-Z_]+_\d+\]")
+
+
+class Minimizador:
+    """Minimização de um turno inteiro (§4, §6): os mesmos marcadores em todas as chamadas ao
+    provedor do turno, e a tabela marcador → original só em memória, pelo tempo do turno.
+
+    `resolver` devolve o texto original para salvar conteúdo autorizado; quem envia esse
+    texto de novo a um provedor passa por `tratar` outra vez.
+    """
+
+    def __init__(self):
+        self._marcar = _Marcadores()
+
+    def tratar(self, texto: str) -> str:
+        return _remover(texto, self._marcar)
+
+    def marcadores_validos(self, texto: str) -> bool:
+        """Todo marcador do texto foi emitido neste turno (campos derivados não inventam)."""
+        return all(m in self._marcar.originais for m in _MARCADOR.findall(texto))
+
+    def resolver(self, texto: str) -> str:
+        return _MARCADOR.sub(lambda m: self._marcar.originais.get(m[0], m[0]), texto)
+
+
 def remover_identificadores(texto: str) -> str:
     """Cópia do texto com identificadores trocados por marcadores. Nunca grava o mapeamento."""
+    return _remover(texto, _Marcadores())
+
+
+def _remover(texto: str, marcar: _Marcadores) -> str:
     if not isinstance(texto, str):
         raise TypeError("texto precisa ser str")
-    marcar = _Marcadores()
 
     texto = _ENDERECO.sub(lambda m: marcar("LOCAL", m[0]), texto)
     for tipo, padrao in _FORMATOS:

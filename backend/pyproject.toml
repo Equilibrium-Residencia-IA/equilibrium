@@ -14,9 +14,10 @@ dependencies = [
     "pika",
     "PyJWT",
     "groq>=0.30.0,<1.0.0",
-    "langchain",
-    "langchain-groq",
-    "langgraph",
+    # LangChain, LangGraph e Groq fixados nas versões validadas (§4): atualizar junto com os testes do assistente.
+    "langchain>=1.6,<1.7",
+    "langchain-groq>=1.2,<1.3",
+    "langgraph>=1.3.2,<1.4",
     "openai",
     "python-dotenv",
     "rich",

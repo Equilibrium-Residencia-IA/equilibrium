@@ -27,7 +27,7 @@ def _embed(textos: list[str]) -> list[list[float]]:
 
 class TestMomentoRepoChroma(unittest.TestCase):
     def setUp(self):
-        self._pasta = tempfile.TemporaryDirectory()
+        self._pasta = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.cliente = chromadb.PersistentClient(path=self._pasta.name)
         self.colecao = self.cliente.get_or_create_collection(
             "momentos", metadata={"hnsw:space": "cosine"}

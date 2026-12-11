@@ -22,6 +22,7 @@ from equilibrium.bordas.broker.worker import (  # noqa: E402
     publicar_pendentes,
 )
 from equilibrium.bordas.chroma.momentos import MomentoRepoChroma  # noqa: E402
+from equilibrium.bordas.postgres.acoes import AcaoRepoPostgres  # noqa: E402
 from equilibrium.bordas.logs import configurar_logger, evento  # noqa: E402
 from equilibrium.bordas.postgres.relatorios import JobRepoPostgres  # noqa: E402
 
@@ -61,6 +62,7 @@ def main() -> None:
     """Sobe as threads auxiliares e consome a fila no thread principal."""
     job_repo = JobRepoPostgres()
     momento_repo = MomentoRepoChroma()
+    acoes = AcaoRepoPostgres()
     broker = BrokerRabbitMQ()
 
     threading.Thread(
@@ -72,7 +74,7 @@ def main() -> None:
 
     evento(_logger, "worker.iniciado")
     try:
-        broker.consumir(lambda job_id: processar_job(job_repo, momento_repo, job_id))
+        broker.consumir(lambda job_id: processar_job(job_repo, momento_repo, job_id, acoes=acoes))
         broker.iniciar_consumo()
     except KeyboardInterrupt:
         pass
