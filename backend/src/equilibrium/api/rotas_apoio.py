@@ -74,6 +74,10 @@ class LimitadorPorUsuario:
     def permitir(self, usuario_id: str) -> bool:
         agora = time.monotonic()
         with self._trava:
+            if len(self._chamadas) > 1024:
+                expirados = [k for k, v in self._chamadas.items() if not v or agora - v[-1] > self.janela]
+                for k in expirados:
+                    del self._chamadas[k]
             fila = self._chamadas[usuario_id]
             while fila and agora - fila[0] > self.janela:
                 fila.popleft()

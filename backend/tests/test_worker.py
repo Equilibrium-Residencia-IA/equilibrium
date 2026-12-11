@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 from datetime import date
+from unittest.mock import patch
 
+from equilibrium.agentes.analise.agente import gerar_observacoes_do_job
 from equilibrium.bordas.broker.worker import (
     _agregar,
     processar_job,
@@ -216,6 +219,83 @@ class TestProcessarJob(unittest.TestCase):
         self.assertEqual(
             job_repo.falhas, [("job_1", "token-1", "erro_interno")]
         )
+
+
+class TestSinteseRelatorio(unittest.TestCase):
+    def _processar(self, *, sintese=True, momentos=None):
+        job = {
+            "diario_id": "diario-privado",
+            "inicio": date(2026, 1, 1),
+            "fim": date(2026, 1, 31),
+            "sintese": sintese,
+        }
+        job_repo = FakeJobRepo({"job_privado": job})
+        if momentos is None:
+            momentos = [_momento(
+                emocoes=[{"rotulo": "joy"}],
+                estado_classificacao="classificada",
+                trecho_original="trecho-privado",
+            )]
+        momento_repo = FakeMomentoRepo([t.Pagina(itens=momentos)])
+        processar_job(job_repo, momento_repo, "job_privado", gerar_observacoes_do_job)
+        return job_repo.resultados["job_privado"]
+
+    @patch.dict("os.environ", {"HABILITAR_GROQ": "1"})
+    @patch("equilibrium.agentes.analise.agente.gerar_observacoes")
+    def test_sintese_com_modelo_recebe_apenas_periodo_e_agregados(self, gerar):
+        gerar.return_value = " - Alegria foi registrada em um Momento. "
+
+        relatorio = self._processar()
+
+        self.assertEqual(relatorio.estado_sintese, "concluida")
+        self.assertEqual(relatorio.observacoes, "- Alegria foi registrada em um Momento.")
+        gerar.assert_called_once()
+        prompt, = gerar.call_args.args
+        self.assertEqual(json.loads(prompt.split("Dados agregados:\n")[1]), {
+            "periodo_inicio": "2026-01-01",
+            "periodo_fim": "2026-01-31",
+            "total_momentos": 1,
+            "frequencia_categorias": {"trabalho_estudos": 1},
+            "frequencia_rotulos": {"joy": 1},
+            "total_conflitos": 0,
+        })
+        self.assertEqual(gerar.call_args.kwargs, {"timeout": 20.0, "max_retries": 0})
+
+    @patch.dict("os.environ", {"HABILITAR_GROQ": "0"})
+    @patch("equilibrium.agentes.analise.agente.gerar_observacoes")
+    def test_provedor_desabilitado_preserva_contagens(self, gerar):
+        relatorio = self._processar()
+
+        self.assertEqual(relatorio.estado, "concluido")
+        self.assertEqual(relatorio.contagens["total"], 1)
+        self.assertEqual(relatorio.estado_sintese, "indisponivel")
+        self.assertIsNone(relatorio.observacoes)
+        gerar.assert_not_called()
+
+    @patch.dict("os.environ", {"HABILITAR_GROQ": "1"})
+    @patch("equilibrium.agentes.analise.agente.gerar_observacoes")
+    def test_resultado_vazio_bloqueado_ou_com_erro_preserva_contagens(self, gerar):
+        for saida in ["  ", "- Vale experimentar melatonina antes de dormir.", TimeoutError()]:
+            with self.subTest(saida=saida):
+                gerar.side_effect = saida if isinstance(saida, Exception) else None
+                gerar.return_value = saida
+                relatorio = self._processar()
+                self.assertEqual(relatorio.estado, "concluido")
+                self.assertEqual(relatorio.contagens["rotulos"], {"joy": 1})
+                self.assertEqual(relatorio.estado_sintese, "indisponivel")
+                self.assertIsNone(relatorio.observacoes)
+
+    @patch.dict("os.environ", {"HABILITAR_GROQ": "1"})
+    @patch("equilibrium.agentes.analise.agente.gerar_observacoes")
+    def test_sintese_dispensada_ou_periodo_vazio_nao_chamam_o_modelo(self, gerar):
+        sem_sintese = self._processar(sintese=False)
+        self.assertIsNone(sem_sintese.estado_sintese)
+        self.assertIsNone(sem_sintese.observacoes)
+
+        vazio = self._processar(momentos=[])
+        self.assertEqual(vazio.estado_sintese, "concluida")
+        self.assertIn("não encontrou Momentos", vazio.observacoes)
+        gerar.assert_not_called()
 
 
 class TestPublicarPendentes(unittest.TestCase):

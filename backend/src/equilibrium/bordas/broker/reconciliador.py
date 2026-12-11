@@ -1,14 +1,10 @@
-"""Reconciliador de tentativas vencidas: republica jobs perdidos pela fila (§5).
-
-Um job cuja concessão expirou volta à fila para que um worker o reivindique de
-novo. Nada é marcado como enviado aqui: a outbox tem o seu próprio publicador.
-"""
+"""Republica jobs sem reivindicação ou com tentativa vencida (§5)."""
 
 from __future__ import annotations
 
 
 def reconciliar(job_repo, broker) -> int:
-    """Republica os jobs com tentativa vencida e devolve quantos foram enviados.
+    """Republica os jobs elegíveis e devolve quantos foram confirmados.
 
     A falha de publicação de um job não impede os demais; o próximo ciclo
     tenta novamente, relendo o estado do banco.
@@ -19,5 +15,6 @@ def reconciliar(job_repo, broker) -> int:
             broker.publicar(job_id)
         except Exception:
             continue
+        job_repo.marcar_enviada(job_id)
         republicados += 1
     return republicados

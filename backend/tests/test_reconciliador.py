@@ -16,9 +16,13 @@ class JobRepoFake:
 
     def __init__(self, ids):
         self.ids = list(ids)
+        self.enviadas = []
 
     def obter_reentregar(self):
         return list(self.ids)
+
+    def marcar_enviada(self, job_id):
+        self.enviadas.append(job_id)
 
 
 class BrokerFake:
@@ -48,6 +52,7 @@ class TestReconciliar(unittest.TestCase):
 
         self.assertEqual(total, 2)
         self.assertEqual(broker.publicados, ["job_1", "job_2"])
+        self.assertEqual(job_repo.enviadas, ["job_1", "job_2"])
 
     def test_falha_de_um_job_nao_impede_os_demais(self):
         job_repo = JobRepoFake(["job_1", "job_2"])
@@ -57,6 +62,7 @@ class TestReconciliar(unittest.TestCase):
 
         self.assertEqual(total, 1)
         self.assertEqual(broker.publicados, ["job_2"])
+        self.assertEqual(job_repo.enviadas, ["job_2"])
 
     def test_job_republicado_e_processado(self):
         job_repo = FakeJobRepo()

@@ -16,6 +16,7 @@ from psycopg.rows import dict_row
 
 from equilibrium.bordas.db import conectar
 from equilibrium.bordas.erros import Conflito, NaoEncontrado
+from equilibrium.bordas.postgres.acoes import AcaoRepoPostgres
 from equilibrium.dominio import tipos as t
 
 _COLUNAS = (
@@ -34,6 +35,13 @@ _CAMPOS_EDITAVEIS = {
     "chave_semantica",
     "versao_formulario",
 }
+
+
+@contextmanager
+def transacao_perfil() -> Iterator[tuple[PerfilRepoPostgres, AcaoRepoPostgres]]:
+    """Agrupa uma mutação do Perfil e sua ação no mesmo commit."""
+    with conectar() as conexao:
+        yield PerfilRepoPostgres(conexao), AcaoRepoPostgres(conexao)
 
 
 def _memoria(linha: dict) -> t.MemoriaPerfil:

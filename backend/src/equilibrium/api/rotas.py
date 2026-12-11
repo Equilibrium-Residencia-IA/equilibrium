@@ -170,10 +170,15 @@ def _concluir(
     decisao: t.ResultadoTurno,
 ) -> TurnoResposta | JSONResponse:
     """Grava o recibo da decisão e monta a resposta HTTP (funcional ou técnica)."""
-    repo.concluir_turno(
+    gravado = repo.concluir_turno(
         turno.id, decisao.estado, decisao.resposta, decisao.efeitos,
         codigo=decisao.codigo, mensagem_usuario=mensagem,
     )
+    if not gravado:
+        vigente = repo.obter_turno(turno.id)
+        if vigente is None:
+            raise NaoEncontrado("turno não encontrado")
+        return _replay(request, repo, contexto, turno.conversa_id, vigente, mensagem)
     if decisao.codigo is not None or decisao.estado is None:
         codigo = decisao.codigo or "turno_falhou"
         return _erro_codigo(contexto.request_id, codigo, turno.id, decisao.efeitos)
@@ -281,6 +286,8 @@ def _replay(
     Turno em reconciliação: o serviço verifica as escritas incertas pelo mesmo ID e, se
     resolvidas, o turno é concluído com o recibo final.
     """
+    if turno.estado is None and turno.codigo is None:
+        turno = repo.encerrar_turno_abandonado(turno.id) or turno
     efeitos = (turno.recibo or {}).get("efeitos", [])
     if turno.codigo == "turno_em_reconciliacao":
         reconciliar = getattr(request.app.state.turno_service, "reconciliar", None)

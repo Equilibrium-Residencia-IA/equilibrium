@@ -43,12 +43,14 @@ def criar_app(
     classificacao: Classificacao | None = None,
     places: Places | None = None,
     onboarding_repo: OnboardingRepo | None = None,
+    transacao_perfil: Callable | None = None,
 ) -> FastAPI:
     """Monta a API com `ChatRepo`, `PerfilRepo`, `MomentoRepo`, `JobRepo`, serviço de
     turno e resolvedor de identidade injetáveis."""
     app = FastAPI(title="Equilibrium API", version="0.1.0")
     app.state.repo = repo
     app.state.perfil_repo = perfil_repo
+    app.state.transacao_perfil = transacao_perfil
     app.state.momento_repo = momento_repo
     app.state.job_repo = job_repo
     app.state.acao_repo = acao_repo
@@ -85,7 +87,7 @@ def criar_app_producao() -> FastAPI:
     from equilibrium.bordas.postgres.acoes import AcaoRepoPostgres
     from equilibrium.bordas.postgres.chat import ChatRepoPostgres
     from equilibrium.bordas.postgres.onboarding import OnboardingRepoPostgres
-    from equilibrium.bordas.postgres.perfil import PerfilRepoPostgres
+    from equilibrium.bordas.postgres.perfil import PerfilRepoPostgres, transacao_perfil
     from equilibrium.bordas.postgres.relatorios import JobRepoPostgres
     from equilibrium.bordas.provedores import provedor_habilitado
     from equilibrium.integracoes import armazenamento
@@ -118,9 +120,11 @@ def criar_app_producao() -> FastAPI:
         modelo=_modelo,
         limites=Limites(prazo_turno_segundos=float(os.getenv("PRAZO_TURNO_SEGUNDOS", "60"))),
         minimizar=os.getenv("MINIMIZAR_GROQ", "0") == "1",
+        transacao_perfil=transacao_perfil,
     )
     return criar_app(
         repo=chat, perfil_repo=perfil, momento_repo=momentos, job_repo=JobRepoPostgres(),
         turno_service=servico, acao_repo=acoes, classificacao=classificacao, places=PlacesGoogle(),
         onboarding_repo=OnboardingRepoPostgres(),
+        transacao_perfil=transacao_perfil,
     )

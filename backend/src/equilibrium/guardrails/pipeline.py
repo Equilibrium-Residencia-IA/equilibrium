@@ -103,7 +103,6 @@ class Auditoria:
     def __init__(self, caminho: Path | str | None = None, registrar_trecho: bool = False):
         self.caminho = Path(caminho) if caminho else None
         self.registrar_trecho = registrar_trecho
-        self.eventos: list[dict] = []
         self._lock = threading.Lock()
 
     def registrar(self, ctx: Contexto, evento: str, **dados: Any) -> None:
@@ -112,13 +111,13 @@ class Auditoria:
                "hash_mensagem": hashlib.sha256(ctx.mensagem.encode()).hexdigest()[:16], **dados}
         if not self.registrar_trecho:
             reg.pop("trechos", None)
-        _LOG.info("guardrails %s", json.dumps(reg, ensure_ascii=False))
-        with self._lock:
-            self.eventos.append(reg)
-            if self.caminho:
+        linha = json.dumps(reg, ensure_ascii=False)
+        _LOG.info("guardrails %s", linha)
+        if self.caminho:
+            with self._lock:
                 self.caminho.parent.mkdir(parents=True, exist_ok=True)
                 with self.caminho.open("a", encoding="utf-8") as f:
-                    f.write(json.dumps(reg, ensure_ascii=False) + "\n")
+                    f.write(linha + "\n")
 
 
 class GuardrailPipeline:
