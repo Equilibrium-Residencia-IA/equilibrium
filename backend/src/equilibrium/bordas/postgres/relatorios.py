@@ -22,6 +22,7 @@ from equilibrium.dominio import tipos as t
 
 # Prazo de uma tentativa do worker; vencido, outro worker pode reivindicar.
 LEASE = timedelta(seconds=60)
+JANELA_REENTREGA = timedelta(minutes=1)
 
 _SELECT = (
     "SELECT j.id AS job_id, j.relatorio_id, j.diario_id, j.inicio, j.fim, j.estado,"
@@ -169,22 +170,28 @@ class JobRepoPostgres:
         return [str(linha[0]) for linha in linhas]
 
     def marcar_enviada(self, job_id: str) -> None:
-        """Confirma a publicação da mensagem do job."""
+        """Registra quando a publicação do job foi confirmada pela fila."""
         with self._conexao_aberta() as conexao:
             with conexao.cursor() as cur:
                 cur.execute(
-                    "UPDATE mensagens_outbox SET estado_publicacao = 'enviada'"
-                    " WHERE job_id = %s AND estado_publicacao = 'pendente'",
+                    "UPDATE mensagens_outbox SET estado_publicacao = 'enviada',"
+                    " ultima_publicacao_em = now() WHERE job_id = %s",
                     (job_id,),
                 )
 
     def obter_reentregar(self) -> list[str]:
-        """IDs dos jobs em processamento cujo prazo da tentativa já venceu."""
+        """IDs dos jobs sem reivindicação após a janela ou com tentativa vencida."""
         with self._conexao_aberta() as conexao:
             with conexao.cursor() as cur:
                 linhas = cur.execute(
-                    "SELECT id FROM jobs_relatorio"
-                    " WHERE estado = 'processando' AND token_valido_ate < now()"
+                    "SELECT j.id FROM jobs_relatorio j"
+                    " WHERE (j.estado = 'processando' AND j.token_valido_ate <= now())"
+                    " OR (j.estado = 'pendente' AND EXISTS ("
+                    " SELECT 1 FROM mensagens_outbox o"
+                    " WHERE o.job_id = j.id AND o.estado_publicacao = 'enviada'"
+                    " AND (o.ultima_publicacao_em IS NULL"
+                    " OR o.ultima_publicacao_em <= now() - %s)))",
+                    (JANELA_REENTREGA,),
                 ).fetchall()
         return [str(linha[0]) for linha in linhas]
 

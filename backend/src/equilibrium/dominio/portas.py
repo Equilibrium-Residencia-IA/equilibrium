@@ -53,7 +53,9 @@ class Referencias(Protocol):
 class Broker(Protocol):
     """Entrega mensagens de job ao worker (§5)."""
 
-    def publicar(self, job_id: str) -> None: ...
+    def publicar(self, job_id: str) -> None:
+        """Retorna após a confirmação do broker ou levanta erro."""
+        ...
 
 
 # --- Armazenamento -------------------------------------------------------
@@ -70,6 +72,10 @@ class ChatRepo(Protocol):
     def listar_mensagens(self, conversa_id: str, cursor: str | None) -> t.Pagina[t.Mensagem]:
         ...
 
+    def ultimas_mensagens(self, conversa_id: str, limite: int) -> list[t.Mensagem]:
+        """Últimas mensagens da conversa, em ordem cronológica."""
+        ...
+
     def reservar_turno(
         self, conversa_id: str, chave_idempotencia: str, hash_requisicao: str
     ) -> t.Turno | t.CodigoTurno: ...
@@ -82,9 +88,14 @@ class ChatRepo(Protocol):
         efeitos: tuple[t.Efeito, ...],
         codigo: t.CodigoTurno | None = None,
         mensagem_usuario: str | None = None,
-    ) -> None:
+    ) -> bool:
         """Grava o recibo. Com `mensagem_usuario` e um estado funcional, grava também a fala
-        e a resposta entregue no histórico visível, se a conversa ainda estiver ativa."""
+        e a resposta entregue no histórico visível, se a conversa ainda estiver ativa.
+        Devolve False se a decisão definitiva já foi gravada."""
+        ...
+
+    def encerrar_turno_abandonado(self, turno_id: str) -> t.Turno | None:
+        """Fecha um turno vencido sem recibo, preservando os efeitos confirmados."""
         ...
 
     def turno_por_chave(self, conversa_id: str, chave_idempotencia: str) -> t.Turno | None: ...
@@ -212,7 +223,7 @@ class JobRepo(Protocol):
     def marcar_enviada(self, job_id: str) -> None: ...
 
     def obter_reentregar(self) -> list[str]:
-        """IDs dos jobs em processamento cuja concessão de tentativa venceu."""
+        """IDs dos jobs cuja tentativa venceu ou que seguem pendentes após o envio."""
         ...
 
     def reivindicar(self, job_id: str) -> str | None: ...

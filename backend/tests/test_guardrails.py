@@ -82,10 +82,13 @@ class TestSaida(unittest.TestCase):
         with tempfile.TemporaryDirectory() as pasta:
             log = Path(pasta) / "audit.jsonl"
             pipe = GuardrailPipeline(sem_llm, auditoria=Auditoria(log))
-            pipe.filtrar_saida("A1", "Você tem depressão.", contexto="segredo: meu nome é Ana")
+            with self.assertLogs("equilibrium.guardrails", level="INFO") as capturado:
+                pipe.filtrar_saida("A1", "Você tem depressão.", contexto="segredo: meu nome é Ana")
             conteudo = log.read_text(encoding="utf-8")
+        self.assertFalse(hasattr(pipe.auditoria, "eventos"))
         self.assertNotIn("Ana", conteudo)
         self.assertIn("S-DIAG-01", conteudo)
+        self.assertEqual(capturado.records[0].getMessage(), f"guardrails {conteudo.strip()}")
 
 
 class TestConfiguracao(unittest.TestCase):

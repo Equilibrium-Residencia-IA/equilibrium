@@ -153,6 +153,15 @@ class ChatRepoPostgres:
             proximo_cursor=str(linhas[-1]["ordem"]) if tem_mais else None,
         )
 
+    def ultimas_mensagens(self, conversa_id: str, limite: int) -> list[t.Mensagem]:
+        with self._conexao_aberta() as conexao, conexao.cursor(row_factory=dict_row) as cur:
+            linhas = cur.execute(
+                "SELECT id, conversa_id, turno_id, ordem, papel, texto"
+                " FROM mensagens WHERE conversa_id = %s ORDER BY ordem DESC LIMIT %s",
+                (conversa_id, limite),
+            ).fetchall()
+        return [_mensagem(linha) for linha in reversed(linhas)]
+
     @staticmethod
     def _decidir_existente(turno: t.Turno, hash_requisicao: str) -> t.Turno | t.CodigoTurno:
         """Decide o que devolver para um turno já existente com a mesma chave."""
@@ -231,7 +240,7 @@ class ChatRepoPostgres:
         efeitos: tuple[t.Efeito, ...],
         codigo: t.CodigoTurno | None = None,
         mensagem_usuario: str | None = None,
-    ) -> None:
+    ) -> bool:
         """Grava estado, código e recibo; num desfecho funcional, também o histórico visível.
 
         A fala e a resposta entregue entram em `mensagens` na mesma transação, só se a
@@ -244,21 +253,25 @@ class ChatRepoPostgres:
         with self._conexao_aberta() as conexao:
             with conexao.cursor(row_factory=dict_row) as cur:
                 linha = cur.execute(
-                    "UPDATE turnos SET estado = %s, codigo = %s, recibo = %s::jsonb WHERE id = %s"
+                    "UPDATE turnos SET estado = %s, codigo = %s, recibo = %s::jsonb"
+                    " WHERE id = %s AND estado IS NULL"
+                    " AND (codigo IS NULL OR codigo = 'turno_em_reconciliacao')"
                     " RETURNING conversa_id",
                     (estado, codigo, recibo, turno_id),
                 ).fetchone()
                 if linha is None:
-                    raise NaoEncontrado("turno não encontrado")
+                    if cur.execute("SELECT 1 FROM turnos WHERE id = %s", (turno_id,)).fetchone() is None:
+                        raise NaoEncontrado("turno não encontrado")
+                    return False
                 if mensagem_usuario is None or estado is None or codigo is not None:
-                    return
+                    return True
                 conversa_id = linha["conversa_id"]
                 cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"turno:{conversa_id}",))
                 ativa = cur.execute(
                     "SELECT 1 FROM conversas WHERE id = %s AND estado = 'ativa'", (conversa_id,)
                 ).fetchone()
                 if ativa is None:
-                    return
+                    return True
                 ordem = cur.execute(
                     "SELECT COALESCE(MAX(ordem), 0) AS ordem FROM mensagens WHERE conversa_id = %s",
                     (conversa_id,),
@@ -269,6 +282,27 @@ class ChatRepoPostgres:
                     [(conversa_id, turno_id, ordem + 1, "usuario", mensagem_usuario),
                      (conversa_id, turno_id, ordem + 2, "assistente", resposta)],
                 )
+        return True
+
+    def encerrar_turno_abandonado(self, turno_id: str) -> t.Turno | None:
+        with self._conexao_aberta() as conexao, conexao.cursor(row_factory=dict_row) as cur:
+            linha = cur.execute(
+                """
+                UPDATE turnos
+                SET codigo = 'turno_falhou',
+                    recibo = jsonb_build_object('resposta', '', 'efeitos', COALESCE((
+                        SELECT jsonb_agg(payload->'efeito' ORDER BY criado_em, id)
+                        FROM acoes_dominio
+                        WHERE turno_id = turnos.id AND estado = 'confirmado' AND payload ? 'efeito'
+                    ), '[]'::jsonb))
+                WHERE id = %s AND estado IS NULL AND codigo IS NULL
+                    AND criado_em <= now() - %s::interval
+                RETURNING id, conversa_id, chave_idempotencia, hash_requisicao, data_local,
+                          estado, codigo, recibo, criado_em
+                """,
+                (turno_id, _TURNO_ABANDONADO),
+            ).fetchone()
+        return _turno(linha) if linha else None
 
     def obter_turno(self, turno_id: str) -> t.Turno | None:
         """Turno pelo ID (ou None, inclusive para um ID que nem é UUID)."""

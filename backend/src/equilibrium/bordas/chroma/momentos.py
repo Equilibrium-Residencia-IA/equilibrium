@@ -198,15 +198,9 @@ class MomentoRepoChroma:
             )
         meta = _metadados(novo)
         if atual.data_do_acontecimento is not None and novo.data_do_acontecimento is None:
-            # O update do Chroma mescla metadados; para omitir as chaves da data, regrava.
-            self._colecao.delete(ids=[momento_id])
-            self._colecao.add(
-                ids=[momento_id],
-                documents=[novo.resumo],
-                embeddings=self._embed([novo.resumo]),
-                metadatas=[meta],
-            )
-        elif novo.resumo != atual.resumo:
+            # None no update remove as chaves dos metadados existentes.
+            meta.update(data_do_acontecimento=None, dia_ordinal=None)
+        if novo.resumo != atual.resumo:
             self._colecao.update(
                 ids=[momento_id],
                 documents=[novo.resumo],

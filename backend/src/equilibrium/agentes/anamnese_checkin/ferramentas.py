@@ -172,6 +172,7 @@ def criar_ferramentas(servicos: Servicos) -> list:
         da fala atual que narra o acontecimento. `categoria` é uma de: trabalho_estudos,
         relacoes, corpo_saude, rotina_lazer, outro. `referencia_temporal` é a expressão de
         tempo presente no trecho (ex.: "ontem", "mês passado"), sem converter para data.
+        Use os dados já relatados e prossiga com a conversa após a proposta.
         """
         ctx = runtime.context
         trecho, erro = _resolver_trecho(ctx, trecho_original, referencia_trecho)
@@ -275,6 +276,7 @@ def criar_ferramentas(servicos: Servicos) -> list:
         Ex.: nome de preferência, pessoas importantes, contexto de vida. Uma experiência
         pontual pertence aos Momentos. Para corrigir um item, informe o `memoria_id`
         mostrado no Perfil autorizado.
+        Use declarações espontâneas e prossiga com a conversa após a proposta.
         """
         ctx = runtime.context
         trecho, erro = _resolver_trecho(ctx, trecho_original, referencia_trecho)

@@ -21,6 +21,7 @@ import logging
 import re
 import time
 from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import asdict, replace
 from datetime import date, datetime, timezone
 
@@ -88,8 +89,10 @@ class ServicoTurno:
         guardrails_entrada: Callable = decidir_entrada_a1,
         guardrails_saida: Callable = filtrar_resposta_a1,
         minimizar: bool = False,
+        transacao_perfil: Callable[[], AbstractContextManager[tuple[PerfilRepo, AcaoRepo]]] | None = None,
     ):
         self.chat, self.acoes, self.momentos, self.perfil = chat, acoes, momentos, perfil
+        self._transacao_perfil = transacao_perfil or (lambda: nullcontext((perfil, acoes)))
         self.triagem, self.classificacao = triagem, classificacao
         self.servicos = Servicos(momentos=momentos, referencias=referencias)
         self._modelo = modelo
@@ -222,6 +225,9 @@ class ServicoTurno:
         candidata = _texto_final(saida.get("messages", []))
         if not coletor.risco_sinalizado and not candidata:
             raise _FalhaTecnica
+        if minimizador is not None:
+            # A resposta é validada no backend com os nomes do contexto autorizado.
+            candidata = minimizador.resolver(candidata)
         falas = [m.texto for m in historico if m.papel == "usuario"]
         return falas, coletor, candidata
 
@@ -229,15 +235,7 @@ class ServicoTurno:
         """Últimas mensagens visíveis já validadas da conversa (limite configurável)."""
         if not ctx.conversa_id:
             return []
-        mensagens: list[t.Mensagem] = []
-        cursor = None
-        while True:
-            pagina = self.chat.listar_mensagens(ctx.conversa_id, cursor)
-            mensagens.extend(pagina.itens)
-            if not pagina.proximo_cursor:
-                break
-            cursor = pagina.proximo_cursor
-        return mensagens[-self.limites.mensagens_recentes:]
+        return self.chat.ultimas_mensagens(ctx.conversa_id, self.limites.mensagens_recentes)
 
     def _memorias(self, ctx: t.Contexto) -> list[t.MemoriaPerfil]:
         """Itens ativos do Perfil: prioritários primeiro, depois os mais recentes (§1)."""
@@ -318,31 +316,30 @@ class ServicoTurno:
         """Curadoria (§1): repetição não grava; correção usa o mesmo item e a revisão."""
         if any(_mesmo_assunto(m.texto, proposta.texto) for m in ativos):
             return None  # sem_alteracao: preserva o ID existente
-        if proposta.memoria_id is not None:
-            atual = next((m for m in ativos if m.id == proposta.memoria_id), None)
-            if atual is None or atual.revisao != proposta.revisao_esperada:
-                return None  # requer_esclarecimento: Perfil anterior preservado
-            novo = self.perfil.editar(ctx.usuario_id, atual.id, atual.revisao,
-                                      {"texto": proposta.texto, "declarado_em": proposta.declarado_em})
-            tipo, operacao = "memoria_perfil_atualizada", "atualizar"
-            payload = {"texto_anterior": atual.texto,
-                       "declarado_em_anterior": atual.declarado_em.isoformat() if atual.declarado_em else None}
-        else:
-            novo = self.perfil.criar(t.MemoriaPerfil(
-                id=proposta.acao_id, usuario_id=ctx.usuario_id, tipo="contexto", texto=proposta.texto,
-                origem="chat", declarado_em=proposta.declarado_em,
+        with self._transacao_perfil() as (perfil, acoes):
+            if proposta.memoria_id is not None:
+                atual = next((m for m in ativos if m.id == proposta.memoria_id), None)
+                if atual is None or atual.revisao != proposta.revisao_esperada:
+                    return None  # requer_esclarecimento: Perfil anterior preservado
+                novo = perfil.editar(ctx.usuario_id, atual.id, atual.revisao,
+                                     {"texto": proposta.texto, "declarado_em": proposta.declarado_em})
+                tipo, operacao = "memoria_perfil_atualizada", "atualizar"
+                payload = {"texto_anterior": atual.texto,
+                           "declarado_em_anterior": atual.declarado_em.isoformat() if atual.declarado_em else None}
+            else:
+                novo = perfil.criar(t.MemoriaPerfil(
+                    id=proposta.acao_id, usuario_id=ctx.usuario_id, tipo="contexto", texto=proposta.texto,
+                    origem="chat", declarado_em=proposta.declarado_em,
+                ))
+                tipo, operacao, payload = "memoria_perfil_criada", "criar", {}
+            efeito = t.Efeito(acao_id=proposta.acao_id, tipo=tipo, recurso_id=novo.id, resumo=novo.texto,
+                              desfazivel=True)
+            acoes.registrar(t.Acao(
+                id=proposta.acao_id, usuario_id=ctx.usuario_id, diario_id=ctx.diario_id, turno_id=ctx.turno_id,
+                dominio="perfil", operacao=operacao, alvo_id=novo.id, revisao_esperada=proposta.revisao_esperada,
+                payload={**payload, "efeito": asdict(efeito)},
             ))
-            tipo, operacao, payload = "memoria_perfil_criada", "criar", {}
-        efeito = t.Efeito(acao_id=proposta.acao_id, tipo=tipo, recurso_id=novo.id, resumo=novo.texto,
-                          desfazivel=True)
-        # Perfil é transacional no PostgreSQL: a ação entra já confirmada, com o que o
-        # desfazer precisa (revisão efetivada e texto anterior).
-        self.acoes.registrar(t.Acao(
-            id=proposta.acao_id, usuario_id=ctx.usuario_id, diario_id=ctx.diario_id, turno_id=ctx.turno_id,
-            dominio="perfil", operacao=operacao, alvo_id=novo.id, revisao_esperada=proposta.revisao_esperada,
-            payload={**payload, "efeito": asdict(efeito)},
-        ))
-        self.acoes.marcar(proposta.acao_id, "confirmado", novo.revisao)
+            acoes.marcar(proposta.acao_id, "confirmado", novo.revisao)
         ativos.append(novo)
         return efeito
 
