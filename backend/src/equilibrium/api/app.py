@@ -7,10 +7,12 @@ from typing import Callable
 from fastapi import FastAPI
 
 from equilibrium.api import erros
+from equilibrium.api.middleware import CorrelacaoMiddleware
 from equilibrium.api.rotas import TurnoService, router, turno_provisorio
 from equilibrium.api.rotas_momentos import router as momentos_router
 from equilibrium.api.rotas_perfil import router as perfil_router
 from equilibrium.api.rotas_relatorios import router as relatorios_router
+from equilibrium.api.rotas_saude import router as saude_router
 from equilibrium.bordas.identidade import resolver_identidade as resolver_padrao
 from equilibrium.dominio import tipos as t
 from equilibrium.dominio.portas import ChatRepo, JobRepo, MomentoRepo, PerfilRepo
@@ -34,7 +36,9 @@ def criar_app(
     app.state.turno_service = turno_service or turno_provisorio
     app.state.resolver_identidade = resolver or resolver_padrao
     erros.registrar_handlers(app)
+    app.add_middleware(CorrelacaoMiddleware)
     app.include_router(router)
+    app.include_router(saude_router)
     app.include_router(perfil_router)
     app.include_router(momentos_router)
     app.include_router(relatorios_router)
