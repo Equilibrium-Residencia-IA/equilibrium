@@ -117,15 +117,34 @@ class PerfilRepo(Protocol):
 
 
 class JobRepo(Protocol):
-    """Jobs de relatório, outbox e resultado (§5)."""
+    """Jobs de relatório, outbox e resultado (§5).
 
-    def criar(self, diario_id: str, inicio: date, fim: date, sintese: bool) -> t.Relatorio:
-        ...
+    A publicação da outbox é feita pelo publicador (worker), não pelo repositório:
+    `obter_outbox_pendente`/`marcar_enviada` expõem as mensagens pendentes.
+    """
 
-    def publicar_pendentes(self) -> None: ...
+    def criar(
+        self,
+        diario_id: str,
+        inicio: date,
+        fim: date,
+        sintese: bool,
+        chave_idempotencia: str | None = None,
+        hash_pedido: str | None = None,
+    ) -> t.Relatorio: ...
+
+    def obter_job(self, job_id: str) -> dict | None: ...
+
+    def obter_outbox_pendente(self) -> list[str]: ...
+
+    def marcar_enviada(self, job_id: str) -> None: ...
 
     def reivindicar(self, job_id: str) -> str | None: ...
 
     def concluir(self, job_id: str, token: str, relatorio: t.Relatorio) -> None: ...
 
+    def falhar(self, job_id: str, token: str, codigo_erro: str) -> None: ...
+
     def consultar(self, diario_id: str, relatorio_id: str) -> t.Relatorio | None: ...
+
+    def listar(self, diario_id: str) -> list[t.Relatorio]: ...
