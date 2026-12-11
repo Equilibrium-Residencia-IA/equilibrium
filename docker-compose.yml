@@ -39,6 +39,19 @@ services:
       AMBIENTE: dev
       DATABASE_URL: postgresql://equilibrium:equilibrium@postgres:5432/equilibrium
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2f
+      # Env do painel do Dokploy: interpoladas do .env do compose. A chave sozinha não
+      # habilita o provedor; a flag HABILITAR_* é obrigatória (§6).
+      JWT_SECRET: ${JWT_SECRET:-dev-secret}
+      HABILITAR_JEV: ${HABILITAR_JEV:-false}
+      HABILITAR_GROQ: ${HABILITAR_GROQ:-false}
+      HABILITAR_PLACES: ${HABILITAR_PLACES:-false}
+      OPENCODE_API_KEY: ${OPENCODE_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
+      GROQ_MODELO: ${GROQ_MODELO:-openai/gpt-oss-120b}
+      PRAZO_MODELO_SEGUNDOS: ${PRAZO_MODELO_SEGUNDOS:-30}
+      TENTATIVAS_MODELO: ${TENTATIVAS_MODELO:-2}
+      PRAZO_TURNO_SEGUNDOS: ${PRAZO_TURNO_SEGUNDOS:-60}
     ports:
       - "8000:8000"
     volumes:
@@ -58,6 +71,9 @@ services:
       AMBIENTE: dev
       DATABASE_URL: postgresql://equilibrium:equilibrium@postgres:5432/equilibrium
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2f
+      HABILITAR_GROQ: ${HABILITAR_GROQ:-false}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODELO: ${GROQ_MODELO:-openai/gpt-oss-120b}
     volumes:
       - dados:/app/backend/dados
     depends_on:
