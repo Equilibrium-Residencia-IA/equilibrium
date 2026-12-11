@@ -3,8 +3,10 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Dependências primeiro (cache de camadas). torch/transformers deixam a imagem grande.
+# Dependências primeiro (cache de camadas). torch em modo CPU-only deixa a imagem ~5x
+# menor e o build bem mais rápido (o servidor não tem GPU; embeddings rodam em CPU).
 COPY backend/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Código (src, scripts, migrations) + acervo Markdown do RAG.
