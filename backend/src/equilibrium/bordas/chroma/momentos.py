@@ -1,0 +1,267 @@
+"""Implementação ChromaDB do port `MomentoRepo` (§2 "ChromaDB").
+
+O documento indexado é o `resumo`; os metadados carregam o que a API e o worker
+precisam. Datas ausentes são representadas pela omissão das chaves, nunca por
+`null` (o Chroma só aceita tipos simples). Toda operação é escopada por
+`diario_id`.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import replace
+from datetime import date
+from typing import Callable
+
+import chromadb
+
+from equilibrium.bordas.erros import Conflito, NaoEncontrado
+from equilibrium.dominio import tipos as t
+from equilibrium.integracoes import armazenamento
+
+Embed = Callable[[list[str]], list[list[float]]]
+
+# Campos que uma edição pode alterar; o resto é derivado pelo repositório.
+_CAMPOS_EDITAVEIS = {
+    "resumo",
+    "trecho_original",
+    "categoria",
+    "envolve_conflito",
+    "data_do_acontecimento",
+    "data_do_registro",
+    "estado_classificacao",
+    "emocoes",
+}
+
+
+def _metadados(momento: t.Momento) -> dict:
+    """Metadados simples do Momento; omite `data_do_acontecimento`/`dia_ordinal` se ausente."""
+    meta = {
+        "diario_id": momento.diario_id,
+        "revisao": momento.revisao,
+        "trecho_original": momento.trecho_original,
+        "data_do_registro": momento.data_do_registro.isoformat(),
+        "categoria": momento.categoria,
+        "envolve_conflito": momento.envolve_conflito,
+        "estado_classificacao": momento.estado_classificacao,
+        "emocoes_json": json.dumps(momento.emocoes, ensure_ascii=False),
+    }
+    if momento.data_do_acontecimento is not None:
+        meta["data_do_acontecimento"] = momento.data_do_acontecimento.isoformat()
+        meta["dia_ordinal"] = momento.data_do_acontecimento.toordinal()
+    return meta
+
+
+def _momento(momento_id: str, resumo: str, meta: dict) -> t.Momento:
+    """Reconstrói um `Momento` a partir do documento e dos metadados do Chroma."""
+    acontecimento = meta.get("data_do_acontecimento")
+    return t.Momento(
+        id=momento_id,
+        diario_id=meta["diario_id"],
+        revisao=meta["revisao"],
+        resumo=resumo,
+        trecho_original=meta["trecho_original"],
+        categoria=meta["categoria"],
+        envolve_conflito=meta["envolve_conflito"],
+        data_do_acontecimento=date.fromisoformat(acontecimento) if acontecimento else None,
+        data_do_registro=date.fromisoformat(meta["data_do_registro"]),
+        dia_ordinal=meta.get("dia_ordinal", 0),
+        estado_classificacao=meta["estado_classificacao"],
+        emocoes=json.loads(meta["emocoes_json"]),
+    )
+
+
+def _filtro(
+    diario_id: str,
+    inicio: date | None = None,
+    fim: date | None = None,
+    categoria: str | None = None,
+) -> dict:
+    """Monta o `where` do Chroma: sempre pelo diário e, opcionalmente, data e categoria."""
+    condicoes: list[dict] = [{"diario_id": diario_id}]
+    if inicio is not None:
+        condicoes.append({"dia_ordinal": {"$gte": inicio.toordinal()}})
+    if fim is not None:
+        condicoes.append({"dia_ordinal": {"$lte": fim.toordinal()}})
+    if categoria is not None:
+        condicoes.append({"categoria": categoria})
+    return condicoes[0] if len(condicoes) == 1 else {"$and": condicoes}
+
+
+class MomentoRepoChroma:
+    """`MomentoRepo` sobre uma coleção Chroma persistente, escopado por diário."""
+
+    def __init__(
+        self, colecao: chromadb.Collection | None = None, embed: Embed | None = None
+    ) -> None:
+        self._colecao = colecao or armazenamento.abrir_colecao(nome="momentos")
+        self._embed = embed or armazenamento.embed
+
+    def _por_id(self, momento_id: str) -> tuple[str, dict] | None:
+        """Documento e metadados de um ID, ou None se ausente."""
+        dados = self._colecao.get(ids=[momento_id], include=["documents", "metadatas"])
+        if not dados["ids"]:
+            return None
+        return dados["documents"][0], dados["metadatas"][0]
+
+    def criar(self, momento: t.Momento) -> t.Efeito:
+        """Adiciona o Momento e devolve o efeito confirmado."""
+        self._colecao.add(
+            ids=[momento.id],
+            documents=[momento.resumo],
+            embeddings=self._embed([momento.resumo]),
+            metadatas=[_metadados(momento)],
+        )
+        return t.Efeito(
+            acao_id=momento.id,
+            tipo="momento_criado",
+            recurso_id=momento.id,
+            resumo=momento.resumo,
+            data_do_acontecimento=momento.data_do_acontecimento,
+            data_do_registro=momento.data_do_registro,
+            classificacao=momento.estado_classificacao,
+            desfazivel=True,
+        )
+
+    def obter(self, diario_id: str, momento_id: str) -> t.Momento | None:
+        """Momento do diário ou None se ausente ou de outro diário."""
+        achado = self._por_id(momento_id)
+        if achado is None:
+            return None
+        resumo, meta = achado
+        if meta["diario_id"] != diario_id:
+            return None
+        return _momento(momento_id, resumo, meta)
+
+    def listar(
+        self,
+        diario_id: str,
+        inicio: date | None = None,
+        fim: date | None = None,
+        categoria: str | None = None,
+        cursor: str | None = None,
+    ) -> t.Pagina[t.Momento]:
+        """Momentos do diário, ordenados pela data de registro.
+
+        O Chroma não tem cursor: a coleção é carregada inteira e `proximo_cursor`
+        fica sempre None.
+        """
+        dados = self._colecao.get(
+            where=_filtro(diario_id, inicio, fim, categoria),
+            include=["documents", "metadatas"],
+        )
+        itens = [
+            _momento(momento_id, resumo, meta)
+            for momento_id, resumo, meta in zip(
+                dados["ids"], dados["documents"], dados["metadatas"]
+            )
+        ]
+        itens.sort(key=lambda m: (m.data_do_registro, m.id))
+        return t.Pagina(itens=itens, proximo_cursor=None)
+
+    def editar(
+        self, diario_id: str, momento_id: str, revisao: int, campos: dict
+    ) -> t.Momento:
+        """Aplica os campos permitidos e incrementa a revisão (404/409 se divergir)."""
+        atual = self.obter(diario_id, momento_id)
+        if atual is None:
+            raise NaoEncontrado("momento não encontrado")
+        if atual.revisao != revisao:
+            raise Conflito("revisão divergente")
+        desconhecidos = set(campos) - _CAMPOS_EDITAVEIS
+        if desconhecidos:
+            raise ValueError(f"campos não editáveis: {sorted(desconhecidos)}")
+
+        novo = replace(atual, **campos, revisao=revisao + 1)
+        if "data_do_acontecimento" in campos:
+            novo = replace(
+                novo,
+                dia_ordinal=(
+                    novo.data_do_acontecimento.toordinal()
+                    if novo.data_do_acontecimento
+                    else 0
+                ),
+            )
+        meta = _metadados(novo)
+        if atual.data_do_acontecimento is not None and novo.data_do_acontecimento is None:
+            # O update do Chroma mescla metadados; para omitir as chaves da data, regrava.
+            self._colecao.delete(ids=[momento_id])
+            self._colecao.add(
+                ids=[momento_id],
+                documents=[novo.resumo],
+                embeddings=self._embed([novo.resumo]),
+                metadatas=[meta],
+            )
+        elif novo.resumo != atual.resumo:
+            self._colecao.update(
+                ids=[momento_id],
+                documents=[novo.resumo],
+                embeddings=self._embed([novo.resumo]),
+                metadatas=[meta],
+            )
+        else:
+            self._colecao.update(ids=[momento_id], metadatas=[meta])
+        return novo
+
+    def excluir(self, diario_id: str, momento_id: str, revisao: int) -> None:
+        """Remove o Momento do diário (404/409 se ausente ou revisão divergente)."""
+        atual = self.obter(diario_id, momento_id)
+        if atual is None:
+            raise NaoEncontrado("momento não encontrado")
+        if atual.revisao != revisao:
+            raise Conflito("revisão divergente")
+        self._colecao.delete(ids=[momento_id])
+
+    def buscar_semantico(
+        self,
+        diario_id: str,
+        consulta: str,
+        inicio: date | None = None,
+        fim: date | None = None,
+        categoria: str | None = None,
+    ) -> list[t.Momento]:
+        """Momentos do diário ordenados por similaridade, sem limiar.
+
+        O escopo por `diario_id` vai no próprio `where`, então nenhum Momento de
+        outro diário entra no resultado.
+        """
+        if self._colecao.count() == 0:
+            return []
+        resultado = self._colecao.query(
+            query_embeddings=self._embed([consulta]),
+            n_results=max(1, self._colecao.count()),
+            where=_filtro(diario_id, inicio, fim, categoria),
+            include=["documents", "metadatas"],
+        )
+        return [
+            _momento(momento_id, resumo, meta)
+            for momento_id, resumo, meta in zip(
+                resultado["ids"][0], resultado["documents"][0], resultado["metadatas"][0]
+            )
+        ]
+
+    def projecao_worker(
+        self, diario_id: str, inicio: date, fim: date, cursor: str | None = None
+    ) -> t.Pagina[dict]:
+        """Projeção do período para o worker: sem resumo, trecho nem embedding."""
+        dados = self._colecao.get(
+            where=_filtro(diario_id, inicio, fim),
+            include=["metadatas"],
+        )
+        itens = [
+            {
+                "id": momento_id,
+                "data_do_acontecimento": (
+                    date.fromisoformat(meta["data_do_acontecimento"])
+                    if "data_do_acontecimento" in meta
+                    else None
+                ),
+                "categoria": meta["categoria"],
+                "envolve_conflito": meta["envolve_conflito"],
+                "emocoes": json.loads(meta["emocoes_json"]),
+                "estado_classificacao": meta["estado_classificacao"],
+            }
+            for momento_id, meta in zip(dados["ids"], dados["metadatas"])
+        ]
+        itens.sort(key=lambda item: (item["data_do_acontecimento"], item["id"]))
+        return t.Pagina(itens=itens, proximo_cursor=None)
