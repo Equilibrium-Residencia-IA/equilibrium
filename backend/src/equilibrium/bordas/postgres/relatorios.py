@@ -178,6 +178,16 @@ class JobRepoPostgres:
                     (job_id,),
                 )
 
+    def obter_reentregar(self) -> list[str]:
+        """IDs dos jobs em processamento cujo prazo da tentativa já venceu."""
+        with self._conexao_aberta() as conexao:
+            with conexao.cursor() as cur:
+                linhas = cur.execute(
+                    "SELECT id FROM jobs_relatorio"
+                    " WHERE estado = 'processando' AND token_valido_ate < now()"
+                ).fetchall()
+        return [str(linha[0]) for linha in linhas]
+
     def reivindicar(self, job_id: str) -> str | None:
         """Assume a tentativa com token novo, se o job não for terminal nem vigente."""
         token = uuid4().hex

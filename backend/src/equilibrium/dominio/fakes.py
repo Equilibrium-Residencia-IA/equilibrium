@@ -183,6 +183,13 @@ class FakeJobRepo:
     def marcar_enviada(self, job_id):
         self.enviadas.add(job_id)
 
+    def obter_reentregar(self):
+        return [
+            job_id
+            for job_id, job in self.jobs.items()
+            if job.get("estado") == "processando" and job.get("token_expirado")
+        ]
+
     def reivindicar(self, job_id):
         return "token-teste"
 
