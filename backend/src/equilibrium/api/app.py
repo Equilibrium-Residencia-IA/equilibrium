@@ -90,6 +90,7 @@ def criar_app_producao() -> FastAPI:
     from equilibrium.bordas.postgres.perfil import PerfilRepoPostgres, transacao_perfil
     from equilibrium.bordas.postgres.relatorios import JobRepoPostgres
     from equilibrium.bordas.provedores import provedor_habilitado
+    from equilibrium.config import GROQ_MODELO
     from equilibrium.integracoes import armazenamento
     from equilibrium.integracoes.apoio_proximo import PlacesGoogle
     from equilibrium.integracoes.referencias import IndiceReferencias, cliente_padrao
@@ -101,7 +102,7 @@ def criar_app_producao() -> FastAPI:
         from langchain_groq import ChatGroq
 
         return ChatGroq(
-            model=os.getenv("GROQ_MODELO", "openai/gpt-oss-120b"),
+            model=GROQ_MODELO,
             temperature=0.6,
             timeout=float(os.getenv("PRAZO_MODELO_SEGUNDOS", "30")),
             max_retries=int(os.getenv("TENTATIVAS_MODELO", "2")),

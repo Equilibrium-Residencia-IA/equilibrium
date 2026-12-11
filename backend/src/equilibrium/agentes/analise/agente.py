@@ -7,6 +7,7 @@ from langchain_groq import ChatGroq
 
 from equilibrium.agentes.analise.agregador import sintetizar_observacoes
 from equilibrium.bordas.provedores import provedor_habilitado
+from equilibrium.config import GROQ_MODELO
 
 load_dotenv()
 
@@ -19,7 +20,7 @@ def gerar_observacoes(
         raise RuntimeError("A variável de ambiente GROQ_API_KEY não está configurada.")
 
     modelo = ChatGroq(
-        model="openai/gpt-oss-120b",
+        model=GROQ_MODELO,
         temperature=0.2,
         timeout=timeout,
         max_retries=max_retries,

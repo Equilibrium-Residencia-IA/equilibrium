@@ -16,6 +16,7 @@ from uuid import uuid4
 import psycopg
 from psycopg.rows import dict_row
 
+from equilibrium.bordas.broker.rabbitmq import TIPO_JOB, VERSAO
 from equilibrium.bordas.db import conectar
 from equilibrium.bordas.erros import Conflito
 from equilibrium.dominio import tipos as t
@@ -119,8 +120,8 @@ class JobRepoPostgres:
                     )
                     cur.execute(
                         "INSERT INTO mensagens_outbox (job_id, tipo, versao)"
-                        " VALUES (%s, 'gerar_relatorio', 1)",
-                        (job_id,),
+                        " VALUES (%s, %s, %s)",
+                        (job_id, TIPO_JOB, VERSAO),
                     )
                 except psycopg.errors.UniqueViolation:
                     # Outra instância registrou a mesma chave: relê e devolve a dela.

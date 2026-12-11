@@ -16,6 +16,10 @@ import pika
 FILA = "relatorios"
 URL_PADRAO = "amqp://guest:guest@localhost:5672/%2f"
 
+# Contrato da mensagem do job de relatório; relatorios.py reusa no INSERT da outbox.
+TIPO_JOB = "gerar_relatorio"
+VERSAO = 1
+
 
 class BrokerRabbitMQ:
     """Implementação de `Broker` sobre uma fila durável do RabbitMQ.
@@ -49,7 +53,7 @@ class BrokerRabbitMQ:
 
     def publicar(self, job_id: str) -> None:
         """Publica o pedido e espera a confirmação do broker."""
-        corpo = json.dumps({"versao": 1, "tipo": "gerar_relatorio", "job_id": job_id}).encode(
+        corpo = json.dumps({"versao": VERSAO, "tipo": TIPO_JOB, "job_id": job_id}).encode(
             "utf-8"
         )
         canal = self._obter_canal()

@@ -22,14 +22,15 @@ from collections.abc import Callable
 from urllib.request import Request, urlopen
 
 from equilibrium.dominio import tipos as t
-from equilibrium.integracoes.places import _RAIO_METROS, _UNIDADES, _distancia_metros
-
-_URL = "https://places.googleapis.com/v1/places:searchText"
-_CAMPOS = (
-    "places.id,places.displayName,places.formattedAddress,"
-    "places.googleMapsUri,places.businessStatus,places.location"
+from equilibrium.integracoes.places import (
+    _CAMPOS,
+    _RAIO_METROS,
+    _UNIDADES,
+    _URL,
+    _distancia_metros,
+    PAGE_SIZE,
+    TIMEOUT_SEGUNDOS,
 )
-TIMEOUT_SEGUNDOS = 3
 
 
 class PlacesGoogle:
@@ -68,7 +69,7 @@ class PlacesGoogle:
             "languageCode": "pt-BR",
             "regionCode": "BR",
             "rankPreference": "DISTANCE",
-            "pageSize": 3,
+            "pageSize": PAGE_SIZE,
             "locationBias": {"circle": {"center": {"latitude": latitude, "longitude": longitude},
                                         "radius": _RAIO_METROS}},
         }

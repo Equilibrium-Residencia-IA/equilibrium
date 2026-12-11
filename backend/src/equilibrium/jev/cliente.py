@@ -4,6 +4,12 @@ import json
 import os
 from urllib.request import Request, urlopen
 
+# Endpoint e parâmetros da API JEV; sobrescrevíveis por ambiente.
+JEV_URL = os.getenv("JEV_URL", "https://opencode.ai/inference/systemone/v1/systemone")
+JEV_MODELO = os.getenv("JEV_MODELO", "jev-1.14")
+JEV_USER_AGENT = os.getenv("JEV_USER_AGENT", "Equilibrium/1.0")
+JEV_TIMEOUT_SEGUNDOS = float(os.getenv("JEV_TIMEOUT_SEGUNDOS", "5"))
+
 
 def consultar_noul(
     texto: str,
@@ -24,21 +30,21 @@ def consultar_noul(
             questoes[nome]["criteria"] = criterio
 
     dados = {
-        "model": "jev-1.14",
+        "model": JEV_MODELO,
         "state": texto,
         "questions": questoes,
     }
     requisicao = Request(
-        "https://opencode.ai/inference/systemone/v1/systemone",
+        JEV_URL,
         data=json.dumps(dados).encode(),
         headers={
             "Authorization": f"Bearer {chave}",
             "Content-Type": "application/json",
-            "User-Agent": "Equilibrium/1.0",
+            "User-Agent": JEV_USER_AGENT,
         },
     )
     try:
-        with urlopen(requisicao, timeout=5) as resposta:
+        with urlopen(requisicao, timeout=JEV_TIMEOUT_SEGUNDOS) as resposta:
             respostas = json.load(resposta)["answers"]
         scores = {}
         for nome in perguntas:

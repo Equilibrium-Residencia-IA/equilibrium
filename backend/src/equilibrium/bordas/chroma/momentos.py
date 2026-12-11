@@ -21,6 +21,9 @@ from equilibrium.integracoes import armazenamento
 
 Embed = Callable[[list[str]], list[list[float]]]
 
+# Nome da coleção Chroma onde os Momentos são persistidos.
+COLECAO_MOMENTOS = "momentos"
+
 # Teto de resultados da busca semântica: evita carregar a coleção inteira.
 _MAX_BUSCA_SEMANTICA = 50
 
@@ -97,7 +100,7 @@ class MomentoRepoChroma:
     def __init__(
         self, colecao: chromadb.Collection | None = None, embed: Embed | None = None
     ) -> None:
-        self._colecao = colecao or armazenamento.abrir_colecao(nome="momentos")
+        self._colecao = colecao or armazenamento.abrir_colecao(nome=COLECAO_MOMENTOS)
         self._embed = embed or armazenamento.embed
 
     def _por_id(self, momento_id: str) -> tuple[str, dict] | None:

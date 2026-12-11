@@ -4,6 +4,7 @@ O .env fica na raiz do repositório e é carregado aqui, uma vez. Os caminhos as
 instalação editável (pip install -e ./backend), em que o código roda direto de src/.
 """
 
+import os
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -16,3 +17,6 @@ RAG_DOCS_DIR = PROJETO_DIR / "rag" / "docs"       # documentos da base de conhec
 
 DADOS_DIR.mkdir(parents=True, exist_ok=True)
 load_dotenv(PROJETO_DIR / ".env")
+
+# Modelo padrão da Groq para os agentes; sobrescrevível por GROQ_MODELO no ambiente.
+GROQ_MODELO = os.getenv("GROQ_MODELO", "openai/gpt-oss-120b")
