@@ -1,0 +1,11 @@
+# Evita enviar ambiente local e dados para o contexto de build.
+.git/
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+backend/dados/
+docs/
+output/
+app/
+qa/

@@ -1,6 +1,6 @@
-# Serviços persistentes para desenvolvimento local (E2/E3/E5).
-# Em produção, o deploy usa Docker Compose no Dokploy (docs/arquitetura-backend.md §7);
-# aqui só os bancos e o broker, expostos apenas em localhost. API e worker rodam no venv.
+# Ambiente de desenvolvimento (Dokploy): banco, broker, API e worker.
+# Em produção, o deploy também usa Docker Compose no Dokploy (docs/arquitetura-backend.md §7),
+# mas com credenciais por env e sem expor banco/broker. Aqui é dev: portas expostas.
 services:
   postgres:
     image: postgres:17
@@ -31,6 +31,42 @@ services:
       timeout: 5s
       retries: 10
 
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      AMBIENTE: dev
+      DATABASE_URL: postgresql://equilibrium:equilibrium@postgres:5432/equilibrium
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2f
+    ports:
+      - "8000:8000"
+    volumes:
+      - dados:/app/backend/dados
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: python backend/scripts/worker.py
+    environment:
+      AMBIENTE: dev
+      DATABASE_URL: postgresql://equilibrium:equilibrium@postgres:5432/equilibrium
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2f
+    volumes:
+      - dados:/app/backend/dados
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
 volumes:
   pgdata:
   rabbitmqdata:
+  dados:
