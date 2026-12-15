@@ -6,6 +6,7 @@ from dataclasses import replace
 from typing import Annotated
 
 from fastapi import Depends, Header, Request
+from pydantic import BaseModel
 
 from equilibrium.bordas.erros import NaoAutorizado
 from equilibrium.dominio import tipos as t
@@ -40,3 +41,7 @@ def obter_repo(request: Request) -> ChatRepo:
 
 ContextoDep = Annotated[t.Contexto, Depends(obter_contexto)]
 RepoDep = Annotated[ChatRepo, Depends(obter_repo)]
+
+
+class RevisaoRequest(BaseModel):
+    revisao: int

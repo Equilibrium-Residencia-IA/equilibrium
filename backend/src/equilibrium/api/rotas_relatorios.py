@@ -13,7 +13,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from equilibrium.api.deps import obter_contexto
+from equilibrium.api.deps import ContextoDep
 from equilibrium.bordas.erros import NaoEncontrado
 from equilibrium.dominio import tipos as t
 from equilibrium.dominio.portas import JobRepo
@@ -29,7 +29,6 @@ def job_repo(request: Request) -> JobRepo:
     return repo
 
 
-ContextoDep = Annotated[t.Contexto, Depends(obter_contexto)]
 JobRepoDep = Annotated[JobRepo, Depends(job_repo)]
 
 

@@ -22,9 +22,8 @@ load_dotenv()
 
 _SEGREDO_DEV = "dev-secret"
 SEGREDO = os.getenv("JWT_SECRET") or _SEGREDO_DEV
-# Falha fechada para ambiente explicitamente não-dev (produção, homologação ou valor
-# desconhecido). Ausente = dev, mesma convenção do resto do código (os.getenv("AMBIENTE", "dev")).
-if os.getenv("AMBIENTE", "dev") != "dev" and (not SEGREDO.strip() or SEGREDO == _SEGREDO_DEV):
+# Falha fechada quando AMBIENTE != "dev" (produção, homologação, ausente ou desconhecido).
+if os.getenv("AMBIENTE") != "dev" and (not SEGREDO.strip() or SEGREDO == _SEGREDO_DEV):
     raise RuntimeError("JWT_SECRET ausente ou inválido: defina um segredo forte antes de subir a API.")
 ALGORITMO = "HS256"
 VALIDADE = timedelta(minutes=15)
