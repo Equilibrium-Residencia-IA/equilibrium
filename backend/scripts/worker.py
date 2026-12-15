@@ -19,7 +19,7 @@ import psycopg
 # Permite rodar o script mesmo sem "pip install -e ./backend".
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from equilibrium.agentes.analise.agente import gerar_observacoes_do_job  # noqa: E402
+from equilibrium.relatorios.sintese import gerar_observacoes_do_job  # noqa: E402
 from equilibrium.bordas.broker.rabbitmq import BrokerRabbitMQ  # noqa: E402
 from equilibrium.bordas.broker.reconciliador import reconciliar  # noqa: E402
 from equilibrium.bordas.broker.worker import (  # noqa: E402
