@@ -6,6 +6,7 @@ import os
 from typing import Any, Callable
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from equilibrium.api import erros
 from equilibrium.api.middleware import CorrelacaoMiddleware
@@ -65,6 +66,17 @@ def criar_app(
     app.state.resolver_identidade = resolver or resolver_padrao
     erros.registrar_handlers(app)
     app.add_middleware(CorrelacaoMiddleware)
+    origens_raw = (os.getenv("CORS_ORIGINS") or "").strip()
+    origens = [o.strip() for o in origens_raw.split(",") if o.strip()] if origens_raw else (
+        ["*"] if os.getenv("AMBIENTE", "dev") == "dev" else []
+    )
+    if origens:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origens,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
     app.include_router(router)
     app.include_router(saude_router)
     app.include_router(perfil_router)
