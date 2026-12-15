@@ -244,7 +244,7 @@ class TestApiCorrecoes(unittest.TestCase):
 
     def test_editar_trecho_reclassifica_e_cliente_nao_define_rotulos(self):
         r = self.client.patch("/v1/momentos/mom-1", headers=self.auth,
-                              json={"revisao": 2, "trecho_original": "trecho novo", "estado_classificacao": "sem_rotulo"})
+                              json={"revisao": 1, "trecho_original": "trecho novo", "estado_classificacao": "sem_rotulo"})
         self.assertEqual(r.status_code, 200, r.text)
         self.assertEqual(r.json()["estado_classificacao"], "classificada")
         self.assertEqual(self.classificacao.trechos, ["trecho novo"])
@@ -252,11 +252,11 @@ class TestApiCorrecoes(unittest.TestCase):
     def test_reclassificacao_com_falha_salva_lista_vazia_indisponivel(self):
         self.classificacao.classificar = lambda _t: 1 / 0
         r = self.client.patch("/v1/momentos/mom-1", headers=self.auth,
-                              json={"revisao": 2, "trecho_original": "trecho novo"})
+                              json={"revisao": 1, "trecho_original": "trecho novo"})
         self.assertEqual((r.json()["estado_classificacao"], r.json()["emocoes"]), ("indisponivel", []))
 
     def test_editar_categoria_preserva_rotulos(self):
-        r = self.client.patch("/v1/momentos/mom-1", headers=self.auth, json={"revisao": 2, "categoria": "relacoes"})
+        r = self.client.patch("/v1/momentos/mom-1", headers=self.auth, json={"revisao": 1, "categoria": "relacoes"})
         self.assertEqual(r.json()["estado_classificacao"], "sem_rotulo")
         self.assertEqual(self.classificacao.trechos, [])
 
