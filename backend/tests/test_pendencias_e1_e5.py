@@ -87,9 +87,9 @@ class TestLeituraConsistente(unittest.TestCase):
 
     def test_mudancas_seguidas_falham_sem_publicar_contagem_parcial(self):
         self.preparar(99)
-        worker.processar_job(self.jobs, self.momentos, self.relatorio.job_id, acoes=self.acoes)
+        with self.assertRaises(worker.LeituraInconsistente):
+            worker.processar_job(self.jobs, self.momentos, self.relatorio.job_id, acoes=self.acoes)
         self.assertEqual(self.momentos.leituras, worker.TENTATIVAS_LEITURA)
-        self.assertEqual(self.jobs.jobs[self.relatorio.job_id]["estado"], "falhou")
         self.assertNotIn(self.relatorio.job_id, self.jobs.relatorios)
 
     def test_sem_acoes_mantem_o_comportamento_anterior(self):
