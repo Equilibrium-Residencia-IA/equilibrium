@@ -24,7 +24,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from equilibrium.api.deps import obter_contexto, obter_repo
+from equilibrium.api.deps import ContextoDep, obter_repo
 from equilibrium.apoio.servico import validar_elegibilidade
 from equilibrium.bordas.provedores import provedor_habilitado
 from equilibrium.dominio import tipos as t
@@ -33,7 +33,6 @@ from equilibrium.dominio.portas import ChatRepo
 router = APIRouter()
 _LOG = logging.getLogger("equilibrium.apoio")
 
-ContextoDep = Annotated[t.Contexto, Depends(obter_contexto)]
 RepoDep = Annotated[ChatRepo, Depends(obter_repo)]
 
 # Configuração (§4): validade proposta de 15 minutos e um limite simples por usuário.
@@ -65,6 +64,7 @@ class ApoioResposta(BaseModel):
 
 class LimitadorPorUsuario:
     """Janela deslizante em memória. Basta para o servidor único da primeira versão (§7)."""
+    # shortcut: contador em memória por processo, migrar para Postgres ao escalar >1 réplica com HABILITAR_PLACES=true
 
     def __init__(self, limite: int = LIMITE_BUSCAS, janela_segundos: int = LIMITE_JANELA_SEGUNDOS):
         self.limite, self.janela = limite, janela_segundos
@@ -82,6 +82,8 @@ class LimitadorPorUsuario:
             while fila and agora - fila[0] > self.janela:
                 fila.popleft()
             if len(fila) >= self.limite:
+                if not fila:
+                    del self._chamadas[usuario_id]
                 return False
             fila.append(agora)
             return True

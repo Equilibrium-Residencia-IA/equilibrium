@@ -63,9 +63,10 @@ def criar_app(
     app.state.onboarding_repo = onboarding_repo
     app.state.limitador_apoio = LimitadorPorUsuario()
     app.state.turno_service = turno_service or turno_provisorio
+    supabase_url = (os.getenv("SUPABASE_AUTH_URL") or "").strip()
     if resolver is not None:
         app.state.resolver_identidade = resolver
-    elif (supabase_url := os.getenv("SUPABASE_AUTH_URL")) is not None:
+    elif supabase_url:
         app.state.resolver_identidade = criar_resolvedor_supabase(supabase_url)
     else:
         app.state.resolver_identidade = resolver_padrao
@@ -79,7 +80,8 @@ def criar_app(
     app.include_router(acoes_router)
     app.include_router(apoio_router)
     app.include_router(onboarding_router)
-    app.include_router(auth_router)
+    if not supabase_url:
+        app.include_router(auth_router)
     return app
 
 
@@ -146,8 +148,6 @@ def criar_app_producao() -> FastAPI:
         transacao_perfil=transacao_perfil,
         escrita_momentos=escrita_momentos,
     )
-    if servico is None:
-        raise RuntimeError("Serviço de turno real é obrigatório em produção.")
     return criar_app(
         repo=chat, perfil_repo=perfil, momento_repo=momentos, job_repo=JobRepoPostgres(),
         turno_service=servico, acao_repo=acoes, classificacao=classificacao, places=PlacesGoogle(),

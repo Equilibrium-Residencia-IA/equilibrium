@@ -152,7 +152,13 @@ def enviar_turno(
     contexto_turno = replace(
         contexto, conversa_id=conversa_id, turno_id=turno.id, data_local=turno.data_local
     )
-    decisao = turno_service(contexto_turno, mensagem)
+    try:
+        decisao = turno_service(contexto_turno, mensagem)
+    except Exception:
+        repo.concluir_turno(
+            turno.id, None, "", (), codigo="turno_falhou", mensagem_usuario=mensagem
+        )
+        raise
     return _concluir(
         repo, contexto_turno, turno, mensagem, decisao, turno_service, reconciliador
     )

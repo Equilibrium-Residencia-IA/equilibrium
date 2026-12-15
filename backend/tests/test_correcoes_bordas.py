@@ -267,7 +267,7 @@ class TestSegredoJwt(unittest.TestCase):
 
         self.addCleanup(importlib.reload, identidade)
         with patch("dotenv.load_dotenv"):
-            for ambiente in ({"AMBIENTE": "producao"}, {"AMBIENTE": "homologacao"},
+            for ambiente in ({}, {"AMBIENTE": "producao"}, {"AMBIENTE": "homologacao"},
                              {"AMBIENTE": "desconhecido"}):
                 for segredo in ({}, {"JWT_SECRET": " "}, {"JWT_SECRET": "dev-secret"}):
                     with self.subTest(ambiente=ambiente, segredo=segredo), patch.dict(

@@ -13,7 +13,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from equilibrium.api.deps import obter_contexto
+from equilibrium.api.deps import ContextoDep, RevisaoRequest
 from equilibrium.bordas.erros import Conflito, NaoEncontrado
 from equilibrium.dominio import tipos as t
 from equilibrium.dominio.portas import MomentoRepo
@@ -29,7 +29,6 @@ def momento_repo(request: Request) -> MomentoRepo:
     return repo
 
 
-ContextoDep = Annotated[t.Contexto, Depends(obter_contexto)]
 MomentoRepoDep = Annotated[MomentoRepo, Depends(momento_repo)]
 
 
@@ -68,10 +67,6 @@ class EditarMomentoRequest(BaseModel):
     data_do_acontecimento: date | None = None
     data_do_registro: date | None = None
     # Classificação e emoções não são editáveis pelo cliente: são inferência do JEV (§4).
-
-
-class RevisaoRequest(BaseModel):
-    revisao: int
 
 
 # --- Rotas ---------------------------------------------------------------

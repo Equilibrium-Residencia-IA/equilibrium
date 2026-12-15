@@ -12,7 +12,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
-from equilibrium.api.deps import obter_contexto
+from equilibrium.api.deps import ContextoDep, RevisaoRequest
 from equilibrium.dominio import tipos as t
 from equilibrium.dominio.portas import PerfilRepo
 
@@ -27,7 +27,6 @@ def perfil_repo(request: Request) -> PerfilRepo:
     return repo
 
 
-ContextoDep = Annotated[t.Contexto, Depends(obter_contexto)]
 PerfilRepoDep = Annotated[PerfilRepo, Depends(perfil_repo)]
 
 
@@ -71,10 +70,6 @@ class EditarMemoriaRequest(BaseModel):
     estado: t.EstadoMemoria | None = None
     prioritario: bool | None = None
     chave_semantica: str | None = None
-
-
-class RevisaoRequest(BaseModel):
-    revisao: int
 
 
 # --- Rotas ---------------------------------------------------------------

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from equilibrium.autenticacao import local as auth_local
 
@@ -11,8 +11,8 @@ router = APIRouter(prefix="/v1/auth", tags=["auth"])
 
 
 class CredenciaisPayload(BaseModel):
-    email: str
-    senha: str
+    email: str = Field(min_length=3, max_length=254)
+    senha: str = Field(min_length=8, max_length=128)
 
 
 class RefreshPayload(BaseModel):
