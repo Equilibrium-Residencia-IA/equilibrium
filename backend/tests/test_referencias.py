@@ -125,6 +125,21 @@ class TestIndiceVersionado(unittest.TestCase):
         self.assertEqual(self.ponteiro.reverter(), "referencias_antigo")
         self.assertEqual(self.ponteiro.ler()["anterior"], nome)
 
+    def test_reverter_atomico_preserva_ponteiro_em_falha_no_replace(self):
+        from pathlib import Path
+        from unittest.mock import patch
+
+        self.ponteiro.ativar("referencias_antigo")
+        self.ponteiro.ativar("referencias_novo")
+        conteudo_antes = self.ponteiro.caminho.read_text(encoding="utf-8")
+
+        with patch.object(Path, "replace", side_effect=OSError("falha simulada")):
+            with self.assertRaises(OSError):
+                self.ponteiro.reverter()
+
+        self.assertEqual(self.ponteiro.caminho.read_text(encoding="utf-8"), conteudo_antes)
+        self.assertEqual(self.ponteiro.ativa(), "referencias_novo")
+
     def test_resposta_do_agente_recebe_a_fonte_pela_ferramenta(self):
         self.indexador.construir_validar_ativar()
         modelo = ModeloRoteirizado(roteiro=[

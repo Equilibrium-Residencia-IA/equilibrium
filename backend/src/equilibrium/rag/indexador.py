@@ -32,24 +32,27 @@ class Ponteiro:
     def ativa(self) -> str | None:
         return self.ler().get("ativa")
 
+    def _gravar(self, dados: dict) -> None:
+        self.caminho.parent.mkdir(parents=True, exist_ok=True)
+        temporario = self.caminho.with_suffix(".tmp")
+        temporario.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporario.replace(self.caminho)  # troca atômica
+
     def ativar(self, colecao: str) -> None:
         atual = self.ler()
         novo = {"ativa": colecao, "anterior": atual.get("ativa"), "ativado_em": datetime.now(UTC).isoformat()}
         if atual.get("ativa") == colecao:
             novo["anterior"] = atual.get("anterior")
-        self.caminho.parent.mkdir(parents=True, exist_ok=True)
-        temporario = self.caminho.with_suffix(".tmp")
-        temporario.write_text(json.dumps(novo, ensure_ascii=False, indent=2), encoding="utf-8")
-        temporario.replace(self.caminho)  # troca atômica
+        self._gravar(novo)
 
     def reverter(self) -> str:
         atual = self.ler()
         if not atual.get("anterior"):
             raise ValueError("não há índice anterior para reverter")
-        self.caminho.write_text(json.dumps({
+        self._gravar({
             "ativa": atual["anterior"], "anterior": atual.get("ativa"),
             "ativado_em": datetime.now(UTC).isoformat(),
-        }, ensure_ascii=False, indent=2), encoding="utf-8")
+        })
         return atual["anterior"]
 
 
