@@ -42,7 +42,7 @@ def avaliar(buscar: Busca, no_escopo: Iterable[tuple[str, set[str], str]], fora:
         if pos != 1:
             erros.append({"pergunta": pergunta, "posicao": pos, "esperadas": sorted(esperadas),
                           "primeira": achados[0][0] if achados else None})
-    fora_scores = [(buscar(p) or [(None, 0.0)])[0][1] for p in fora]
+    fora_scores = [((ach := buscar(p)) and ach[0][1]) or 0.0 for p in fora]
 
     def resumo(pos: list[int | None]) -> dict:
         n = len(pos) or 1
@@ -129,7 +129,7 @@ def main(argv: list[str]) -> int:
         return 1
     no_escopo, fora = _perguntas()
     indice = IndiceReferencias(cliente_padrao(), armazenamento.embed, ponteiro, min_score=-1.0)
-    resultados = {"Índice Markdown (novo)": avaliar(busca_indice_novo(indice, gerador), no_escopo, fora)}
+    resultados: dict[str, dict | None] = {"Índice Markdown (novo)": avaliar(busca_indice_novo(indice, gerador), no_escopo, fora)}
     antigo = busca_indice_antigo(gerador)
     resultados["Índice PDF (linha de base)"] = avaliar(antigo, no_escopo, fora) if antigo else None
 

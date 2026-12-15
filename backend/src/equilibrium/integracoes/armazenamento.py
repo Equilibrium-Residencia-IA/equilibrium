@@ -8,8 +8,10 @@
 """
 
 import json
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
+from typing import Any, cast
 
 import chromadb
 
@@ -56,7 +58,7 @@ def gravar(colecao: chromadb.Collection, entrada: Entrada) -> None:
     colecao.add(
         ids=[entrada["id"]],
         documents=[entrada["resumo"]],
-        embeddings=embed([entrada["resumo"]]),
+        embeddings=cast(Any, embed([entrada["resumo"]])),
         metadatas=[
             {
                 "registrado_em": entrada["registrado_em"],
@@ -72,7 +74,7 @@ def gravar(colecao: chromadb.Collection, entrada: Entrada) -> None:
     )
 
 
-def _montar_entrada(id_: str, resumo: str, meta: dict) -> Entrada:
+def _montar_entrada(id_: str, resumo: str, meta: Mapping[str, Any]) -> Entrada:
     return {
         "id": id_,
         "registrado_em": meta["registrado_em"],
@@ -93,7 +95,7 @@ def listar(colecao: chromadb.Collection) -> list[Entrada]:
     dados = colecao.get(include=["documents", "metadatas"])
     entradas = [
         _montar_entrada(id_, doc, meta)
-        for id_, doc, meta in zip(dados["ids"], dados["documents"], dados["metadatas"])
+        for id_, doc, meta in zip(dados["ids"], dados["documents"] or [], dados["metadatas"] or [])
     ]
     return sorted(entradas, key=lambda e: e["registrado_em"])
 
@@ -128,15 +130,15 @@ def buscar(
     if colecao.count() == 0:
         return []
     resultado = colecao.query(
-        query_embeddings=embed([consulta]),
+        query_embeddings=cast(Any, embed([consulta])),
         n_results=top_k,
         where=_filtro(desde, ate, categoria),
         include=["documents", "metadatas", "distances"],
     )
     ids = resultado["ids"][0]
-    docs = resultado["documents"][0]
-    metas = resultado["metadatas"][0]
-    distancias = resultado["distances"][0]
+    docs = (resultado["documents"] or [[]])[0]
+    metas = (resultado["metadatas"] or [[]])[0]
+    distancias = (resultado["distances"] or [[]])[0]
     if not (len(ids) == len(docs) == len(metas) == len(distancias)):
         raise RuntimeError(f"Chroma retornou listas de tamanhos inconsistentes: ids={len(ids)}, docs={len(docs)}, metas={len(metas)}, dist={len(distancias)}")
     achados = [

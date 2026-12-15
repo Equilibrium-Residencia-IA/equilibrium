@@ -280,9 +280,9 @@ class ServicoTurno:
                 ativos = list(self.perfil.listar(ctx.usuario_id, "ativo"))
             except Exception:  # noqa: BLE001
                 return efeitos, incerto, True
-            for proposta in coletor.memorias:
+            for proposta_mem in coletor.memorias:
                 try:
-                    efeito = self._confirmar_memoria(ctx, proposta, ativos)
+                    efeito = self._confirmar_memoria(ctx, proposta_mem, ativos)
                 except Exception as erro:  # noqa: BLE001
                     _LOG.warning("turno=%s perfil_falhou=%s", ctx.turno_id, type(erro).__name__)
                     falhou = True
@@ -357,7 +357,8 @@ class ServicoTurno:
                     return None  # requer_esclarecimento: Perfil anterior preservado
                 novo = perfil.editar(ctx.usuario_id, atual.id, atual.revisao,
                                      {"texto": proposta.texto, "declarado_em": proposta.declarado_em})
-                tipo, operacao = "memoria_perfil_atualizada", "atualizar"
+                tipo: t.TipoEfeito = "memoria_perfil_atualizada"
+                operacao: t.OperacaoAcao = "atualizar"
                 payload = {"texto_anterior": atual.texto,
                            "declarado_em_anterior": atual.declarado_em.isoformat() if atual.declarado_em else None,
                            "revisao_sincronizacao_anterior": atual.revisao_sincronizacao}
@@ -366,7 +367,9 @@ class ServicoTurno:
                     id=proposta.acao_id, usuario_id=ctx.usuario_id, tipo="contexto", texto=proposta.texto,
                     origem="chat", declarado_em=proposta.declarado_em,
                 ))
-                tipo, operacao, payload = "memoria_perfil_criada", "criar", {}
+                tipo = "memoria_perfil_criada"
+                operacao = "criar"
+                payload = {}
             efeito = t.Efeito(acao_id=proposta.acao_id, tipo=tipo, recurso_id=novo.id, resumo=novo.texto,
                               desfazivel=True)
             acoes.registrar(t.Acao(

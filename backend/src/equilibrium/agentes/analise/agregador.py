@@ -5,7 +5,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
-from typing import Callable
+from typing import Any, Callable, cast
 
 from equilibrium.guardrails.integracao import motivo_bloqueio
 from equilibrium.schema import CATEGORIAS, Categoria, Entrada, GRUPOS
@@ -95,8 +95,8 @@ def agregar(
     periodo_fim: str,
     observacoes: str = "",
 ) -> Relatorio:
-    frequencia_grupos = {grupo: 0 for grupo in GRUPOS}
-    frequencia_categorias = {categoria: 0 for categoria in CATEGORIAS}
+    frequencia_grupos: dict[Any, int] = {grupo: 0 for grupo in GRUPOS}
+    frequencia_categorias: dict[Any, int] = {categoria: 0 for categoria in CATEGORIAS}
     total_conflitos = 0
 
     selecionadas = filtrar_por_periodo(entradas, periodo_inicio, periodo_fim)
@@ -113,8 +113,8 @@ def agregar(
         "periodo_inicio": periodo_inicio,
         "periodo_fim": periodo_fim,
         "total_entradas": len(selecionadas),
-        "frequencia_grupos": frequencia_grupos,
-        "frequencia_categorias": frequencia_categorias,
+        "frequencia_grupos": cast(Any, frequencia_grupos),
+        "frequencia_categorias": cast(Any, frequencia_categorias),
         "total_conflitos": total_conflitos,
         "observacoes": observacoes,
         "gerado_em": agora,
