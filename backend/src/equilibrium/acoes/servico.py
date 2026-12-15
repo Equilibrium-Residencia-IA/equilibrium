@@ -54,6 +54,7 @@ def _desfazer_perfil(repo: PerfilRepo, contexto: t.Contexto, acao: t.Acao) -> No
         repo.editar(contexto.usuario_id, acao.alvo_id, atual.revisao, {
             "texto": acao.payload["texto_anterior"],
             "declarado_em": datetime.fromisoformat(anterior).date() if anterior else None,
+            "revisao_sincronizacao": acao.payload.get("revisao_sincronizacao_anterior"),
         })
 
 
