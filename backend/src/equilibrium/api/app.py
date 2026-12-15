@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from typing import Callable
+from typing import Any, Callable
 
 from fastapi import FastAPI
 
@@ -129,6 +129,7 @@ def criar_app_producao() -> FastAPI:
     momentos = criar_momento_repo()
     escrita_momentos = criar_escrita_momentos()
     backend_refs = os.getenv("REFERENCIAS_BACKEND")
+    referencias: Any
     if backend_refs is None or backend_refs == "chroma":
         referencias = IndiceReferencias(cliente_padrao(), armazenamento.embed)
     elif backend_refs == "pgvector":

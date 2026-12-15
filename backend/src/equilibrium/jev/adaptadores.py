@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Callable
+from typing import Literal, cast
 
 from equilibrium.dominio import tipos as t
 from equilibrium.jev.classificador import classificar_emocoes
@@ -71,7 +72,7 @@ class ClassificacaoJEV:
             return "indisponivel", []
         if estado not in ("classificada", "sem_rotulo", "indisponivel"):
             return "indisponivel", []
-        return estado, list(emocoes)
+        return cast(Literal["classificada", "sem_rotulo", "indisponivel"], estado), list(emocoes)
 
 
 def classificacao_jev_padrao() -> ClassificacaoJEV:

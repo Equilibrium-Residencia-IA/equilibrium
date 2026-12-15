@@ -9,7 +9,7 @@ from equilibrium.dominio.portas import ChatRepo
 
 def _conflito(mensagem: str, codigo: str) -> Conflito:
     erro = Conflito(mensagem)
-    erro.codigo = codigo
+    setattr(erro, "codigo", codigo)
     return erro
 
 

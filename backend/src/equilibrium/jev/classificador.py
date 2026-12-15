@@ -1,6 +1,7 @@
 """Classifica emoções expressas pelo autor em um trecho do diário."""
 
 import logging
+from typing import cast
 
 from equilibrium.jev.cliente import consultar_noul
 from equilibrium.schema import EmocaoDetectada, GrupoEmocao
@@ -83,7 +84,7 @@ def classificar_emocoes(texto: str) -> tuple[str, list[EmocaoDetectada]]:
     if not texto:
         raise ValueError("Texto vazio: não há o que classificar.")
 
-    scores = consultar_noul(texto, _PERGUNTAS, criterios=_CRITERIOS)
+    scores = consultar_noul(texto, cast(dict[str, str], _PERGUNTAS), criterios=_CRITERIOS)
     if scores is None:
         _LOG.warning("Classificação de emoções pelo JEV indisponível.")
         return "indisponivel", []

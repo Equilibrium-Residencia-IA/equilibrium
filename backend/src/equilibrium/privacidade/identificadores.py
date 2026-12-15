@@ -140,7 +140,7 @@ def _remover(texto: str, marcar: _Marcadores) -> str:
 
     texto = _ENDERECO.sub(lambda m: marcar("LOCAL", m[0]), texto)
     for tipo, padrao in _FORMATOS:
-        texto = padrao.sub(lambda m, t=tipo: marcar(t, m[0]), texto)
+        texto = padrao.sub(lambda m: marcar(tipo, m[0]), texto)
 
     # Capitalizadas no meio da frase entram como nomes conhecidos: valem também no início.
     conhecidos = {

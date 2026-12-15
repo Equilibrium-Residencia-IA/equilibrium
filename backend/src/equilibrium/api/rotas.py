@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Sequence
 from datetime import date
-from typing import Annotated, Callable
+from typing import Annotated, Any, Callable, cast
 
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
@@ -137,10 +138,10 @@ def _hash_corpo(corpo: BaseModel) -> str:
 
 
 def _erro_codigo(
-    request_id: str, codigo: t.CodigoTurno, turno_id: str | None, efeitos: list | tuple = ()
+    request_id: str, codigo: t.CodigoTurno, turno_id: str | None, efeitos: Sequence[Any] = ()
 ) -> JSONResponse:
     """Erro técnico do turno. Em reconciliação e falha, leva os efeitos já confirmados (§3)."""
-    corpo = {
+    corpo: dict[str, Any] = {
         "codigo": codigo,
         "mensagem": _MENSAGENS_CODIGO_TURNO[codigo],
         "request_id": request_id,
@@ -185,7 +186,7 @@ def substituir_chat(
     corpo: SubstituirChatRequest, contexto: ContextoDep, repo: RepoDep
 ) -> ConversaResposta:
     """Cria ou substitui a conversa ativa (conflito de estado → 409)."""
-    conversa = repo.substituir(contexto.usuario_id, corpo.conversa_esperada, corpo.confirmar_exclusao)
+    conversa = repo.substituir(contexto.usuario_id, cast(str, corpo.conversa_esperada), corpo.confirmar_exclusao)
     return ConversaResposta.model_validate(conversa)
 
 
