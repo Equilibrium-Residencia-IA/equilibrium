@@ -115,7 +115,11 @@ def editar_momento(
     }
     if "trecho_original" in campos:
         atual = repo.obter(contexto.diario_id, id)
-        if atual is not None and atual.trecho_original != campos["trecho_original"]:
+        if atual is None:
+            raise NaoEncontrado("momento não encontrado")
+        if atual.revisao != corpo.revisao:
+            raise Conflito("revisão divergente")
+        if atual.trecho_original != campos["trecho_original"]:
             # Editar o trecho invalida os rótulos antigos e reclassifica a nova revisão (§4).
             # Sem classificador ou com falha: lista vazia e `indisponivel`.
             campos["estado_classificacao"], campos["emocoes"] = _reclassificar(

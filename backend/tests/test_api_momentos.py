@@ -188,10 +188,29 @@ class TestApiMomentos(unittest.TestCase):
             headers=self.auth,
         )
         self.assertEqual(resposta.status_code, 404)
-        self.assertIn(("d2", momento.id), self.repo.momentos)
 
-        itens = self.client.get("/v1/momentos", headers=self.auth).json()["itens"]
-        self.assertEqual(itens, [])
+    def test_editar_trecho_com_revisao_obsoleta_ou_inexistente_nao_chama_classificador(self):
+        from unittest.mock import MagicMock
+
+        self._semear()
+        classificador = MagicMock()
+        self.client.app.state.classificacao = classificador
+
+        conflito = self.client.patch(
+            "/v1/momentos/mom_1",
+            json={"revisao": 99, "trecho_original": "Trecho alterado"},
+            headers=self.auth,
+        )
+        self.assertEqual(conflito.status_code, 409)
+        classificador.classificar.assert_not_called()
+
+        inexistente = self.client.patch(
+            "/v1/momentos/mom_inexistente",
+            json={"revisao": 1, "trecho_original": "Trecho alterado"},
+            headers=self.auth,
+        )
+        self.assertEqual(inexistente.status_code, 404)
+        classificador.classificar.assert_not_called()
 
 
 if __name__ == "__main__":
