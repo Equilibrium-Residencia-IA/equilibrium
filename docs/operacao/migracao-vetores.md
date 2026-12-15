@@ -16,10 +16,10 @@ Procedimento operacional para ambientes locais ou de homologação. Não assume 
 
 ## 2. Migrações de Schema
 
-Execute as migrações pendentes no PostgreSQL.
+Execute as migrações pendentes no PostgreSQL. Sem `--pgvector`, um PostgreSQL sem a extensão disponível operando com Chroma adia as migrações `0008` e `0009`. Antes do corte, prepare o schema vetorial com `--pgvector`. O backend `postgres` para Momentos ou `pgvector` para referências exige a extensão ativa.
 
 ```bash
-PYTHONPATH=backend/src python backend/scripts/migrar.py
+PYTHONPATH=backend/src python backend/scripts/migrar.py --pgvector
 ```
 
 ## 3. Referências (`REFERENCIAS_BACKEND`)
