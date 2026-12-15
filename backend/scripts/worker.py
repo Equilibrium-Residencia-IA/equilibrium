@@ -48,8 +48,9 @@ def _publicador(job_repo) -> None:
             total = publicar_pendentes(job_repo, broker)
             if total:
                 evento(_logger, "worker.publicados", total=total)
-        except Exception:
-            evento(_logger, "worker.publicador_falhou")
+        except Exception as exc:
+            evento(_logger, "worker.publicador_falhou", erro=type(exc).__name__)
+            broker.fechar()
         time.sleep(INTERVALO_PUBLICADOR)
 
 
@@ -61,8 +62,9 @@ def _reconciliador(job_repo) -> None:
             total = reconciliar(job_repo, broker)
             if total:
                 evento(_logger, "worker.republicados", total=total)
-        except Exception:
-            evento(_logger, "worker.reconciliador_falhou")
+        except Exception as exc:
+            evento(_logger, "worker.reconciliador_falhou", erro=type(exc).__name__)
+            broker.fechar()
         time.sleep(INTERVALO_RECONCILIADOR)
 
 

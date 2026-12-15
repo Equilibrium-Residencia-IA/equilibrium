@@ -10,6 +10,9 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any
 
+import psycopg
+from psycopg_pool import PoolTimeout
+
 from equilibrium.bordas.erros import Conflito
 from equilibrium.bordas.logs import configurar_logger, evento
 from equilibrium.dominio import tipos as t
@@ -17,20 +20,26 @@ from equilibrium.dominio import tipos as t
 _logger = configurar_logger(__name__)
 
 
+def _publicar_lote(job_repo, broker, job_ids) -> int:
+    """Publica um lote de jobs e marca cada um como enviado; fecha o broker se falhar."""
+    publicados = 0
+    for job_id in job_ids:
+        try:
+            broker.publicar(job_id)
+        except Exception:
+            broker.fechar()
+            continue
+        job_repo.marcar_enviada(job_id)
+        publicados += 1
+    return publicados
+
+
 def publicar_pendentes(job_repo, broker) -> int:
     """Publica as mensagens pendentes da outbox e as marca como enviadas.
 
     Falha de publicação mantém a mensagem pendente para nova tentativa.
     """
-    publicados = 0
-    for job_id in job_repo.obter_outbox_pendente():
-        try:
-            broker.publicar(job_id)
-        except Exception:
-            continue
-        job_repo.marcar_enviada(job_id)
-        publicados += 1
-    return publicados
+    return _publicar_lote(job_repo, broker, job_repo.obter_outbox_pendente())
 
 
 # Quantas vezes o worker relê o período quando o diário muda durante a leitura.
@@ -84,11 +93,8 @@ def processar_job(
     except Conflito:
         # Perdeu a concessão: o token vigente é de outra tentativa.
         return
-    except LeituraInconsistente:
-        try:
-            job_repo.falhar(job_id, token, "leitura_inconsistente")
-        except Conflito:
-            return
+    except (psycopg.OperationalError, PoolTimeout, LeituraInconsistente):
+        raise
     except Exception:
         try:
             job_repo.falhar(job_id, token, "erro_interno")
