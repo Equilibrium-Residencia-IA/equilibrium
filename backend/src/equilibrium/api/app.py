@@ -115,9 +115,20 @@ def criar_app_producao() -> FastAPI:
 
     chat, acoes, perfil = ChatRepoPostgres(), AcaoRepoPostgres(), PerfilRepoPostgres()
     momentos = MomentoRepoChroma()
+    backend_refs = os.getenv("REFERENCIAS_BACKEND")
+    if backend_refs is None or backend_refs == "chroma":
+        referencias = IndiceReferencias(cliente_padrao(), armazenamento.embed)
+    elif backend_refs == "pgvector":
+        from equilibrium.rag.referencias_pgvector import IndiceReferenciasPgvector
+        from equilibrium.rag.repositorio_pgvector import RepositorioPgvector
+
+        referencias = IndiceReferenciasPgvector(RepositorioPgvector(), armazenamento.embed)
+    else:
+        raise ValueError(f"REFERENCIAS_BACKEND desconhecido: {backend_refs!r}")
+
     servico = ServicoTurno(
         chat=chat, acoes=acoes, momentos=momentos, perfil=perfil, triagem=triagem,
-        classificacao=classificacao, referencias=IndiceReferencias(cliente_padrao(), armazenamento.embed),
+        classificacao=classificacao, referencias=referencias,
         modelo=_modelo,
         limites=Limites(prazo_turno_segundos=float(os.getenv("PRAZO_TURNO_SEGUNDOS", "60"))),
         minimizar=os.getenv("MINIMIZAR_GROQ", "0") == "1",

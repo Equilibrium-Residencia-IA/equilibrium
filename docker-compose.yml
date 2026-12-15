@@ -3,7 +3,7 @@
 # mas com credenciais por env e sem expor banco/broker. Aqui é dev: portas expostas.
 services:
   postgres:
-    image: postgres:17
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: equilibrium
       POSTGRES_PASSWORD: equilibrium
@@ -52,6 +52,7 @@ services:
       PRAZO_MODELO_SEGUNDOS: ${PRAZO_MODELO_SEGUNDOS:-30}
       TENTATIVAS_MODELO: ${TENTATIVAS_MODELO:-2}
       PRAZO_TURNO_SEGUNDOS: ${PRAZO_TURNO_SEGUNDOS:-60}
+      REFERENCIAS_BACKEND: ${REFERENCIAS_BACKEND:-chroma}
     ports:
       - "8000:8000"
     volumes:
