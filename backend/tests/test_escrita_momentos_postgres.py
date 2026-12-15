@@ -177,3 +177,52 @@ class TestEscritaMomentosPostgres(unittest.TestCase):
         self.assertIsNone(self._estado_acao(acao_patch.id))
         self.assertEqual(self._momento_db(momento.id), ("Resumo original", 1))
         self.assertEqual(self._revisao_diario(), rev_apos_criar)
+
+    def test_retry_sequencial_editar_confirmado_retorna_momento_sem_recalcular(self):
+        momento = self._momento(resumo="Resumo original", revisao=1)
+        self.escrita.criar(self._acao("criar", momento.id), momento)
+
+        acao_patch = self._acao("editar", momento.id, revisao_esperada=1)
+        editado = self.escrita.editar(acao_patch, {"resumo": "Resumo editado"})
+        self.assertEqual(editado.resumo, "Resumo editado")
+        self.assertEqual(editado.revisao, 2)
+        rev_apos_editar = self._revisao_diario()
+
+        with patch.object(
+            self.escrita, "_embed", side_effect=AssertionError("não deve recalcular embedding")
+        ):
+            retentativa = self.escrita.editar(acao_patch, {"resumo": "Resumo editado"})
+
+        self.assertEqual(retentativa.resumo, "Resumo editado")
+        self.assertEqual(retentativa.revisao, 2)
+        self.assertEqual(self._momento_db(momento.id), ("Resumo editado", 2))
+        self.assertEqual(self._revisao_diario(), rev_apos_editar)
+
+    def test_colisao_editar_mesmo_id_identidade_divergente(self):
+        momento = self._momento(resumo="Resumo original", revisao=1)
+        self.escrita.criar(self._acao("criar", momento.id), momento)
+
+        acao_patch = self._acao("editar", momento.id, revisao_esperada=1)
+        self.escrita.editar(acao_patch, {"resumo": "Resumo editado"})
+
+        for divergente in (
+            self._acao("editar", momento.id, id=acao_patch.id, revisao_esperada=2),
+            self._acao("editar", f"mom_{uuid4().hex[:12]}", id=acao_patch.id, revisao_esperada=1),
+            self._acao("editar", momento.id, id=acao_patch.id, diario_id=str(uuid4()), revisao_esperada=1),
+        ):
+            with self.assertRaises(Conflito):
+                self.escrita.editar(divergente, {"resumo": "Outro"})
+
+    def test_retry_editar_apos_edicao_posterior_lanca_conflito(self):
+        momento = self._momento(resumo="Resumo original", revisao=1)
+        self.escrita.criar(self._acao("criar", momento.id), momento)
+
+        acao_1 = self._acao("editar", momento.id, revisao_esperada=1)
+        self.escrita.editar(acao_1, {"resumo": "Edição 1"})
+
+        acao_2 = self._acao("editar", momento.id, revisao_esperada=2)
+        self.escrita.editar(acao_2, {"resumo": "Edição 2"})
+
+        with self.assertRaises(Conflito):
+            self.escrita.editar(acao_1, {"resumo": "Edição 1"})
+        self.assertEqual(self._momento_db(momento.id), ("Edição 2", 3))

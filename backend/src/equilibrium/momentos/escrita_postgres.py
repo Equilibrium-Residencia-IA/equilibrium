@@ -26,19 +26,23 @@ class EscritaMomentosPostgres:
         return self._embed([texto])[0]
 
     @staticmethod
-    def _registrar_validada(acoes: AcaoRepoPostgres, acao: t.Acao) -> t.Acao:
-        registrada = acoes.registrar(acao)
+    def _validar_acao_existente(existente: t.Acao, acao: t.Acao) -> t.Acao:
         if (
-            registrada.usuario_id != acao.usuario_id
-            or registrada.diario_id != acao.diario_id
-            or registrada.dominio != acao.dominio
-            or registrada.operacao != acao.operacao
-            or registrada.alvo_id != acao.alvo_id
+            existente.usuario_id != acao.usuario_id
+            or existente.diario_id != acao.diario_id
+            or existente.dominio != acao.dominio
+            or existente.operacao != acao.operacao
+            or existente.alvo_id != acao.alvo_id
+            or existente.revisao_esperada != acao.revisao_esperada
         ):
             raise Conflito("Ação com identidade divergente")
-        if registrada.estado in ("desfeita", "descartada"):
-            raise Conflito(f"Ação já {registrada.estado}")
-        return registrada
+        if existente.estado in ("desfeita", "descartada"):
+            raise Conflito(f"Ação já {existente.estado}")
+        return existente
+
+    @classmethod
+    def _registrar_validada(cls, acoes: AcaoRepoPostgres, acao: t.Acao) -> t.Acao:
+        return cls._validar_acao_existente(acoes.registrar(acao), acao)
 
     @staticmethod
     def _efeito_do_payload(acao_id: str, payload: dict) -> t.Efeito:
@@ -58,15 +62,7 @@ class EscritaMomentosPostgres:
         with conectar() as conn:
             existente = AcaoRepoPostgres(conn).obter(acao.usuario_id, acao.id)
         if existente is not None:
-            if (
-                existente.diario_id != acao.diario_id
-                or existente.dominio != acao.dominio
-                or existente.operacao != acao.operacao
-                or existente.alvo_id != acao.alvo_id
-            ):
-                raise Conflito("Ação com identidade divergente")
-            if existente.estado in ("desfeita", "descartada"):
-                raise Conflito(f"Ação já {existente.estado}")
+            self._validar_acao_existente(existente, acao)
             if existente.estado == "confirmado":
                 return self._efeito_do_payload(existente.id, existente.payload)
 
@@ -95,9 +91,26 @@ class EscritaMomentosPostgres:
             raise ValueError("revisao_esperada obrigatória para editar")
 
         with conectar() as conn:
-            atual = MomentoRepoPostgres(conexao=conn, embed=self._embed).obter(
-                acao.diario_id, acao.alvo_id
-            )
+            repo = MomentoRepoPostgres(conexao=conn, embed=self._embed)
+            atual = repo.obter(acao.diario_id, acao.alvo_id)
+            existente = AcaoRepoPostgres(conn).obter(acao.usuario_id, acao.id)
+            if existente is not None:
+                self._validar_acao_existente(existente, acao)
+                if existente.estado == "confirmado":
+                    if (
+                        atual is None
+                        or existente.revisao_efetivada is None
+                        or atual.revisao < existente.revisao_efetivada
+                    ):
+                        atual = repo.obter(acao.diario_id, acao.alvo_id)
+                    if atual is None:
+                        raise NaoEncontrado("Momento não encontrado")
+                    if (
+                        existente.revisao_efetivada is None
+                        or atual.revisao != existente.revisao_efetivada
+                    ):
+                        raise Conflito("Revisão em conflito")
+                    return atual
         if atual is None:
             raise NaoEncontrado("Momento não encontrado")
         if atual.revisao != acao.revisao_esperada:
@@ -119,6 +132,11 @@ class EscritaMomentosPostgres:
                 existente = repo.obter(acao.diario_id, acao.alvo_id)
                 if existente is None:
                     raise NaoEncontrado("Momento não encontrado")
+                if (
+                    registrada.revisao_efetivada is None
+                    or existente.revisao != registrada.revisao_efetivada
+                ):
+                    raise Conflito("Revisão em conflito")
                 return existente
             atualizado = repo.editar(
                 acao.diario_id,
