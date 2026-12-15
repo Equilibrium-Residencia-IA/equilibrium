@@ -2,7 +2,7 @@
 
 [Documentação](../README.md)
 
-O serviço `ServicoTurno` organiza o fluxo da API. Depois do aceite pela rota, a lógica clínica e a decisão de confirmar efeitos ficam com o serviço. O LangChain executa o agente, as ferramentas e os middlewares. A composição cria o agente por turno elegível e recompõe o histórico lido do PostgreSQL. Esse agente roda sem checkpointer de retomada intermediária. [Composição](../../backend/src/equilibrium/api/app.py#L74) · [Serviço](../../backend/src/equilibrium/agentes/anamnese_checkin/turno.py) · [Assistente](../../backend/src/equilibrium/agentes/anamnese_checkin/assistente.py)
+O serviço `ServicoTurno` organiza o fluxo da API, apoiado pelo módulo de reserva e recuperação em `chat/turno.py`. Depois do aceite pela rota, a lógica clínica e a decisão de confirmar efeitos ficam com o serviço. O LangChain executa o agente, as ferramentas e os middlewares. A composição cria o agente por turno elegível e recompõe o histórico lido do PostgreSQL. Esse agente roda sem checkpointer de retomada intermediária. [Composição](../../backend/src/equilibrium/api/app.py#L74) · [Reserva e recuperação](../../backend/src/equilibrium/chat/turno.py) · [Serviço](../../backend/src/equilibrium/agentes/anamnese_checkin/turno.py) · [Assistente](../../backend/src/equilibrium/agentes/anamnese_checkin/assistente.py)
 
 ```mermaid
 sequenceDiagram
@@ -60,6 +60,8 @@ sequenceDiagram
         API-->>Pessoa: Desfecho funcional ou técnico
     end
 ```
+
+Em reenvios com reserva abandonada, `chat/turno.py` recupera a reserva antes de reexecutar o turno; exceções inesperadas encerram o recibo com `codigo="turno_falhou"`. O onboarding controla concorrência via `revisao_sincronizacao`.
 
 ## Prompt e contexto
 
