@@ -19,6 +19,7 @@ from equilibrium.api.rotas_perfil import router as perfil_router
 from equilibrium.api.rotas_relatorios import router as relatorios_router
 from equilibrium.api.rotas_saude import router as saude_router
 from equilibrium.bordas.identidade import resolver_identidade as resolver_padrao
+from equilibrium.bordas.identidade_supabase import criar_resolvedor_supabase
 from equilibrium.dominio import tipos as t
 from equilibrium.dominio.portas import (
     AcaoRepo,
@@ -59,7 +60,12 @@ def criar_app(
     app.state.onboarding_repo = onboarding_repo
     app.state.limitador_apoio = LimitadorPorUsuario()
     app.state.turno_service = turno_service or turno_provisorio
-    app.state.resolver_identidade = resolver or resolver_padrao
+    if resolver is not None:
+        app.state.resolver_identidade = resolver
+    elif (supabase_url := os.getenv("SUPABASE_AUTH_URL")) is not None:
+        app.state.resolver_identidade = criar_resolvedor_supabase(supabase_url)
+    else:
+        app.state.resolver_identidade = resolver_padrao
     erros.registrar_handlers(app)
     app.add_middleware(CorrelacaoMiddleware)
     app.include_router(router)
