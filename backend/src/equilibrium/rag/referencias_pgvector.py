@@ -22,12 +22,18 @@ class IndiceReferenciasPgvector:
 
     def buscar(self, pergunta: str, limite: int = 4) -> tuple[StatusLeitura, list[TrechoReferencia]]:
         try:
-            id_versao = self.versao or self.repo.ativa()
-            if not id_versao or not pergunta.strip():
-                return ("indisponivel" if not id_versao else "sem_resultados"), []
+            if not pergunta.strip():
+                if self.versao is None and not self.repo.ativa():
+                    return "indisponivel", []
+                return "sem_resultados", []
             bruto = self.embed([pergunta])[0]
             vetor = [float(v) for v in (bruto.tolist() if hasattr(bruto, "tolist") else bruto)]
-            resultados = self.repo.buscar(id_versao, vetor, limite)
+            if self.versao is None:
+                resultados = self.repo.buscar_ativa(vetor, limite)
+                if resultados is None:
+                    return "indisponivel", []
+            else:
+                resultados = self.repo.buscar(self.versao, vetor, limite)
         except Exception:  # noqa: BLE001
             return "indisponivel", []
         trechos = [

@@ -200,3 +200,74 @@ class TestRepositorioPgvector(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestIndiceReferenciasPgvectorQueryUnica(unittest.TestCase):
+    def _repo_com_rows(self, rows):
+        from equilibrium.rag.repositorio_pgvector import RepositorioPgvector
+
+        chamadas = {"conectar": 0}
+
+        class _Cursor:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def execute(self, sql, params=None):
+                pass
+
+            def fetchall(self):
+                return rows
+
+        class _Conn:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def cursor(self):
+                return _Cursor()
+
+        def _conectar():
+            chamadas["conectar"] += 1
+            return _Conn()
+
+        return RepositorioPgvector(conectar_fn=_conectar), chamadas
+
+    def test_buscar_sem_versao_faz_uma_ida_e_distingue_status(self):
+        from equilibrium.rag.referencias_pgvector import IndiceReferenciasPgvector
+
+        embed = lambda textos: [[1.0, 0.0]]
+        meta = {
+            "fonte_id": "f1",
+            "titulo": "T1",
+            "secao": "S1",
+            "limitacao": "L1",
+            "versao": "v1",
+        }
+
+        # 1) Sem versão ativa -> indisponivel, 1 conexão
+        repo, chamadas = self._repo_com_rows([(None, None, None, None)])
+        status, trechos = IndiceReferenciasPgvector(repo, embed).buscar("ansiedade")
+        self.assertEqual(status, "indisponivel")
+        self.assertEqual(trechos, [])
+        self.assertEqual(chamadas["conectar"], 1)
+
+        # 2) Com versão ativa, mas sem trechos -> sem_resultados, 1 conexão
+        repo, chamadas = self._repo_com_rows([("v1", None, None, None)])
+        status, trechos = IndiceReferenciasPgvector(repo, embed).buscar("ansiedade")
+        self.assertEqual(status, "sem_resultados")
+        self.assertEqual(trechos, [])
+        self.assertEqual(chamadas["conectar"], 1)
+
+        # 3) Com versão ativa e trecho acima do limiar 0.40 -> ok, 1 conexão
+        repo, chamadas = self._repo_com_rows([("v1", "id1", "texto 1", meta, 0.25)])
+        status, trechos = IndiceReferenciasPgvector(repo, embed).buscar("ansiedade")
+        self.assertEqual(status, "ok")
+        self.assertEqual(len(trechos), 1)
+        self.assertEqual(trechos[0].id, "id1")
+        self.assertEqual(trechos[0].score, 0.75)
+        self.assertEqual(chamadas["conectar"], 1)

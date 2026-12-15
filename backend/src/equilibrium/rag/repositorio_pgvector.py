@@ -242,3 +242,28 @@ class RepositorioPgvector:
                     (vetor_json, id_versao, limite),
                 )
                 return [(r[0], r[1], r[2], float(r[3])) for r in cur.fetchall()]
+
+    def buscar_ativa(
+        self,
+        vetor: Sequence[float],
+        limite: int,
+    ) -> list[tuple[str, str, dict[str, Any], float]] | None:
+        """Busca trechos na versão ativa em query única; retorna None se não houver versão ativa."""
+        vetor_json = _serializar_vetor(vetor)
+        with self._conectar() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT p.ativa, t.id, t.texto, t.metadados, (t.embedding <=> %s::vector) AS distancia
+                    FROM referencias_publicacao p
+                    LEFT JOIN referencias_trechos t ON t.versao_id = p.ativa
+                    WHERE p.singleton = true
+                    ORDER BY distancia ASC NULLS LAST, t.id ASC NULLS LAST
+                    LIMIT %s
+                    """,
+                    (vetor_json, limite),
+                )
+                rows = cur.fetchall()
+        if not rows or rows[0][0] is None:
+            return None
+        return [(r[1], r[2], r[3], float(r[4])) for r in rows if r[1] is not None]
