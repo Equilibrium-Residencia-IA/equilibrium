@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import logging
+
 from equilibrium.dominio.tipos import StatusLeitura, TrechoReferencia
 from equilibrium.rag.indexador import Embedder
 from equilibrium.rag.referencias import MIN_SCORE
+
+_log = logging.getLogger(__name__)
 
 
 class IndiceReferenciasPgvector:
@@ -35,6 +39,7 @@ class IndiceReferenciasPgvector:
             else:
                 resultados = self.repo.buscar(self.versao, vetor, limite)
         except Exception:  # noqa: BLE001
+            _log.exception("falha ao buscar referências no pgvector")
             return "indisponivel", []
         trechos = [
             TrechoReferencia(

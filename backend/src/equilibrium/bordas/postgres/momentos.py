@@ -210,6 +210,7 @@ class MomentoRepoPostgres:
         fim: date | None = None,
         categoria: str | None = None,
         cursor: str | None = None,
+        limite: int = 100,
     ) -> t.Pagina[t.Momento]:
         """Momentos do diário, ordenados pela data de registro e ID."""
         where, params = _filtro_sql(diario_id, inicio, fim, categoria)
@@ -221,8 +222,9 @@ class MomentoRepoPostgres:
                     FROM momentos
                     WHERE {where}
                     ORDER BY data_do_registro ASC, id ASC
+                    LIMIT %s
                     """,
-                    params,
+                    [*params, limite],
                 )
                 linhas = cur.fetchall()
         return t.Pagina(itens=[_momento(linha) for linha in linhas], proximo_cursor=None)

@@ -9,7 +9,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from datetime import date
 from typing import Iterator
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import psycopg
 from psycopg.rows import dict_row
@@ -82,6 +82,10 @@ class PerfilRepoPostgres:
     @staticmethod
     def _linha_atual(cur: psycopg.Cursor, usuario_id: str, memoria_id: str, revisao: int) -> dict:
         """Trava a memória do usuário e valida a revisão esperada (senão 404/409)."""
+        try:
+            UUID(memoria_id)
+        except ValueError as exc:
+            raise NaoEncontrado("memória não encontrada") from exc
         linha = cur.execute(
             f"SELECT {_COLUNAS} FROM memorias_perfil"
             " WHERE id = %s AND usuario_id = %s FOR UPDATE",
@@ -93,14 +97,20 @@ class PerfilRepoPostgres:
             raise Conflito("revisão divergente")
         return linha
 
-    def listar(self, usuario_id: str, estado: t.EstadoMemoria | None = None) -> list[t.MemoriaPerfil]:
+    def listar(
+        self,
+        usuario_id: str,
+        estado: t.EstadoMemoria | None = None,
+        limite: int = 100,
+    ) -> list[t.MemoriaPerfil]:
         """Memórias do usuário, opcionalmente filtradas por estado."""
         sql = f"SELECT {_COLUNAS} FROM memorias_perfil WHERE usuario_id = %s"
         parametros: list = [usuario_id]
         if estado is not None:
             sql += " AND estado = %s"
             parametros.append(estado)
-        sql += " ORDER BY atualizado_em DESC NULLS LAST"
+        sql += " ORDER BY atualizado_em DESC NULLS LAST LIMIT %s"
+        parametros.append(limite)
         with self._conexao_aberta() as conexao:
             with conexao.cursor(row_factory=dict_row) as cur:
                 linhas = cur.execute(sql, parametros).fetchall()

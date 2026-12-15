@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -34,9 +36,21 @@ class Ponteiro:
 
     def _gravar(self, dados: dict) -> None:
         self.caminho.parent.mkdir(parents=True, exist_ok=True)
-        temporario = self.caminho.with_suffix(".tmp")
-        temporario.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
-        temporario.replace(self.caminho)  # troca atômica
+        conteudo = json.dumps(dados, ensure_ascii=False, indent=2)
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=self.caminho.parent,
+            delete=False,
+        ) as arq:
+            arq.write(conteudo)
+            tmp_path = arq.name
+        try:
+            Path(tmp_path).replace(self.caminho)  # troca atômica
+        except BaseException:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+            raise
 
     def ativar(self, colecao: str) -> None:
         atual = self.ler()

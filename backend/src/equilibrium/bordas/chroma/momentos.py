@@ -8,10 +8,13 @@ precisam. Datas ausentes são representadas pela omissão das chaves, nunca por
 
 from __future__ import annotations
 
+import fcntl
 import json
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date
-from typing import Callable
+from pathlib import Path
+from typing import Callable, Iterator
 
 import chromadb
 
@@ -94,6 +97,19 @@ def _filtro(
     return condicoes[0] if len(condicoes) == 1 else {"$and": condicoes}
 
 
+@contextmanager
+def _lock_chroma(exclusivo: bool) -> Iterator[None]:
+    """Serializa acessos concorrentes de api/worker ao volume compartilhado do Chroma."""
+    caminho_lock = armazenamento.STATE_DIR / "chroma" / ".lock"
+    caminho_lock.parent.mkdir(parents=True, exist_ok=True)
+    with open(caminho_lock, "a+", encoding="utf-8") as arq:
+        fcntl.flock(arq.fileno(), fcntl.LOCK_EX if exclusivo else fcntl.LOCK_SH)
+        try:
+            yield
+        finally:
+            fcntl.flock(arq.fileno(), fcntl.LOCK_UN)
+
+
 class MomentoRepoChroma:
     """`MomentoRepo` sobre uma coleção Chroma persistente, escopado por diário."""
 
@@ -116,19 +132,20 @@ class MomentoRepoChroma:
         Idempotente pelo ID estável (§2): um retry da mesma ação devolve o efeito do
         Momento já gravado, sem duplicar nem sobrescrever.
         """
-        existente = self._por_id(momento.id)
-        if existente is not None:
-            resumo, meta = existente
-            if meta["diario_id"] != momento.diario_id:
-                raise Conflito("ID de Momento já usado")
-            momento = _momento(momento.id, resumo, meta)
-        else:
-            self._colecao.add(
-                ids=[momento.id],
-                documents=[momento.resumo],
-                embeddings=self._embed([momento.resumo]),
-                metadatas=[_metadados(momento)],
-            )
+        with _lock_chroma(exclusivo=True):
+            existente = self._por_id(momento.id)
+            if existente is not None:
+                resumo, meta = existente
+                if meta["diario_id"] != momento.diario_id:
+                    raise Conflito("ID de Momento já usado")
+                momento = _momento(momento.id, resumo, meta)
+            else:
+                self._colecao.add(
+                    ids=[momento.id],
+                    documents=[momento.resumo],
+                    embeddings=self._embed([momento.resumo]),
+                    metadatas=[_metadados(momento)],
+                )
         return t.Efeito(
             acao_id=momento.id,
             tipo="momento_criado",
@@ -142,7 +159,8 @@ class MomentoRepoChroma:
 
     def obter(self, diario_id: str, momento_id: str) -> t.Momento | None:
         """Momento do diário ou None se ausente ou de outro diário."""
-        achado = self._por_id(momento_id)
+        with _lock_chroma(exclusivo=False):
+            achado = self._por_id(momento_id)
         if achado is None:
             return None
         resumo, meta = achado
@@ -163,10 +181,11 @@ class MomentoRepoChroma:
         O Chroma não tem cursor: a coleção é carregada inteira e `proximo_cursor`
         fica sempre None.
         """
-        dados = self._colecao.get(
-            where=_filtro(diario_id, inicio, fim, categoria),
-            include=["documents", "metadatas"],
-        )
+        with _lock_chroma(exclusivo=False):
+            dados = self._colecao.get(
+                where=_filtro(diario_id, inicio, fim, categoria),
+                include=["documents", "metadatas"],
+            )
         itens = [
             _momento(momento_id, resumo, meta)
             for momento_id, resumo, meta in zip(
@@ -180,48 +199,52 @@ class MomentoRepoChroma:
         self, diario_id: str, momento_id: str, revisao: int, campos: dict
     ) -> t.Momento:
         """Aplica os campos permitidos e incrementa a revisão (404/409 se divergir)."""
-        atual = self.obter(diario_id, momento_id)
-        if atual is None:
-            raise NaoEncontrado("momento não encontrado")
-        if atual.revisao != revisao:
-            raise Conflito("revisão divergente")
-        desconhecidos = set(campos) - _CAMPOS_EDITAVEIS
-        if desconhecidos:
-            raise ValueError(f"campos não editáveis: {sorted(desconhecidos)}")
+        with _lock_chroma(exclusivo=True):
+            achado = self._por_id(momento_id)
+            if achado is None or achado[1]["diario_id"] != diario_id:
+                raise NaoEncontrado("momento não encontrado")
+            atual = _momento(momento_id, achado[0], achado[1])
+            if atual.revisao != revisao:
+                raise Conflito("revisão divergente")
+            desconhecidos = set(campos) - _CAMPOS_EDITAVEIS
+            if desconhecidos:
+                raise ValueError(f"campos não editáveis: {sorted(desconhecidos)}")
 
-        novo = replace(atual, **campos, revisao=revisao + 1)
-        if "data_do_acontecimento" in campos:
-            novo = replace(
-                novo,
-                dia_ordinal=(
-                    novo.data_do_acontecimento.toordinal()
-                    if novo.data_do_acontecimento
-                    else 0
-                ),
-            )
-        meta = _metadados(novo)
-        if atual.data_do_acontecimento is not None and novo.data_do_acontecimento is None:
-            # None no update remove as chaves dos metadados existentes.
-            meta.update(data_do_acontecimento=None, dia_ordinal=None)
-        if novo.resumo != atual.resumo:
-            self._colecao.update(
-                ids=[momento_id],
-                documents=[novo.resumo],
-                embeddings=self._embed([novo.resumo]),
-                metadatas=[meta],
-            )
-        else:
-            self._colecao.update(ids=[momento_id], metadatas=[meta])
-        return novo
+            novo = replace(atual, **campos, revisao=revisao + 1)
+            if "data_do_acontecimento" in campos:
+                novo = replace(
+                    novo,
+                    dia_ordinal=(
+                        novo.data_do_acontecimento.toordinal()
+                        if novo.data_do_acontecimento
+                        else 0
+                    ),
+                )
+            meta = _metadados(novo)
+            if atual.data_do_acontecimento is not None and novo.data_do_acontecimento is None:
+                # None no update remove as chaves dos metadados existentes.
+                meta.update(data_do_acontecimento=None, dia_ordinal=None)
+            if novo.resumo != atual.resumo:
+                self._colecao.update(
+                    ids=[momento_id],
+                    documents=[novo.resumo],
+                    embeddings=self._embed([novo.resumo]),
+                    metadatas=[meta],
+                )
+            else:
+                self._colecao.update(ids=[momento_id], metadatas=[meta])
+            return novo
 
     def excluir(self, diario_id: str, momento_id: str, revisao: int) -> None:
         """Remove o Momento do diário (404/409 se ausente ou revisão divergente)."""
-        atual = self.obter(diario_id, momento_id)
-        if atual is None:
-            raise NaoEncontrado("momento não encontrado")
-        if atual.revisao != revisao:
-            raise Conflito("revisão divergente")
-        self._colecao.delete(ids=[momento_id])
+        with _lock_chroma(exclusivo=True):
+            achado = self._por_id(momento_id)
+            if achado is None or achado[1]["diario_id"] != diario_id:
+                raise NaoEncontrado("momento não encontrado")
+            atual = _momento(momento_id, achado[0], achado[1])
+            if atual.revisao != revisao:
+                raise Conflito("revisão divergente")
+            self._colecao.delete(ids=[momento_id])
 
     def buscar_semantico(
         self,
@@ -236,14 +259,15 @@ class MomentoRepoChroma:
         O escopo por `diario_id` vai no próprio `where`, então nenhum Momento de
         outro diário entra no resultado.
         """
-        if self._colecao.count() == 0:
-            return []
-        resultado = self._colecao.query(
-            query_embeddings=self._embed([consulta]),
-            n_results=min(max(1, self._colecao.count()), _MAX_BUSCA_SEMANTICA),
-            where=_filtro(diario_id, inicio, fim, categoria),
-            include=["documents", "metadatas"],
-        )
+        with _lock_chroma(exclusivo=False):
+            if self._colecao.count() == 0:
+                return []
+            resultado = self._colecao.query(
+                query_embeddings=self._embed([consulta]),
+                n_results=min(max(1, self._colecao.count()), _MAX_BUSCA_SEMANTICA),
+                where=_filtro(diario_id, inicio, fim, categoria),
+                include=["documents", "metadatas"],
+            )
         return [
             _momento(momento_id, resumo, meta)
             for momento_id, resumo, meta in zip(
@@ -255,10 +279,11 @@ class MomentoRepoChroma:
         self, diario_id: str, inicio: date, fim: date, cursor: str | None = None
     ) -> t.Pagina[dict]:
         """Projeção do período para o worker: sem resumo, trecho nem embedding."""
-        dados = self._colecao.get(
-            where=_filtro(diario_id, inicio, fim),
-            include=["metadatas"],
-        )
+        with _lock_chroma(exclusivo=False):
+            dados = self._colecao.get(
+                where=_filtro(diario_id, inicio, fim),
+                include=["metadatas"],
+            )
         itens = [
             {
                 "id": momento_id,
