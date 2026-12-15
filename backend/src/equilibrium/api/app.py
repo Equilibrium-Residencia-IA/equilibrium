@@ -11,6 +11,7 @@ from equilibrium.api import erros
 from equilibrium.api.middleware import CorrelacaoMiddleware
 from equilibrium.api.rotas import TurnoService, router, turno_provisorio
 from equilibrium.api.rotas_acoes import router as acoes_router
+from equilibrium.api.rotas_auth import router as auth_router
 from equilibrium.api.rotas_apoio import LimitadorPorUsuario
 from equilibrium.api.rotas_apoio import router as apoio_router
 from equilibrium.api.rotas_onboarding import router as onboarding_router
@@ -78,6 +79,7 @@ def criar_app(
     app.include_router(acoes_router)
     app.include_router(apoio_router)
     app.include_router(onboarding_router)
+    app.include_router(auth_router)
     return app
 
 
