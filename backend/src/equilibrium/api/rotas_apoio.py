@@ -25,7 +25,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from equilibrium.api.deps import obter_contexto, obter_repo
-from equilibrium.bordas.erros import Conflito, NaoEncontrado
+from equilibrium.apoio.servico import validar_elegibilidade
 from equilibrium.bordas.provedores import provedor_habilitado
 from equilibrium.dominio import tipos as t
 from equilibrium.dominio.portas import ChatRepo
@@ -87,23 +87,9 @@ class LimitadorPorUsuario:
             return True
 
 
-def _conflito(mensagem: str, codigo: str) -> Conflito:
-    erro = Conflito(mensagem)
-    erro.codigo = codigo
-    return erro
-
-
 @router.post("/v1/apoio-proximo", response_model=ApoioResposta)
 def apoio_proximo(corpo: ApoioRequest, request: Request, contexto: ContextoDep, repo: RepoDep):
-    turno = repo.obter_turno(corpo.turno_id)
-    conversa = repo.obter_ativa(contexto.usuario_id)
-    if turno is None or conversa is None or turno.conversa_id != conversa.id:
-        raise NaoEncontrado("turno não encontrado")
-    if turno.estado != "interrompido_por_risco":
-        raise _conflito("o turno não tem alerta de triagem", "sem_elegibilidade")
-    criado = datetime.fromisoformat(turno.criado_em) if turno.criado_em else None
-    if criado is None or datetime.now(timezone.utc) - criado > JANELA:
-        raise _conflito("a busca de apoio próximo expirou para este turno", "elegibilidade_expirada")
+    turno = validar_elegibilidade(repo, contexto, corpo.turno_id, datetime.now(timezone.utc), JANELA)
 
     limitador = getattr(request.app.state, "limitador_apoio", None)
     if limitador is not None and not limitador.permitir(contexto.usuario_id):
