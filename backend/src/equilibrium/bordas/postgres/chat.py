@@ -10,7 +10,7 @@ import json
 from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date, datetime, timezone
-from typing import Iterator
+from typing import Any, Iterator
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -130,7 +130,9 @@ class ChatRepoPostgres:
                     " RETURNING id, usuario_id, estado, inicio, encerramento",
                     (usuario_id,),
                 )
-                return _conversa(cur.fetchone())
+                linha = cur.fetchone()
+                assert linha is not None
+                return _conversa(linha)
 
     def listar_mensagens(self, conversa_id: str, cursor: str | None) -> t.Pagina[t.Mensagem]:
         """Mensagens da conversa por `ordem`, com cursor da última devolvida."""
@@ -182,7 +184,7 @@ class ChatRepoPostgres:
 
     @staticmethod
     def _buscar_turno(
-        cur: psycopg.Cursor, conversa_id: str, chave_idempotencia: str
+        cur: psycopg.Cursor[dict[str, Any]], conversa_id: str, chave_idempotencia: str
     ) -> t.Turno | None:
         """Busca um turno pela unicidade (conversa, chave)."""
         linha = cur.execute(
@@ -247,6 +249,7 @@ class ChatRepoPostgres:
                         (conversa_id, chave_idempotencia, hash_requisicao,
                          data_local(atual["fuso_iana"])),
                     ).fetchone()
+                    assert linha is not None
                     return _turno(linha)
                 except psycopg.errors.UniqueViolation:
                     # Outra instância reservou a mesma chave: relê e decide.
@@ -296,10 +299,12 @@ class ChatRepoPostgres:
                 ).fetchone()
                 if ativa is None:
                     return True
-                ordem = cur.execute(
+                linha_ordem = cur.execute(
                     "SELECT COALESCE(MAX(ordem), 0) AS ordem FROM mensagens WHERE conversa_id = %s",
                     (conversa_id,),
-                ).fetchone()["ordem"]
+                ).fetchone()
+                assert linha_ordem is not None
+                ordem = linha_ordem["ordem"]
                 cur.executemany(
                     "INSERT INTO mensagens (conversa_id, turno_id, ordem, papel, texto)"
                     " VALUES (%s, %s, %s, %s, %s)",

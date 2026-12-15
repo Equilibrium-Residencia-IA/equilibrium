@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from contextlib import contextmanager
 from datetime import date, timedelta
-from typing import Iterator
+from typing import Any, Iterator
 from uuid import uuid4
 
 import psycopg
@@ -79,7 +79,7 @@ class JobRepoPostgres:
 
     @staticmethod
     def _por_chave(
-        cur: psycopg.Cursor, diario_id: str, chave_idempotencia: str
+        cur: psycopg.Cursor[dict[str, Any]], diario_id: str, chave_idempotencia: str
     ) -> dict | None:
         """Busca o job da chave de idempotência no diário."""
         return cur.execute(
@@ -126,6 +126,8 @@ class JobRepoPostgres:
                 except psycopg.errors.UniqueViolation:
                     # Outra instância registrou a mesma chave: relê e devolve a dela.
                     cur.execute("ROLLBACK TO SAVEPOINT criar_relatorio")
+                    if chave_idempotencia is None:
+                        raise
                     existente = self._por_chave(cur, diario_id, chave_idempotencia)
                     if existente is None:
                         raise
@@ -221,7 +223,7 @@ class JobRepoPostgres:
         return linha[0] if linha else None
 
     @staticmethod
-    def _exigir_token(cur: psycopg.Cursor, job_id: str, token: str) -> None:
+    def _exigir_token(cur: psycopg.Cursor[dict[str, Any]], job_id: str, token: str) -> None:
         """Trava o job e garante que o token ainda é o vigente."""
         linha = cur.execute(
             "SELECT token_tentativa, token_valido_ate >= now() AS valido"

@@ -34,7 +34,9 @@ def provisionar_conta(emissor: str, id_externo: str) -> tuple[str, str]:
             """,
             (emissor, id_externo),
         )
-        usuario_id, estado = cur.fetchone()
+        linha_usuario = cur.fetchone()
+        assert linha_usuario is not None
+        usuario_id, estado = linha_usuario
         if estado != "ativo":
             raise NaoAutorizado("Não autorizado")
 
@@ -54,6 +56,8 @@ def provisionar_conta(emissor: str, id_externo: str) -> tuple[str, str]:
             """,
             (usuario_id,),
         )
-        (diario_id,) = cur.fetchone()
+        linha_diario = cur.fetchone()
+        assert linha_diario is not None
+        (diario_id,) = linha_diario
 
     return (str(usuario_id), str(diario_id))

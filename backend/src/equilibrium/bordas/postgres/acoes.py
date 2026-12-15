@@ -75,6 +75,7 @@ class AcaoRepoPostgres:
                  acao.alvo_id, acao.estado, acao.revisao_esperada, json.dumps(acao.payload, default=str)),
             )
             linha = cur.execute(f"SELECT {_COLUNAS} FROM acoes_dominio WHERE id = %s", (acao.id,)).fetchone()
+        assert linha is not None
         return _acao(linha)
 
     def marcar(

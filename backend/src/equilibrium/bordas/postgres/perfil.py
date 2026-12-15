@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from datetime import date
-from typing import Iterator
+from typing import Any, Iterator
 from uuid import UUID, uuid4
 
 import psycopg
@@ -80,7 +80,7 @@ class PerfilRepoPostgres:
                 yield conexao
 
     @staticmethod
-    def _linha_atual(cur: psycopg.Cursor, usuario_id: str, memoria_id: str, revisao: int) -> dict:
+    def _linha_atual(cur: psycopg.Cursor[dict[str, Any]], usuario_id: str, memoria_id: str, revisao: int) -> dict[str, Any]:
         """Trava a memória do usuário e valida a revisão esperada (senão 404/409)."""
         try:
             UUID(memoria_id)
@@ -145,6 +145,7 @@ class PerfilRepoPostgres:
                     ).fetchone()
                 except psycopg.errors.UniqueViolation:
                     raise Conflito("chave semântica já ativa") from None
+        assert linha is not None
         return _memoria(linha)
 
     def editar(
@@ -171,6 +172,7 @@ class PerfilRepoPostgres:
                     ).fetchone()
                 except psycopg.errors.UniqueViolation:
                     raise Conflito("chave semântica já ativa") from None
+        assert linha is not None
         return _memoria(linha)
 
     def arquivar(self, usuario_id: str, memoria_id: str, revisao: int) -> None:

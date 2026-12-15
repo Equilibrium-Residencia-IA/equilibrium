@@ -139,7 +139,7 @@ class BrokerRabbitMQ:
         for recurso in (self._canal, self._conexao):
             if recurso is not None and getattr(recurso, "is_open", False):
                 try:
-                    recurso.close()
+                    getattr(recurso, "close")()
                 except pika.exceptions.AMQPError:
                     pass
         self._canal = None
