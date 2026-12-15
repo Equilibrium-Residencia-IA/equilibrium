@@ -7,6 +7,7 @@ seguem a §4 "Cenários de aceitação do prompt e do fluxo" e a §3 (estados e 
 
 import ast
 import unittest
+from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
@@ -479,6 +480,46 @@ class TestCliLegadoIsolado(unittest.TestCase):
             }
             with self.subTest(arquivo=arquivo):
                 self.assertFalse(novos & importados)
+
+
+class TestReconciliacaoAbandonado(Base):
+    def test_abandonado_recupera_confirmado_e_resolve_incerta_sem_inventar_resposta(self):
+        self.montar([])
+        ctx = t.Contexto("usr_1", "dia_1", "req_1", "conv_1", "trn_ab", HOJE)
+        ef_conf = asdict(t.Efeito(
+            acao_id="ac_1", tipo="momento_criado", recurso_id="mom_1", resumo="confirmado",
+        ))
+        ef_inc = asdict(t.Efeito(
+            acao_id="ac_2", tipo="momento_criado", recurso_id="mom_2", resumo="incerto",
+        ))
+        self.acoes.registrar(t.Acao(
+            id="ac_1", usuario_id="usr_1", diario_id="dia_1", turno_id="trn_ab",
+            dominio="momentos", operacao="criar", alvo_id="mom_1",
+            estado="confirmado", payload={"efeito": ef_conf},
+        ))
+        self.acoes.registrar(t.Acao(
+            id="ac_2", usuario_id="usr_1", diario_id="dia_1", turno_id="trn_ab",
+            dominio="momentos", operacao="criar", alvo_id="mom_2",
+            estado="incerto", payload={"efeito": ef_inc},
+        ))
+        self.momentos.criar(t.Momento(
+            id="mom_2", diario_id="dia_1", revisao=1, resumo="oi", trecho_original="oi",
+            categoria="corpo_saude", envolve_conflito=False,
+            data_do_acontecimento=None, data_do_registro=HOJE,
+            dia_ordinal=HOJE.toordinal(), estado_classificacao="classificada",
+        ))
+        turno = t.Turno(
+            id="trn_ab", conversa_id="conv_1", chave_idempotencia="k_1",
+            hash_requisicao="h_1", data_local=HOJE, estado=None,
+            codigo="turno_em_reconciliacao", recibo={"abandonado": True, "efeitos": []},
+        )
+
+        resultado = self.servico.reconciliar(ctx, turno)
+
+        self.assertEqual(resultado.codigo, "turno_falhou")
+        self.assertIsNone(resultado.estado)
+        self.assertEqual(resultado.resposta, "")
+        self.assertEqual({e.acao_id for e in resultado.efeitos}, {"ac_1", "ac_2"})
 
 
 if __name__ == "__main__":

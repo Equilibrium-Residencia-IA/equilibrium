@@ -88,12 +88,19 @@ def _replay(
         contexto_turno = replace(
             contexto, conversa_id=conversa_id, turno_id=turno.id, data_local=turno.data_local
         )
+        decisao = reconciliar(contexto_turno, turno)
+        if (turno.recibo or {}).get("abandonado") is True and decisao.codigo == "turno_em_reconciliacao":
+            return EnvioTurno(
+                turno_id=turno.id,
+                efeitos=tuple(decisao.efeitos),
+                codigo=decisao.codigo,
+            )
         return _concluir(
             repo,
             contexto_turno,
             turno,
             mensagem,
-            reconciliar(contexto_turno, turno),
+            decisao,
             turno_service,
             reconciliador,
         )
