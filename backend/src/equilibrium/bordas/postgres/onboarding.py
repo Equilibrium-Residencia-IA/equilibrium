@@ -124,8 +124,9 @@ class OnboardingRepoPostgres:
                         raise _conflito(f"{campo.campo_id}: memória não existe mais", "memoria_excluida")
                     linha = cur.execute(
                         "INSERT INTO memorias_perfil (id, usuario_id, tipo, texto, origem, estado, declarado_em,"
-                        " atualizado_em, revisao, chave_semantica, versao_formulario, valor_onboarding)"
-                        " VALUES (%s, %s, %s, %s, 'onboarding', 'ativo', %s, %s, 1, %s, %s, %s::jsonb)"
+                        " atualizado_em, revisao, chave_semantica, versao_formulario, valor_onboarding,"
+                        " revisao_sincronizacao)"
+                        " VALUES (%s, %s, %s, %s, 'onboarding', 'ativo', %s, %s, 1, %s, %s, %s::jsonb, 1)"
                         " RETURNING id, revisao",
                         (uuid4(), usuario_id, campo.tipo_memoria, texto, data, data, campo.chave_semantica,
                          formulario.versao, json.dumps(resposta.valor)),
@@ -138,7 +139,8 @@ class OnboardingRepoPostgres:
                     linha = cur.execute(
                         "UPDATE memorias_perfil SET texto = %s, valor_onboarding = %s::jsonb,"
                         " versao_formulario = %s, declarado_em = %s, atualizado_em = %s,"
-                        " revisao = revisao + 1 WHERE id = %s RETURNING id, revisao",
+                        " revisao = revisao + 1, revisao_sincronizacao = revisao + 1"
+                        " WHERE id = %s RETURNING id, revisao",
                         (texto, json.dumps(resposta.valor), formulario.versao, data, data, atual["id"]),
                     ).fetchone()
                 gravados.append(t.ItemOnboarding(campo_id=campo.campo_id, memoria_id=str(linha["id"]),

@@ -189,6 +189,7 @@ class MemoriaPerfil:
     revisao: int = 1
     chave_semantica: str | None = None
     versao_formulario: str | None = None
+    revisao_sincronizacao: int | None = None
 
 
 # --- Anamnese (onboarding) ----------------------------------------------

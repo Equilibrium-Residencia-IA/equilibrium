@@ -325,7 +325,8 @@ class ServicoTurno:
                                      {"texto": proposta.texto, "declarado_em": proposta.declarado_em})
                 tipo, operacao = "memoria_perfil_atualizada", "atualizar"
                 payload = {"texto_anterior": atual.texto,
-                           "declarado_em_anterior": atual.declarado_em.isoformat() if atual.declarado_em else None}
+                           "declarado_em_anterior": atual.declarado_em.isoformat() if atual.declarado_em else None,
+                           "revisao_sincronizacao_anterior": atual.revisao_sincronizacao}
             else:
                 novo = perfil.criar(t.MemoriaPerfil(
                     id=proposta.acao_id, usuario_id=ctx.usuario_id, tipo="contexto", texto=proposta.texto,
