@@ -147,7 +147,7 @@ class MomentoRepoPostgres:
         elif embedding is None:
             vetor = self._embed([momento.resumo])[0]
         else:
-            vetor = embedding
+            vetor = list(embedding)
 
         vetor_json = _serializar_vetor(vetor)
         emocoes_json = json.dumps(momento.emocoes, ensure_ascii=False)

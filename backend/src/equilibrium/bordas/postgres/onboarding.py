@@ -33,7 +33,7 @@ def _campo(linha: dict) -> t.CampoAnamnese:
 
 def _conflito(mensagem: str, codigo: str = "conflito") -> Conflito:
     erro = Conflito(mensagem)
-    erro.codigo = codigo
+    erro.codigo = codigo  # type: ignore[attr-defined]
     return erro
 
 
@@ -143,6 +143,7 @@ class OnboardingRepoPostgres:
                         " WHERE id = %s RETURNING id, revisao",
                         (texto, json.dumps(resposta.valor), formulario.versao, data, data, atual["id"]),
                     ).fetchone()
+                assert linha is not None
                 gravados.append(t.ItemOnboarding(campo_id=campo.campo_id, memoria_id=str(linha["id"]),
                                                  valor=resposta.valor, texto=texto, revisao=linha["revisao"],
                                                  estado="ativo"))
