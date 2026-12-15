@@ -92,7 +92,7 @@ class TestApi(unittest.TestCase):
         resposta = TestClient(app).post(
             "/v1/chat/ativo",
             json={"conversa_esperada": "conv_antiga", "confirmar_exclusao": True},
-            headers=self.auth,
+            headers={**self.auth, "X-Request-Id": "req-u1"},
         )
         self.assertEqual(resposta.status_code, 409)
         self.assertEqual(resposta.json()["codigo"], "conflito")
@@ -178,6 +178,53 @@ class TestApi(unittest.TestCase):
             headers={**self.auth, "Idempotency-Key": "turno-4"},
         )
         self.assertEqual(resposta.status_code, 404)
+
+    def test_requisicoes_simultaneas_preservam_request_id_no_erro_e_no_log(self):
+        import json
+        import logging
+        from concurrent.futures import ThreadPoolExecutor
+
+        from equilibrium.bordas.logs import JSONFormatter
+
+        class _Coletor(logging.Handler):
+            def __init__(self):
+                super().__init__()
+                self.setFormatter(JSONFormatter())
+                self.registros: list[dict] = []
+
+            def emit(self, record: logging.LogRecord) -> None:
+                self.registros.append(json.loads(self.format(record)))
+
+        coletor = _Coletor()
+        logger = logging.getLogger("equilibrium.api.middleware")
+        logger.addHandler(coletor)
+        try:
+            cliente = TestClient(criar_app(repo=FakeChatRepo(), resolver=_resolver))
+
+            def _chamar(req_id: str):
+                return cliente.get(
+                    "/v1/chats/inexistente/mensagens",
+                    headers={**self.auth, "X-Request-Id": req_id},
+                )
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                r1, r2 = list(pool.map(_chamar, ["req-a", "req-b"]))
+        finally:
+            logger.removeHandler(coletor)
+
+        self.assertEqual(r1.status_code, 404)
+        self.assertEqual(r2.status_code, 404)
+        self.assertEqual(r1.json()["request_id"], "req-a")
+        self.assertEqual(r2.json()["request_id"], "req-b")
+        eventos = {
+            (reg.get("event"), reg.get("request_id"))
+            for reg in coletor.registros
+            if reg.get("event") == "request.completed"
+        }
+        self.assertEqual(
+            eventos,
+            {("request.completed", "req-a"), ("request.completed", "req-b")},
+        )
 
 
 if __name__ == "__main__":
