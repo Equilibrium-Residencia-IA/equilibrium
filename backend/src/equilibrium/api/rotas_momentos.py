@@ -121,6 +121,14 @@ def editar_momento(
             campos["estado_classificacao"], campos["emocoes"] = _reclassificar(
                 request, campos["trecho_original"]
             )
+    escrita = getattr(request.app.state, "escrita_momentos", None)
+    if escrita is not None:
+        acao = t.Acao(
+            id=str(uuid.uuid4()), usuario_id=contexto.usuario_id, diario_id=contexto.diario_id,
+            turno_id=None, dominio="momentos", operacao="editar", alvo_id=id,
+            revisao_esperada=corpo.revisao,
+        )
+        return MomentoResposta.model_validate(escrita.editar(acao, campos))
     momento = _com_acao(request, contexto, id, "editar", corpo.revisao,
                         lambda: repo.editar(contexto.diario_id, id, corpo.revisao, campos))
     return MomentoResposta.model_validate(momento)
@@ -142,6 +150,15 @@ def excluir_momento(
     id: str, corpo: RevisaoRequest, request: Request, contexto: ContextoDep, repo: MomentoRepoDep
 ) -> None:
     """Remove um Momento autorizado, exigindo a revisão esperada."""
+    escrita = getattr(request.app.state, "escrita_momentos", None)
+    if escrita is not None:
+        acao = t.Acao(
+            id=str(uuid.uuid4()), usuario_id=contexto.usuario_id, diario_id=contexto.diario_id,
+            turno_id=None, dominio="momentos", operacao="excluir", alvo_id=id,
+            revisao_esperada=corpo.revisao,
+        )
+        escrita.excluir(acao)
+        return
     _com_acao(request, contexto, id, "excluir", corpo.revisao,
               lambda: repo.excluir(contexto.diario_id, id, corpo.revisao))
 

@@ -90,9 +90,11 @@ class ServicoTurno:
         guardrails_saida: Callable = filtrar_resposta_a1,
         minimizar: bool = False,
         transacao_perfil: Callable[[], AbstractContextManager[tuple[PerfilRepo, AcaoRepo]]] | None = None,
+        escrita_momentos=None,
     ):
         self.chat, self.acoes, self.momentos, self.perfil = chat, acoes, momentos, perfil
         self._transacao_perfil = transacao_perfil or (lambda: nullcontext((perfil, acoes)))
+        self._escrita_momentos = escrita_momentos
         self.triagem, self.classificacao = triagem, classificacao
         self.servicos = Servicos(momentos=momentos, referencias=referencias)
         self._modelo = modelo
@@ -304,11 +306,28 @@ class ServicoTurno:
             data_do_acontecimento=momento.data_do_acontecimento, data_do_registro=data_registro,
             classificacao=estado_cls, desfazivel=True,
         )
-        # A ação nasce pendente, com ID estável, antes da escrita no ChromaDB (§2).
-        self.acoes.registrar(t.Acao(
+        acao = t.Acao(
             id=proposta.acao_id, usuario_id=ctx.usuario_id, diario_id=ctx.diario_id, turno_id=ctx.turno_id,
             dominio="momentos", operacao="criar", alvo_id=momento.id, payload={"efeito": asdict(previsto)},
-        ))
+        )
+        if self._escrita_momentos is not None:
+            try:
+                efeito = self._escrita_momentos.criar(acao, momento)
+                return efeito, "confirmado"
+            except Exception as erro:  # noqa: BLE001 - commit pode ter acontecido antes da falha
+                _LOG.warning("turno=%s acao=%s escrita_postgres=%s", ctx.turno_id, proposta.acao_id,
+                             type(erro).__name__)
+            try:
+                persistida = self.acoes.obter(ctx.usuario_id, proposta.acao_id)
+            except Exception:  # noqa: BLE001
+                return previsto, "incerto"
+            if persistida is None:
+                return previsto, "falhou"
+            if persistida.estado == "confirmado":
+                return previsto, "confirmado"
+            return previsto, "incerto"
+        # A ação nasce pendente, com ID estável, antes da escrita no ChromaDB (§2).
+        self.acoes.registrar(acao)
         try:
             efeito = replace(self.momentos.criar(momento), acao_id=proposta.acao_id)
             self.acoes.marcar(proposta.acao_id, "confirmado", 1, {"efeito": asdict(efeito)})

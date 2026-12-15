@@ -53,6 +53,9 @@ services:
       TENTATIVAS_MODELO: ${TENTATIVAS_MODELO:-2}
       PRAZO_TURNO_SEGUNDOS: ${PRAZO_TURNO_SEGUNDOS:-60}
       REFERENCIAS_BACKEND: ${REFERENCIAS_BACKEND:-chroma}
+      SUPABASE_AUTH_URL:
+      MOMENTOS_BACKEND: ${MOMENTOS_BACKEND:-chroma}
+      MOMENTOS_COLECAO_CHROMA: ${MOMENTOS_COLECAO_CHROMA:-}
     ports:
       - "8000:8000"
     volumes:
@@ -75,6 +78,8 @@ services:
       HABILITAR_GROQ: ${HABILITAR_GROQ:-false}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODELO: ${GROQ_MODELO:-openai/gpt-oss-120b}
+      MOMENTOS_BACKEND: ${MOMENTOS_BACKEND:-chroma}
+      MOMENTOS_COLECAO_CHROMA: ${MOMENTOS_COLECAO_CHROMA:-}
     volumes:
       - dados:/app/backend/dados
     depends_on:

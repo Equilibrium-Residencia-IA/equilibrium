@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from equilibrium.bordas.broker.rabbitmq import BrokerRabbitMQ  # noqa: E402
 from equilibrium.bordas.broker.worker import processar_job, publicar_pendentes  # noqa: E402
-from equilibrium.bordas.chroma.momentos import MomentoRepoChroma  # noqa: E402
+from equilibrium.momentos.fabrica import criar_momento_repo  # noqa: E402
 from equilibrium.bordas.db import conectar  # noqa: E402
 from equilibrium.bordas.postgres.relatorios import JobRepoPostgres  # noqa: E402
 from equilibrium.dominio import tipos as t  # noqa: E402
@@ -50,7 +50,7 @@ def main() -> None:
             ).fetchone()[0]
         )
 
-    momento_repo = MomentoRepoChroma()
+    momento_repo = criar_momento_repo()
     job_repo = JobRepoPostgres()
     broker = BrokerRabbitMQ()
     momento_ids: list[str] = []

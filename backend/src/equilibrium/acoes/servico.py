@@ -6,6 +6,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from typing import Any
 
 from equilibrium.bordas.erros import Conflito, NaoEncontrado
 from equilibrium.dominio import tipos as t
@@ -64,21 +65,25 @@ def desfazer_acao(
     acao_id: str,
     acoes: AcaoRepo,
     momento_repo: MomentoRepo | None = None,
+    escrita_momentos: Any = None,
     perfil_repo: PerfilRepo | None = None,
     transacao_perfil: Callable[[], AbstractContextManager[tuple[PerfilRepo, AcaoRepo]]] | None = None,
     agora: datetime,
 ) -> ResultadoDesfazer:
     acao = _acao_desfazivel(acoes, contexto, acao_id, agora)
     if acao.dominio == "momentos":
-        if momento_repo is None:
-            raise RuntimeError("MomentoRepo não configurado")
-        atual = momento_repo.obter(contexto.diario_id, acao.alvo_id)
-        if atual is None:
-            raise NaoEncontrado("registro não encontrado")
-        if atual.revisao != acao.revisao_efetivada:
-            raise Conflito("o registro foi alterado depois da gravação")
-        momento_repo.excluir(contexto.diario_id, acao.alvo_id, atual.revisao)
-        acoes.marcar(acao.id, "desfeita")
+        if escrita_momentos is not None:
+            escrita_momentos.desfazer(acao)
+        else:
+            if momento_repo is None:
+                raise RuntimeError("MomentoRepo não configurado")
+            atual = momento_repo.obter(contexto.diario_id, acao.alvo_id)
+            if atual is None:
+                raise NaoEncontrado("registro não encontrado")
+            if atual.revisao != acao.revisao_efetivada:
+                raise Conflito("o registro foi alterado depois da gravação")
+            momento_repo.excluir(contexto.diario_id, acao.alvo_id, atual.revisao)
+            acoes.marcar(acao.id, "desfeita")
     else:
         if transacao_perfil is None and perfil_repo is None:
             raise RuntimeError("PerfilRepo não configurado")

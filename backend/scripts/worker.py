@@ -22,7 +22,7 @@ from equilibrium.bordas.broker.worker import (  # noqa: E402
     processar_job,
     publicar_pendentes,
 )
-from equilibrium.bordas.chroma.momentos import MomentoRepoChroma  # noqa: E402
+from equilibrium.momentos.fabrica import criar_momento_repo  # noqa: E402
 from equilibrium.bordas.postgres.acoes import AcaoRepoPostgres  # noqa: E402
 from equilibrium.bordas.logs import configurar_logger, evento  # noqa: E402
 from equilibrium.bordas.postgres.relatorios import JobRepoPostgres  # noqa: E402
@@ -62,7 +62,7 @@ def _reconciliador(job_repo) -> None:
 def main() -> None:
     """Sobe as threads auxiliares e consome a fila no thread principal."""
     job_repo = JobRepoPostgres()
-    momento_repo = MomentoRepoChroma()
+    momento_repo = criar_momento_repo()
     acoes = AcaoRepoPostgres()
     broker = BrokerRabbitMQ()
 

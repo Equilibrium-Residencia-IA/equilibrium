@@ -45,6 +45,7 @@ def criar_app(
     places: Places | None = None,
     onboarding_repo: OnboardingRepo | None = None,
     transacao_perfil: Callable | None = None,
+    escrita_momentos=None,
 ) -> FastAPI:
     """Monta a API com `ChatRepo`, `PerfilRepo`, `MomentoRepo`, `JobRepo`, serviço de
     turno e resolvedor de identidade injetáveis."""
@@ -53,6 +54,7 @@ def criar_app(
     app.state.perfil_repo = perfil_repo
     app.state.transacao_perfil = transacao_perfil
     app.state.momento_repo = momento_repo
+    app.state.escrita_momentos = escrita_momentos
     app.state.job_repo = job_repo
     app.state.acao_repo = acao_repo
     app.state.classificacao = classificacao
@@ -89,7 +91,6 @@ def criar_app_producao() -> FastAPI:
     """
     from equilibrium.agentes.anamnese_checkin.assistente import Limites
     from equilibrium.agentes.anamnese_checkin.turno import ServicoTurno
-    from equilibrium.bordas.chroma.momentos import MomentoRepoChroma
     from equilibrium.bordas.postgres.acoes import AcaoRepoPostgres
     from equilibrium.bordas.postgres.chat import ChatRepoPostgres
     from equilibrium.bordas.postgres.onboarding import OnboardingRepoPostgres
@@ -101,6 +102,7 @@ def criar_app_producao() -> FastAPI:
     from equilibrium.integracoes.apoio_proximo import PlacesGoogle
     from equilibrium.integracoes.referencias import IndiceReferencias, cliente_padrao
     from equilibrium.jev.adaptadores import ClassificacaoJEV, TriagemJEV, classificacao_jev_padrao
+    from equilibrium.momentos.fabrica import criar_escrita_momentos, criar_momento_repo
 
     def _modelo():
         if not provedor_habilitado("groq"):
@@ -120,7 +122,8 @@ def criar_app_producao() -> FastAPI:
         classificar=lambda _texto: ("indisponivel", []))
 
     chat, acoes, perfil = ChatRepoPostgres(), AcaoRepoPostgres(), PerfilRepoPostgres()
-    momentos = MomentoRepoChroma()
+    momentos = criar_momento_repo()
+    escrita_momentos = criar_escrita_momentos()
     backend_refs = os.getenv("REFERENCIAS_BACKEND")
     if backend_refs is None or backend_refs == "chroma":
         referencias = IndiceReferencias(cliente_padrao(), armazenamento.embed)
@@ -139,10 +142,12 @@ def criar_app_producao() -> FastAPI:
         limites=Limites(prazo_turno_segundos=float(os.getenv("PRAZO_TURNO_SEGUNDOS", "60"))),
         minimizar=os.getenv("MINIMIZAR_GROQ", "0") == "1",
         transacao_perfil=transacao_perfil,
+        escrita_momentos=escrita_momentos,
     )
     return criar_app(
         repo=chat, perfil_repo=perfil, momento_repo=momentos, job_repo=JobRepoPostgres(),
         turno_service=servico, acao_repo=acoes, classificacao=classificacao, places=PlacesGoogle(),
         onboarding_repo=OnboardingRepoPostgres(),
         transacao_perfil=transacao_perfil,
+        escrita_momentos=escrita_momentos,
     )

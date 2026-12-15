@@ -50,6 +50,7 @@ def desfazer(acao_id: str, request: Request, contexto: ContextoDep, acoes: AcaoR
         acao_id=acao_id,
         acoes=acoes,
         momento_repo=getattr(request.app.state, "momento_repo", None),
+        escrita_momentos=getattr(request.app.state, "escrita_momentos", None),
         perfil_repo=getattr(request.app.state, "perfil_repo", None),
         transacao_perfil=getattr(request.app.state, "transacao_perfil", None),
         agora=datetime.now(timezone.utc),
