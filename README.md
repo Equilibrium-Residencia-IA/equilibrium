@@ -1,102 +1,26 @@
-# equilibrium
+# Equilibrium
 
-## Estrutura
+Diário emocional com assistente conversacional, API multiusuário e geração assíncrona de relatórios.
 
-```text
-equilibrium/
-├── app/        # celular (Expo Router), ainda não implementado
-├── backend/    # pacote Python "equilibrium" (src/), scripts, testes e dados locais
-├── rag/        # pipeline de chunking e documentos da base de conhecimento
-└── qa/         # planos, datasets, scripts e relatórios de QA (jev, guardrails)
-```
+[Documentação](docs/README.md) · [Arquitetura atual](docs/arquitetura/visao-geral.md) · [Contrato HTTP](docs/api/contrato.md) · [Proposta de evolução](docs/propostas/evolucao-backend.md)
 
-## Instalação
+| Diretório | Conteúdo |
+|---|---|
+| `app/` | Proposta do cliente móvel em Expo Router. |
+| `backend/` | API Python, worker, migrações, scripts e testes. |
+| `rag/` | Corpus de referências e pipeline de experimentação. |
+| `qa/` | Planos, datasets, scripts e relatórios de QA. |
 
-Na raiz do repositório, com o `.venv` ativado:
+## Execução local
 
-```text
-pip install -e ./backend
-```
+Com Python 3.12 ou superior, o ambiente virtual ativado e Docker Compose disponível:
 
-A instalação editável deixa o pacote `equilibrium` importável de qualquer lugar.
-O `.env` continua na raiz. Dados locais (diário, perfil, relatórios, logs) ficam em
-`backend/dados/`, fora do git.
-
-## Execução
-
-A API é a interface do produto (multiusuário):
-
-```text
-docker compose up -d postgres rabbitmq
+```sh
+python -m pip install -e ./backend
+docker compose up -d --wait postgres rabbitmq
 python backend/scripts/migrar.py
-uvicorn equilibrium.api.principal:app
+python backend/scripts/semear.py
+AMBIENTE=dev uvicorn equilibrium.api.principal:app --host 127.0.0.1 --port 8000
 ```
 
-O worker de relatórios roda em processo separado: `python backend/scripts/worker.py`.
-
-Em desenvolvimento, `python backend/scripts/semear.py` cria duas contas de teste e
-`python backend/scripts/smoke.py` valida o fluxo completo (Momentos → relatório → worker).
-Em produção, defina `AMBIENTE`, `JWT_SECRET` (≥ 32 caracteres) e `HABILITAR_<DESTINO>` (§6).
-
-O CLI de terminal (`chat_a1.py`, `relatorio_a2.py`) é o protótipo legado de referência,
-não a interface do produto.
-
-## Validação
-
-```text
-python -m unittest discover -s backend/tests -v
-python -m compileall -q backend
-```
-## Safeguard do A1
-
-Configure `OPENCODE_API_KEY` no `.env` para classificar cada mensagem com Jev
-antes de encaminhá-la ao agente. Se o Jev sinalizar risco ou estiver
-indisponível, a conversa é interrompida e o terminal mostra orientação de ajuda.
-
-Para consultar UBS, UPA e CAPS em caso de alerta, configure também
-`GOOGLE_PLACES_API_KEY` e forneça coordenadas opcionais ao iniciar o chat.
-O terminal não coleta a localização automaticamente.
-
-```text
-python backend/scripts/chat_a1.py --localizacao -23.55 -46.63
-```
-
-A busca roda apenas em caso de alerta com localização disponível e mostra as
-unidades em ordem de distância, em um raio de 5 km. O OpenCode
-recebe a mensagem para classificação. O Google Places recebe as coordenadas e
-os termos de busca das unidades. O limiar inicial de classificação é 0,5 e
-ainda precisa ser validado com exemplos de diário em português.
-
-## Emoções no diário
-
-Ao registrar um momento, o A1 envia o trecho original do usuário ao JEV no
-OpenCode, usando a mesma `OPENCODE_API_KEY` da triagem. Uma requisição avalia os
-oito grupos de Plutchik (alegria, confiança, medo, surpresa, tristeza, repulsa,
-raiva e antecipação) e `neutral`, com critérios explícitos para cada rótulo.
-O diário guarda até três emoções com score igual ou superior ao limiar de 0,50. O rótulo `neutral` só é registrado
-quando atinge o limiar e nenhuma emoção é selecionada.
-
-Se a classificação de emoções estiver indisponível, o momento é salvo com a
-lista de emoções vazia e o terminal sinaliza a falha sem expor o trecho.
-O limiar de emoções precisa ser validado com trechos rotulados em português.
-
-## Guardrails clínicos
-
-Além do safeguard, regras determinísticas em `backend/src/equilibrium/guardrails/` limitam o que o A1, o perfil e as
-observações do A2 podem dizer. Elas não chamam API nem LLM:
-
-- pedido de diagnóstico, de medicação ou de vínculo exclusivo recebe um texto fixo, e o agente não é chamado;
-- resposta com formulação de diagnóstico, nome de transtorno, nome de remédio, dose, minimização
-  do sofrimento ou vínculo de dependência é trocada por um texto fixo, também no histórico do agente;
-- as regras de crise reforçam o JEV: se ele liberar uma mensagem de risco reconhecida pelas regras,
-  o diário é interrompido do mesmo jeito.
-
-A tabela por agente fica em `backend/src/equilibrium/guardrails/config/guardrails_por_agente.json`, e os
-textos fixos (ainda em rascunho, pendentes de aprovação clínica) em `.../guardrails/config/textos_fixos.json`. Para gravar a
-auditoria em arquivo, defina `GUARDRAILS_AUDITORIA=backend/dados/guardrails_auditoria.jsonl` no `.env`.
-Documentação, dataset, evidências e relatório ficam em `qa/guardrails/`.
-
-```text
-python qa/guardrails/03_Scripts/executar_avaliacao_guardrails.py
-python qa/guardrails/03_Scripts/gerar_documentacao_guardrails.py
-```
+Execute `AMBIENTE=dev SERVICO=worker python backend/scripts/worker.py` em outro terminal para processar relatórios. A emissão de token dev, o endereço do servidor dev e o passo a passo com exemplos de requisições estão no [tutorial de integração](docs/api/integracao.md).
