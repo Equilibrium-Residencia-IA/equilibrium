@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import unittest
@@ -158,11 +159,119 @@ class TestAvaliarIA(unittest.TestCase):
         self.assertEqual(codigo, 0)
         dados = json.loads(saida.getvalue())
         self.assertEqual(dados["versao_indice"], "refs_v2")
+        self.assertEqual(dados["backend"], "chroma")
         self.assertEqual(dados["modelo"], "modelo-fake")
         self.assertEqual(dados["metricas"]["total_perguntas"], 48)
         self.assertEqual(len({c["id"] for c in dados["casos"]}), 48)
         self.assertEqual(dados["metricas"]["hit@1"], 1.0)
         self.assertEqual(dados["metricas"]["rejeicoes_fora_escopo"], len(fora))
+
+    def test_selecao_pgvector_via_env_e_versao_fixa(self):
+        from equilibrium.integracoes import avaliacao_referencias
+
+        no_escopo, fora = avaliacao_referencias._perguntas()
+        respostas = {
+            p: ("ok", [_TrechoFalso(f"t_{i}", sorted(esperadas)[0])])
+            for i, (p, esperadas, _) in enumerate(no_escopo, start=1)
+        }
+        respostas.update({p: ("sem_resultados", []) for p in fora})
+        indice_falso = _IndiceFalso(respostas)
+        chamadas_ativa = 0
+        versoes_recebidas: list[str | None] = []
+
+        class _RepoFake:
+            def ativa(self):
+                nonlocal chamadas_ativa
+                chamadas_ativa += 1
+                return "pg_v3"
+
+        def _fabricar_indice(_repo, _embed, versao=None):
+            versoes_recebidas.append(versao)
+            return indice_falso
+
+        saida = io.StringIO()
+        with (
+            patch.dict(os.environ, {"REFERENCIAS_BACKEND": "pgvector"}, clear=False),
+            patch("equilibrium.rag.repositorio_pgvector.RepositorioPgvector", _RepoFake),
+            patch("equilibrium.rag.referencias_pgvector.IndiceReferenciasPgvector", _fabricar_indice),
+            patch("equilibrium.integracoes.armazenamento.embed", return_value=[]),
+            patch("equilibrium.integracoes.armazenamento.MODELO_EMBEDDING", "modelo-fake"),
+            redirect_stdout(saida),
+        ):
+            codigo = avaliar_ia.main([])
+
+        self.assertEqual(codigo, 0)
+        self.assertEqual(chamadas_ativa, 1)
+        self.assertEqual(versoes_recebidas, ["pg_v3"])
+        dados = json.loads(saida.getvalue())
+        self.assertEqual(dados["backend"], "pgvector")
+        self.assertEqual(dados["versao_indice"], "pg_v3")
+        self.assertTrue(dados["conclusiva"])
+
+    def test_cli_sobrescreve_env_backend(self):
+        from equilibrium.integracoes import avaliacao_referencias
+
+        no_escopo, fora = avaliacao_referencias._perguntas()
+        respostas = {
+            p: ("ok", [_TrechoFalso(f"t_{i}", sorted(esperadas)[0])])
+            for i, (p, esperadas, _) in enumerate(no_escopo, start=1)
+        }
+        respostas.update({p: ("sem_resultados", []) for p in fora})
+        indice_falso = _IndiceFalso(respostas)
+
+        class _PonteiroFake:
+            def ativa(self):
+                return "refs_v9"
+
+        saida = io.StringIO()
+        with (
+            patch.dict(os.environ, {"REFERENCIAS_BACKEND": "pgvector"}, clear=False),
+            patch("equilibrium.integracoes.referencias.Ponteiro", _PonteiroFake),
+            patch("equilibrium.integracoes.referencias.cliente_padrao", return_value=object()),
+            patch("equilibrium.integracoes.referencias.IndiceReferencias", return_value=indice_falso),
+            patch("equilibrium.integracoes.armazenamento.embed", return_value=[]),
+            patch("equilibrium.integracoes.armazenamento.MODELO_EMBEDDING", "modelo-fake"),
+            redirect_stdout(saida),
+        ):
+            codigo = avaliar_ia.main(["--backend", "chroma"])
+
+        self.assertEqual(codigo, 0)
+        dados = json.loads(saida.getvalue())
+        self.assertEqual(dados["backend"], "chroma")
+        self.assertEqual(dados["versao_indice"], "refs_v9")
+
+    def test_versao_ausente_pgvector_inconclusiva_sem_fallback(self):
+        class _RepoSemAtiva:
+            def ativa(self):
+                return None
+
+        saida = io.StringIO()
+        with (
+            patch("equilibrium.rag.repositorio_pgvector.RepositorioPgvector", _RepoSemAtiva),
+            patch(
+                "equilibrium.rag.referencias_pgvector.IndiceReferenciasPgvector",
+                side_effect=AssertionError("não deve instanciar índice sem versão ativa"),
+            ),
+            patch("equilibrium.integracoes.armazenamento.MODELO_EMBEDDING", "modelo-fake"),
+            redirect_stdout(saida),
+        ):
+            codigo = avaliar_ia.main(["--backend", "pgvector"])
+
+        self.assertEqual(codigo, 1)
+        dados = json.loads(saida.getvalue())
+        self.assertFalse(dados["conclusiva"])
+        self.assertEqual(dados["status"], "inconclusivo")
+        self.assertEqual(dados["backend"], "pgvector")
+        self.assertIsNone(dados["versao_indice"])
+        self.assertEqual(dados["metricas"]["indisponiveis"], dados["metricas"]["total_perguntas"])
+
+    def test_backend_invalido(self):
+        with self.assertRaises(SystemExit):
+            avaliar_ia.main(["--backend", "invalido"])
+
+        with patch.dict(os.environ, {"REFERENCIAS_BACKEND": "invalido"}, clear=False):
+            with self.assertRaises(ValueError):
+                avaliar_ia.main([])
 
 
 if __name__ == "__main__":

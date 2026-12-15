@@ -10,6 +10,7 @@ import argparse
 from dataclasses import dataclass
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -28,6 +29,22 @@ class _PonteiroFixo:
 
     def ativa(self) -> str | None:
         return self._ativa
+
+
+class _IndiceIndisponivel:
+    """Retorna indisponivel para todas as consultas quando não há versão ativa."""
+
+    def buscar(self, pergunta: str, limite: int = 4):
+        return "indisponivel", []
+
+
+def _resolver_backend(opcao: str | None) -> str:
+    backend = opcao if opcao is not None else os.getenv("REFERENCIAS_BACKEND")
+    if backend is None:
+        return "chroma"
+    if backend not in ("chroma", "pgvector"):
+        raise ValueError(f"Backend de referências desconhecido: {backend!r}")
+    return backend
 
 
 def _hash_dataset(no_escopo: list, fora: list) -> str:
@@ -55,7 +72,7 @@ def _git_sha() -> str | None:
 
 
 def avaliar_rodada(indice, no_escopo: list, fora: list, *, versao_indice: str | None, modelo: str,
-                   git_sha: str | None = None) -> tuple[dict, int]:
+                   git_sha: str | None = None, backend: str = "chroma") -> tuple[dict, int]:
     """Executa a avaliação offline sobre as perguntas sem imprimir texto nem perguntas."""
     casos = []
     hits_1 = 0
@@ -107,6 +124,7 @@ def avaliar_rodada(indice, no_escopo: list, fora: list, *, versao_indice: str | 
     relatorio = {
         "status": "ok" if conclusiva else "inconclusivo",
         "conclusiva": conclusiva,
+        "backend": backend,
         "versao_indice": versao_indice,
         "modelo": modelo,
         "hash_dataset": _hash_dataset(no_escopo, fora),
@@ -129,14 +147,39 @@ def avaliar_rodada(indice, no_escopo: list, fora: list, *, versao_indice: str | 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Avalia o RAG de referências em JSON.")
-    parser.parse_args(argv)
+    parser.add_argument(
+        "--backend",
+        choices=("chroma", "pgvector"),
+        default=None,
+        help="Motor de referências (padrão: REFERENCIAS_BACKEND ou chroma).",
+    )
+    args = parser.parse_args(argv)
+    backend = _resolver_backend(args.backend)
 
     from equilibrium.integracoes import armazenamento, avaliacao_referencias
-    from equilibrium.integracoes.referencias import IndiceReferencias, Ponteiro, cliente_padrao
 
-    versao_ativa = Ponteiro().ativa()
+    if backend == "chroma":
+        from equilibrium.integracoes.referencias import IndiceReferencias, Ponteiro, cliente_padrao
+
+        versao_ativa = Ponteiro().ativa()
+        indice = (
+            IndiceReferencias(cliente_padrao(), armazenamento.embed, _PonteiroFixo(versao_ativa))
+            if versao_ativa is not None
+            else _IndiceIndisponivel()
+        )
+    else:
+        from equilibrium.rag.referencias_pgvector import IndiceReferenciasPgvector
+        from equilibrium.rag.repositorio_pgvector import RepositorioPgvector
+
+        repo = RepositorioPgvector()
+        versao_ativa = repo.ativa()
+        indice = (
+            IndiceReferenciasPgvector(repo, armazenamento.embed, versao=versao_ativa)
+            if versao_ativa is not None
+            else _IndiceIndisponivel()
+        )
+
     no_escopo, fora = avaliacao_referencias._perguntas()
-    indice = IndiceReferencias(cliente_padrao(), armazenamento.embed, _PonteiroFixo(versao_ativa))
     relatorio, codigo = avaliar_rodada(
         indice,
         no_escopo,
@@ -144,6 +187,7 @@ def main(argv: list[str] | None = None) -> int:
         versao_indice=versao_ativa,
         modelo=armazenamento.MODELO_EMBEDDING,
         git_sha=_git_sha(),
+        backend=backend,
     )
     print(json.dumps(relatorio, ensure_ascii=False, indent=2))
     return codigo
