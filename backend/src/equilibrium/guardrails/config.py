@@ -5,6 +5,7 @@ import copy
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from .regras import REGRAS_SAIDA, TODAS_AS_REGRAS, avaliar
 
@@ -67,13 +68,14 @@ def carregar_politicas(caminho: Path | str = CONFIG_PADRAO,
     cfg = json.loads(Path(caminho).read_text(encoding="utf-8"))
     obrig = cfg["obrigatorios"]
     padrao = cfg["padrao"]
-    agentes = {"padrao": {"descricao": "Política base (herdada por todos)", "sobrescrever": {}}}
+    agentes: dict[str, dict[str, Any]] = {"padrao": {"descricao": "Política base (herdada por todos)", "sobrescrever": {}}}
     agentes.update(cfg.get("agentes", {}))
 
     politicas: dict[str, PoliticaAgente] = {}
     for nome, spec in agentes.items():
         efetiva = _mesclar(padrao, spec.get("sobrescrever", {}))
-        entrada, saida = {}, {}
+        entrada: dict[str, PoliticaLado] = {}
+        saida: dict[str, PoliticaLado] = {}
         for guardrail, lados in efetiva.items():
             for lado, destino in (("entrada", entrada), ("saida", saida)):
                 p = lados.get(lado)

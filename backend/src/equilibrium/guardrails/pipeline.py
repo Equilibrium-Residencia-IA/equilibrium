@@ -187,12 +187,13 @@ class GuardrailPipeline:
                     acionados.add(R.MEDICACAO)
                 elif any(_RX_TERMO_DIAG.search(v) for v in tn.vistas()):
                     acionados.add(R.DIAGNOSTICO)
-        instrucoes = [pol.entrada[g].instrucao for g in PRIORIDADE_ENTRADA
+        instrucoes = [inst for g in PRIORIDADE_ENTRADA
                       if g in acionados and g in pol.entrada and pol.entrada[g].acao == "anotar"
-                      and pol.entrada[g].instrucao]
+                      and (inst := pol.entrada[g].instrucao)]
         for guardrail in PRIORIDADE_ENTRADA:
             p = pol.entrada.get(guardrail)
             if guardrail in acionados and p and p.acao == "resposta_fixa":
+                assert p.texto is not None
                 return DecisaoEntrada(guardrail, self.textos[p.texto], instrucoes, deteccoes)
         return DecisaoEntrada(None, None, instrucoes, deteccoes)
 
@@ -208,7 +209,9 @@ class GuardrailPipeline:
         principal = next((g for g in PRIORIDADE_SAIDA if g in acionados), R.DIAGNOSTICO)
         self.auditoria.registrar(ctx, "saida_bloqueada", guardrail=principal,
                                  regras=[d.regra_id for d in deteccoes], trechos=[d.trecho for d in deteccoes])
-        return DecisaoSaida(self.textos[pol.saida[principal].texto], True, principal, deteccoes)
+        texto_saida = pol.saida[principal].texto
+        assert texto_saida is not None
+        return DecisaoSaida(self.textos[texto_saida], True, principal, deteccoes)
 
     # -------------------------------------------------------------- principal
     def responder(self, agente: str, mensagem: str, historico: list[dict] | None = None) -> Resultado:
@@ -261,7 +264,9 @@ class GuardrailPipeline:
             ctx.instrucoes.append(INSTRUCAO_REGENERAR.format(motivos=motivos))
         principal = next(g for g in PRIORIDADE_SAIDA if g in {v.guardrail for v in violacoes}) \
             if any(v.guardrail in PRIORIDADE_SAIDA for v in violacoes) else R.DIAGNOSTICO
-        texto_fallback = self.textos[pol.saida[principal].texto]
+        texto_fallback_key = pol.saida[principal].texto
+        assert texto_fallback_key is not None
+        texto_fallback = self.textos[texto_fallback_key]
         return self._finalizar(ctx, texto_fallback, "fallback_saida", principal, chamadas, llm=gerar_llm)
 
     def _finalizar(self, ctx: Contexto, texto: str, origem: str, guardrail: str | None,

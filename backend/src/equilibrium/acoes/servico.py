@@ -88,6 +88,7 @@ def desfazer_acao(
         if transacao_perfil is None and perfil_repo is None:
             raise RuntimeError("PerfilRepo não configurado")
         with transacao_perfil() if transacao_perfil else nullcontext((perfil_repo, acoes)) as (perfil, acoes_tx):
+            assert perfil is not None
             _desfazer_perfil(perfil, contexto, acao)
             acoes_tx.marcar(acao.id, "desfeita")
 
