@@ -41,6 +41,7 @@ class MomentoResposta(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
+    revisao: int
     resumo: str
     trecho_original: str
     categoria: t.Categoria

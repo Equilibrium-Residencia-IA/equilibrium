@@ -106,6 +106,7 @@ class TestApiMomentos(unittest.TestCase):
         self.assertIsNone(corpo["proximo_cursor"])
         self.assertEqual(corpo["itens"][0]["data_do_acontecimento"], "2026-01-10")
         self.assertEqual(corpo["itens"][0]["emocoes"][0]["rotulo"], "anger")
+        self.assertEqual(corpo["itens"][0]["revisao"], 1)
 
     def test_obter_momento(self):
         self._semear()
@@ -120,6 +121,7 @@ class TestApiMomentos(unittest.TestCase):
         self.assertTrue(corpo["envolve_conflito"])
         self.assertEqual(corpo["estado_classificacao"], "classificada")
         self.assertEqual(corpo["data_do_registro"], "2026-01-11")
+        self.assertEqual(corpo["revisao"], 1)
 
     def test_editar_momento(self):
         self._semear()
@@ -133,6 +135,7 @@ class TestApiMomentos(unittest.TestCase):
         corpo = resposta.json()
         self.assertEqual(corpo["resumo"], "Reunião tranquila")
         self.assertFalse(corpo["envolve_conflito"])
+        self.assertEqual(corpo["revisao"], 2)
         self.assertEqual(self.repo.momentos[("d1", "mom_1")].revisao, 2)
 
         antiga = self.client.patch(
@@ -146,6 +149,12 @@ class TestApiMomentos(unittest.TestCase):
 
     def test_excluir_momento(self):
         self._semear()
+
+        obsoleta = self.client.request(
+            "DELETE", "/v1/momentos/mom_1", json={"revisao": 99}, headers=self.auth
+        )
+        self.assertEqual(obsoleta.status_code, 409)
+        self.assertIn(("d1", "mom_1"), self.repo.momentos)
 
         resposta = self.client.request(
             "DELETE", "/v1/momentos/mom_1", json={"revisao": 1}, headers=self.auth
