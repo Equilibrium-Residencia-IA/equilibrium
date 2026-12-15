@@ -80,7 +80,6 @@ Comportamento sem cada um:
 | `DB_POOL_MAX` | `10` | Tamanho máximo do pool `psycopg-pool`. |
 | `MOMENTOS_BACKEND` | `pgvector` / `chroma` | Seleciona o backend de persistência/busca de momentos. |
 | `REFERENCIAS_BACKEND` | `pgvector` / `chroma` | Seleciona o backend de busca das referências clínicas. |
-| `SUPABASE_AUTH_URL` | — | Opcional; quando preenchida, desativa as rotas locais `/v1/auth/*`. |
 
 ### Exemplo de `.env` mínimo (dev, sem provedores)
 

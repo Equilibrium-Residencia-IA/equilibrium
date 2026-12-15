@@ -34,7 +34,7 @@ a API está de pé mas algo essencial (banco/broker) está fora.
 
 ## Obtenha um token e confira sua conta
 
-A API oferece autenticação local (migração `0010_auth_local.sql`, hash `scrypt`, senha de 8–128 caracteres e refresh tokens persistidos no PostgreSQL) por meio de quatro rotas (desativadas quando `SUPABASE_AUTH_URL` está preenchida):
+A API oferece autenticação local (migração `0010_auth_local.sql`, hash `scrypt`, senha de 8–128 caracteres e refresh tokens persistidos no PostgreSQL) por meio de quatro rotas:
 
 - `POST /v1/auth/cadastro` (`201`): cria conta local e retorna `access_token` e `refresh_token`.
 - `POST /v1/auth/login` (`200`): autentica credenciais locais e retorna `access_token` e `refresh_token`.

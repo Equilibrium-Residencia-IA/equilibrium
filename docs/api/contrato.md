@@ -64,7 +64,7 @@ A versão auditada tem 22 operações HTTP de aplicação, incluindo as duas son
 
 ## 3.2 Autenticação
 
-Toda rota protegida sob `/v1` exige um **Bearer token** (JWT HS256, curto). As rotas públicas `/v1/auth/cadastro` (`201`), `/v1/auth/login` (`200`), `/v1/auth/renovar` (`200`, com rotação do refresh token) e `/v1/auth/sair` (`204`) emitem e gerenciam tokens locais, com senha de 8 a 128 caracteres. Quando `SUPABASE_AUTH_URL` está preenchida, as rotas `/v1/auth/*` ficam desativadas.
+Toda rota protegida sob `/v1` exige um **Bearer token** (JWT HS256, curto). As rotas públicas `/v1/auth/cadastro` (`201`), `/v1/auth/login` (`200`), `/v1/auth/renovar` (`200`, com rotação do refresh token) e `/v1/auth/sair` (`204`) emitem e gerenciam tokens locais, com senha de 8 a 128 caracteres.
 
 ```http
 Authorization: Bearer <token>

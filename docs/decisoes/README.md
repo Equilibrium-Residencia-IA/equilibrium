@@ -2,7 +2,7 @@
 
 [Documentação](../README.md)
 
-> **Status em `integration/backend-v2`:** a reestruturação modular, a autenticação local com `scrypt` e rotação de refresh token, o módulo `rag/` com `pgvector` validado e a resiliência de turno/worker já foram entregues; a integração com Supabase real (substituída por auth local) e a DLQ permanecem adiadas.
+> **Status em `integration/backend-v2`:** a reestruturação modular, a autenticação local com `scrypt` e rotação de refresh token (adaptador Supabase removido), o módulo `rag/` com `pgvector` validado e a resiliência de turno/worker já foram entregues; a DLQ permanece adiada.
 
 Um ADR registra o contexto de uma escolha, as alternativas comparadas e as consequências para a equipe. A existência de código em operação não equivale à aprovação de uma mudança futura.
 
