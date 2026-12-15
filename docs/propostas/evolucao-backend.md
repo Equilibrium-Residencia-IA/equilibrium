@@ -2,6 +2,8 @@
 
 [Documentação](../README.md)
 
+> **Status em `integration/backend-v2`:** entregues a reestruturação modular, autenticação local (`scrypt`, dummy hash e rotação de refresh token), `chat/turno.py` com recuperação de reserva abandonada, pacote `rag/` com `pgvector` validado (`p50=22,54ms / p95=32,55ms`) e trava clínica fora de `dev`. Ficam adiados: integração com Supabase real (substituída por auth local) e DLQ. O texto abaixo preserva a proposta histórica original.
+
 **14 de dezembro de 2026 · Proposta para revisão.** Referência de código em `dev`, commit `516a238`, considerando também as alterações locais de Perfil, Momentos e documentação. A [arquitetura atual](../arquitetura-backend.md) descreve o sistema em execução. Este documento descreve o destino e como chegar lá.
 
 ## Resumo das decisões
