@@ -12,29 +12,19 @@ from datetime import datetime
 from pathlib import Path
 
 import chromadb
-from sentence_transformers import SentenceTransformer
 
+from equilibrium.rag.embeddings import MODELO_EMBEDDING as MODELO_EMBEDDING
+from equilibrium.rag.embeddings import embed as embed
 from equilibrium.schema import CATEGORIAS, Categoria, EmocaoDetectada, Entrada
 
 from equilibrium.config import DADOS_DIR
 
 STATE_DIR = DADOS_DIR
 COLLECTION_NAME = "entradas"
-MODELO_EMBEDDING = "paraphrase-multilingual-MiniLM-L12-v2"  # o mesmo do 03_langgraph
 # Similaridade mínima. Calibrada com `avaliacao.py recuperacao` (10 entradas sintéticas):
 # 0.35 mantém recall 1.00 e rejeita todas as consultas sem relação; 0.40 já perde recall.
 # Reavaliar quando houver entradas reais.
 MIN_SCORE = 0.35
-
-_modelo: SentenceTransformer | None = None
-
-
-def embed(textos: list[str]) -> list[list[float]]:
-    """Carrega o modelo só no primeiro uso (o carregamento é lento)."""
-    global _modelo
-    if _modelo is None:
-        _modelo = SentenceTransformer(MODELO_EMBEDDING)
-    return _modelo.encode(textos, normalize_embeddings=True).tolist()
 
 
 def abrir_colecao(caminho: Path | None = None, nome: str = COLLECTION_NAME) -> chromadb.Collection:
