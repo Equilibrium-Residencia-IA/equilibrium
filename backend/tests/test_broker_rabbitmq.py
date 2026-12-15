@@ -1,6 +1,7 @@
 """Testes do protocolo de publicação no canal do RabbitMQ."""
 
 import json
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -57,3 +58,56 @@ class TestBrokerRabbitMQ(unittest.TestCase):
                 canal.basic_publish.side_effect = tipo([])
                 with self.assertRaises(tipo):
                     broker.publicar("job_1")
+
+    def test_mensagem_malformada_faz_nack_sem_requeue_e_nao_derruba_worker(self):
+        for corpo in (
+            b"{invalido",
+            b"\xff\xfe",
+            b"[]",
+            b'{"versao": 1}',
+            b'{"job_id": ""}',
+            b'{"job_id": 123}',
+        ):
+            with self.subTest(corpo=corpo):
+                canal = Mock()
+                metodo = Mock(delivery_tag=7)
+                callback = Mock()
+                broker = BrokerRabbitMQ(canal=canal)
+                broker.consumir(callback)
+
+                broker._receber(canal, metodo, None, corpo)
+
+                callback.assert_not_called()
+                canal.basic_ack.assert_not_called()
+                canal.basic_nack.assert_called_once_with(delivery_tag=7, requeue=False)
+
+    def test_excecao_no_callback_faz_nack_com_requeue_e_propaga(self):
+        canal = Mock(is_open=True)
+        metodo = Mock(delivery_tag=9)
+        callback = Mock(side_effect=RuntimeError("falha no job"))
+        broker = BrokerRabbitMQ(canal=canal)
+        broker.consumir(callback)
+
+        with self.assertRaises(RuntimeError):
+            broker._receber(canal, metodo, None, b'{"job_id": "job_1"}')
+
+        canal.basic_ack.assert_not_called()
+        canal.basic_nack.assert_called_once_with(delivery_tag=9, requeue=True)
+
+    def test_callback_lento_mantem_heartbeat_com_process_data_events(self):
+        conexao = Mock()
+        canal = Mock()
+        metodo = Mock(delivery_tag=11)
+
+        def callback_lento(job_id: str) -> None:
+            self.assertEqual(job_id, "job_1")
+            time.sleep(0.15)
+
+        broker = BrokerRabbitMQ(conexao=conexao, canal=canal)
+        broker.consumir(callback_lento)
+
+        broker._receber(canal, metodo, None, b'{"job_id": "job_1"}')
+
+        conexao.process_data_events.assert_called_with(time_limit=1)
+        self.assertGreaterEqual(conexao.process_data_events.call_count, 1)
+        canal.basic_ack.assert_called_once_with(delivery_tag=11)

@@ -7,7 +7,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, call, patch
 
+import psycopg
 from pika.exceptions import (
+    AMQPChannelError,
     ConnectionClosedByBroker,
     ProbableAuthenticationError,
     StreamLostError,
@@ -131,6 +133,27 @@ class TestReconexaoWorker(unittest.TestCase):
         broker.fechar.assert_called_once_with()
         sleep.assert_not_called()
 
+    def test_reconecta_em_amqp_channel_error_e_psycopg_operational_error(self) -> None:
+        broker1 = MagicMock()
+        broker1.iniciar_consumo.side_effect = AMQPChannelError("canal fechado")
+        broker2 = MagicMock()
+        broker2.iniciar_consumo.side_effect = psycopg.OperationalError("banco indisponivel")
+        broker3 = MagicMock()
+        callback = MagicMock()
+
+        with (
+            patch.object(
+                self.worker, "BrokerRabbitMQ", side_effect=[broker1, broker2, broker3]
+            ) as cls_broker,
+            patch.object(self.worker.time, "sleep") as sleep,
+        ):
+            self.worker._consumir_com_reconexao(callback)
+
+        self.assertEqual(cls_broker.call_count, 3)
+        for broker in (broker1, broker2, broker3):
+            broker.fechar.assert_called_once_with()
+        self.assertEqual(sleep.call_args_list, [call(1), call(2)])
+
     def test_nao_repete_keyboard_interrupt(self) -> None:
         broker = MagicMock()
         broker.iniciar_consumo.side_effect = KeyboardInterrupt()
@@ -146,6 +169,27 @@ class TestReconexaoWorker(unittest.TestCase):
         cls_broker.assert_called_once_with()
         broker.fechar.assert_called_once_with()
         sleep.assert_not_called()
+
+    def test_reconecta_em_amqp_channel_error_e_psycopg_operational_error(self) -> None:
+        broker1 = MagicMock()
+        broker1.iniciar_consumo.side_effect = AMQPChannelError("canal fechado")
+        broker2 = MagicMock()
+        broker2.iniciar_consumo.side_effect = psycopg.OperationalError("banco indisponivel")
+        broker3 = MagicMock()
+        callback = MagicMock()
+
+        with (
+            patch.object(
+                self.worker, "BrokerRabbitMQ", side_effect=[broker1, broker2, broker3]
+            ) as cls_broker,
+            patch.object(self.worker.time, "sleep") as sleep,
+        ):
+            self.worker._consumir_com_reconexao(callback)
+
+        self.assertEqual(cls_broker.call_count, 3)
+        for broker in (broker1, broker2, broker3):
+            broker.fechar.assert_called_once_with()
+        self.assertEqual(sleep.call_args_list, [call(1), call(2)])
 
     def test_reseta_espera_apos_30s_estaveis(self) -> None:
         brokers = []
@@ -188,6 +232,27 @@ class TestReconexaoWorker(unittest.TestCase):
         cls_broker.assert_called_once_with()
         broker.fechar.assert_called_once_with()
         sleep.assert_not_called()
+
+    def test_reconecta_em_amqp_channel_error_e_psycopg_operational_error(self) -> None:
+        broker1 = MagicMock()
+        broker1.iniciar_consumo.side_effect = AMQPChannelError("canal fechado")
+        broker2 = MagicMock()
+        broker2.iniciar_consumo.side_effect = psycopg.OperationalError("banco indisponivel")
+        broker3 = MagicMock()
+        callback = MagicMock()
+
+        with (
+            patch.object(
+                self.worker, "BrokerRabbitMQ", side_effect=[broker1, broker2, broker3]
+            ) as cls_broker,
+            patch.object(self.worker.time, "sleep") as sleep,
+        ):
+            self.worker._consumir_com_reconexao(callback)
+
+        self.assertEqual(cls_broker.call_count, 3)
+        for broker in (broker1, broker2, broker3):
+            broker.fechar.assert_called_once_with()
+        self.assertEqual(sleep.call_args_list, [call(1), call(2)])
 
     def test_broker_fechar_limpa_canal_e_conexao_idempotente(self) -> None:
         broker = self.worker.BrokerRabbitMQ.__new__(self.worker.BrokerRabbitMQ)
@@ -242,6 +307,27 @@ class TestReconexaoWorker(unittest.TestCase):
         cls_broker.assert_called_once_with()
         broker.fechar.assert_called_once_with()
         sleep.assert_not_called()
+
+    def test_reconecta_em_amqp_channel_error_e_psycopg_operational_error(self) -> None:
+        broker1 = MagicMock()
+        broker1.iniciar_consumo.side_effect = AMQPChannelError("canal fechado")
+        broker2 = MagicMock()
+        broker2.iniciar_consumo.side_effect = psycopg.OperationalError("banco indisponivel")
+        broker3 = MagicMock()
+        callback = MagicMock()
+
+        with (
+            patch.object(
+                self.worker, "BrokerRabbitMQ", side_effect=[broker1, broker2, broker3]
+            ) as cls_broker,
+            patch.object(self.worker.time, "sleep") as sleep,
+        ):
+            self.worker._consumir_com_reconexao(callback)
+
+        self.assertEqual(cls_broker.call_count, 3)
+        for broker in (broker1, broker2, broker3):
+            broker.fechar.assert_called_once_with()
+        self.assertEqual(sleep.call_args_list, [call(1), call(2)])
 
 
 if __name__ == "__main__":
