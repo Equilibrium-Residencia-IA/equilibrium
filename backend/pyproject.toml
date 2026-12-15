@@ -11,6 +11,7 @@ dependencies = [
     "fastapi",
     "uvicorn[standard]",
     "psycopg[binary]",
+    "psycopg-pool",
     "pika",
     "PyJWT[crypto]",
     "groq>=0.30.0,<1.0.0",
