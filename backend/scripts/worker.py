@@ -10,7 +10,10 @@ from __future__ import annotations
 import sys
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
+
+import pika
 
 # Permite rodar o script mesmo sem "pip install -e ./backend".
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -29,6 +32,9 @@ from equilibrium.bordas.postgres.relatorios import JobRepoPostgres  # noqa: E402
 
 INTERVALO_PUBLICADOR = 5
 INTERVALO_RECONCILIADOR = 30
+BACKOFF_INICIAL = 1
+BACKOFF_MAXIMO = 30
+TEMPO_CONSUMO_ESTAVEL = 30
 
 _logger = configurar_logger(__name__)
 
@@ -59,12 +65,44 @@ def _reconciliador(job_repo) -> None:
         time.sleep(INTERVALO_RECONCILIADOR)
 
 
+def _consumir_com_reconexao(callback: Callable[[str], None]) -> None:
+    """Consome a fila reconectando com backoff exponencial em quedas AMQP."""
+    espera = BACKOFF_INICIAL
+    while True:
+        inicio = None
+        broker = BrokerRabbitMQ()
+        try:
+            broker.consumir(callback)
+            inicio = time.monotonic()
+            broker.iniciar_consumo()
+            return
+        except (
+            pika.exceptions.ProbableAuthenticationError,
+            pika.exceptions.ProbableAccessDeniedError,
+        ):
+            raise
+        except (pika.exceptions.AMQPConnectionError, OSError) as exc:
+            if inicio is not None and isinstance(exc, OSError):
+                raise
+            if inicio is not None and time.monotonic() - inicio >= TEMPO_CONSUMO_ESTAVEL:
+                espera = BACKOFF_INICIAL
+            evento(
+                _logger,
+                "worker.reconectando",
+                espera=espera,
+                erro=type(exc).__name__,
+            )
+        finally:
+            broker.fechar()
+        time.sleep(espera)
+        espera = min(espera * 2, BACKOFF_MAXIMO)
+
+
 def main() -> None:
     """Sobe as threads auxiliares e consome a fila no thread principal."""
     job_repo = JobRepoPostgres()
     momento_repo = criar_momento_repo()
     acoes = AcaoRepoPostgres()
-    broker = BrokerRabbitMQ()
 
     threading.Thread(
         target=_publicador, args=(job_repo,), name="publicador", daemon=True
@@ -75,14 +113,13 @@ def main() -> None:
 
     evento(_logger, "worker.iniciado")
     try:
-        broker.consumir(
+        _consumir_com_reconexao(
             lambda job_id: processar_job(
                 job_repo, momento_repo, job_id,
                 gerar_observacoes=gerar_observacoes_do_job,
                 acoes=acoes,
             )
         )
-        broker.iniciar_consumo()
     except KeyboardInterrupt:
         pass
     finally:

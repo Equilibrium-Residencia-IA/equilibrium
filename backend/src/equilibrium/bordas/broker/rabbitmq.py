@@ -87,3 +87,15 @@ class BrokerRabbitMQ:
         job_id = json.loads(corpo)["job_id"]
         self._callback(job_id)
         canal.basic_ack(delivery_tag=metodo.delivery_tag)
+
+    def fechar(self) -> None:
+        """Fecha canal e conexão de forma idempotente."""
+        for recurso in (self._canal, self._conexao):
+            if recurso is not None and getattr(recurso, "is_open", False):
+                try:
+                    recurso.close()
+                except pika.exceptions.AMQPError:
+                    pass
+        self._canal = None
+        self._conexao = None
+        self._confirmacoes_habilitadas = False
