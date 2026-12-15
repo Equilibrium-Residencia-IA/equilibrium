@@ -68,5 +68,4 @@ def resolver_identidade(token: str) -> t.Contexto:
     if linha is None:
         raise NaoAutorizado("Sessão inválida")
 
-    request_id = dados.get("request_id") or str(uuid.uuid4())
-    return t.Contexto(usuario_id=str(linha[0]), diario_id=str(linha[1]), request_id=request_id)
+    return t.Contexto(usuario_id=str(linha[0]), diario_id=str(linha[1]), request_id=str(uuid.uuid4()))

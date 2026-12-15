@@ -144,6 +144,8 @@ def criar_app_producao() -> FastAPI:
         transacao_perfil=transacao_perfil,
         escrita_momentos=escrita_momentos,
     )
+    if servico is None:
+        raise RuntimeError("Serviço de turno real é obrigatório em produção.")
     return criar_app(
         repo=chat, perfil_repo=perfil, momento_repo=momentos, job_repo=JobRepoPostgres(),
         turno_service=servico, acao_repo=acoes, classificacao=classificacao, places=PlacesGoogle(),

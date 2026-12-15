@@ -84,5 +84,54 @@ class TestProvedorHabilitado(unittest.TestCase):
             self.assertFalse(provedor_habilitado("destino-sem-configuracao"))
 
 
+class TestCorrelacaoConcorrente(unittest.TestCase):
+    def test_duas_requisicoes_simultaneas_nao_misturam_request_id(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from fastapi.testclient import TestClient
+        from equilibrium.api.app import criar_app
+        from equilibrium.dominio import tipos as t
+
+        class _RepoVazio:
+            def obter_ativa(self, _usuario_id):
+                return None
+
+        app = criar_app(
+            repo=_RepoVazio(),
+            resolver=lambda _token: t.Contexto(usuario_id="u1", diario_id="d1", request_id="ignorado"),
+        )
+        client = TestClient(app)
+
+        buf = io.StringIO()
+        handler = logging.StreamHandler(buf)
+        handler.setFormatter(JSONFormatter())
+        logger = logging.getLogger("equilibrium.api.middleware")
+        logger.addHandler(handler)
+        try:
+            def _chamar(cid: str):
+                resp = client.get(
+                    f"/v1/chats/{cid}/mensagens",
+                    headers={"Authorization": "Bearer tok"},
+                )
+                return resp.status_code, resp.json()["request_id"]
+
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                r1, r2 = pool.map(_chamar, ["conv-a", "conv-b"])
+        finally:
+            logger.removeHandler(handler)
+
+        self.assertEqual(r1[0], 404)
+        self.assertEqual(r2[0], 404)
+        self.assertNotEqual(r1[1], r2[1])
+
+        eventos = [json.loads(linha) for linha in buf.getvalue().splitlines() if linha.strip()]
+        concluidos = {
+            e["path"]: e["request_id"]
+            for e in eventos
+            if e.get("event") == "request.completed"
+        }
+        self.assertEqual(concluidos["/v1/chats/conv-a/mensagens"], r1[1])
+        self.assertEqual(concluidos["/v1/chats/conv-b/mensagens"], r2[1])
+
+
 if __name__ == "__main__":
     unittest.main()
