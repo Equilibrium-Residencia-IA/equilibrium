@@ -23,8 +23,11 @@ class TestChatRepoPostgres(unittest.TestCase):
                     (self.id_externo,),
                 ).fetchone()
                 self.usuario_id = str(linha[0])
-                cur.execute(
-                    "INSERT INTO diarios (usuario_id) VALUES (%s)", (self.usuario_id,)
+                self.diario_id = str(
+                    cur.execute(
+                        "INSERT INTO diarios (usuario_id) VALUES (%s) RETURNING id",
+                        (self.usuario_id,),
+                    ).fetchone()[0]
                 )
         self.repo = ChatRepoPostgres()
 
@@ -139,6 +142,61 @@ class TestChatRepoPostgres(unittest.TestCase):
 
         seguinte = self.repo.listar_mensagens(conversa.id, "1")
         self.assertEqual([m.ordem for m in seguinte.itens], [2, 3])
+
+    def test_reservar_turno_apos_substituicao_rejeitada(self):
+        conversa = self._nova_conversa()
+        self.repo.substituir(self.usuario_id, conversa.id, True)
+        with self.assertRaises(Conflito):
+            self.repo.reservar_turno(conversa.id, "chave-antiga", "hash-1")
+
+    def test_encerrar_turno_abandonado_anexa_efeitos_confirmados(self):
+        conversa = self._nova_conversa()
+        turno = self.repo.reservar_turno(conversa.id, "chave-abandono", "hash-1")
+        with self.repo._conexao_aberta() as con, con.cursor() as cur:
+            cur.execute(
+                "UPDATE turnos SET criado_em = now() - interval '10 minutes' WHERE id = %s",
+                (turno.id,),
+            )
+            cur.execute(
+                "INSERT INTO acoes_dominio"
+                " (id, usuario_id, diario_id, turno_id, dominio, operacao, alvo_id, estado, payload)"
+                " VALUES (%s, %s, %s, %s, 'momento', 'criar', 'alvo-1', 'confirmado', %s::jsonb)",
+                (
+                    str(uuid4()),
+                    self.usuario_id,
+                    self.diario_id,
+                    turno.id,
+                    '{"efeito": {"tipo": "momento_criado", "data_do_registro": "2026-12-11"}}',
+                ),
+            )
+
+        encerrado = self.repo.encerrar_turno_abandonado(turno.id)
+        self.assertIsNotNone(encerrado)
+        self.assertEqual(encerrado.codigo, "turno_falhou")
+        self.assertTrue(encerrado.recibo["abandonado"])
+        self.assertEqual(
+            encerrado.recibo["efeitos"],
+            [{"tipo": "momento_criado", "data_do_registro": "2026-12-11"}],
+        )
+
+    def test_encerrar_turno_abandonado_com_acao_incerta_entra_em_reconciliacao(self):
+        conversa = self._nova_conversa()
+        turno = self.repo.reservar_turno(conversa.id, "chave-incerta", "hash-1")
+        with self.repo._conexao_aberta() as con, con.cursor() as cur:
+            cur.execute(
+                "UPDATE turnos SET criado_em = now() - interval '10 minutes' WHERE id = %s",
+                (turno.id,),
+            )
+            cur.execute(
+                "INSERT INTO acoes_dominio"
+                " (id, usuario_id, diario_id, turno_id, dominio, operacao, alvo_id, estado, payload)"
+                " VALUES (%s, %s, %s, %s, 'momento', 'criar', 'alvo-2', 'incerto', '{}'::jsonb)",
+                (str(uuid4()), self.usuario_id, self.diario_id, turno.id),
+            )
+
+        encerrado = self.repo.encerrar_turno_abandonado(turno.id)
+        self.assertIsNotNone(encerrado)
+        self.assertEqual(encerrado.codigo, "turno_em_reconciliacao")
 
 
 if __name__ == "__main__":
