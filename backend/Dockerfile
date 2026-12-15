@@ -14,9 +14,10 @@ COPY backend/ ./backend/
 COPY rag/ ./rag/
 RUN pip install --no-cache-dir -e ./backend
 
-ENV AMBIENTE=dev
-
 EXPOSE 8000
+
+RUN useradd -m app && chown -R app:app /app
+USER app
 
 # Aplica as migrações do PostgreSQL e sobe a API.
 CMD ["sh", "-c", "python backend/scripts/migrar.py && uvicorn equilibrium.api.principal:app --host 0.0.0.0 --port 8000"]
