@@ -46,7 +46,8 @@ class PrazoEsgotado(Exception):
 
 @dynamic_prompt
 def _prompt_do_turno(request: ModelRequest) -> str:
-    ctx: ContextoAssistente = request.runtime.context
+    ctx = request.runtime.context
+    assert ctx is not None
     memorias, trechos = ctx.memorias, None
     if ctx.minimizador is not None:
         # Perfil e fala também vão tratados; o modelo cita a fala pelas referências.

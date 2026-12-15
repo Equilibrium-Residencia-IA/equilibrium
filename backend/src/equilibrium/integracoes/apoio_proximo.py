@@ -74,7 +74,7 @@ class PlacesGoogle:
                                         "radius": _RAIO_METROS}},
         }
         requisicao = Request(_URL, data=json.dumps(corpo).encode(), headers={
-            "Content-Type": "application/json", "X-Goog-Api-Key": self._chave, "X-Goog-FieldMask": _CAMPOS,
+            "Content-Type": "application/json", "X-Goog-Api-Key": self._chave or "", "X-Goog-FieldMask": _CAMPOS,
         })
         with self._abrir(requisicao, timeout=TIMEOUT_SEGUNDOS) as resposta:
             dados = json.load(resposta)

@@ -20,3 +20,6 @@ app/.expo/
 A1/
 A2/
 RAG/chroma/
+
+# Guia local de agentes
+/AGENTS.md

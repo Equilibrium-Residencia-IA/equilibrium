@@ -17,7 +17,7 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
-from typing import TypedDict
+from typing import Any, TypedDict, cast
 
 import chromadb
 from pypdf import PdfReader
@@ -185,7 +185,7 @@ def indexar(colecao: chromadb.Collection, pasta: Path = RECURSOS_DIR) -> dict[st
             ids=[f"{fonte['id']}#{n}" for n in range(len(chunks))],
             documents=chunks,
             # O prefixo (fonte) entra só no embedding; o documento guardado é o trecho puro.
-            embeddings=armazenamento.embed([f"{fonte['rotulo']}. {c}" for c in chunks]),
+            embeddings=cast(Any, armazenamento.embed([f"{fonte['rotulo']}. {c}" for c in chunks])),
             metadatas=[
                 {
                     "fonte_id": fonte["id"],
@@ -231,16 +231,16 @@ def buscar(
         return []
     textos = _texto_para_embedding(consulta, gerador)
     r = colecao.query(
-        query_embeddings=armazenamento.embed(textos),
+        query_embeddings=cast(Any, armazenamento.embed(textos)),
         n_results=top_k,
         include=["documents", "metadatas", "distances"],
     )
     melhores: dict[str, tuple[str, dict, float]] = {}
-    for ids, docs, metas, dists in zip(r["ids"], r["documents"], r["metadatas"], r["distances"]):
+    for ids, docs, metas, dists in zip(r["ids"], r["documents"] or [], r["metadatas"] or [], r["distances"] or []):
         for id_, doc, meta, d in zip(ids, docs, metas, dists):
             score = 1 - d
             if id_ not in melhores or score > melhores[id_][2]:
-                melhores[id_] = (doc, meta, score)
+                melhores[id_] = (doc, dict(meta), score)
     ordenados = sorted(melhores.values(), key=lambda t: t[2], reverse=True)
     return [t for t in ordenados[:top_k] if t[2] >= min_score]
 

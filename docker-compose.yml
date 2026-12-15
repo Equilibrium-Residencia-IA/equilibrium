@@ -1,6 +1,6 @@
-# Ambiente de desenvolvimento (Dokploy): banco, broker, API e worker.
-# Em produção, o deploy também usa Docker Compose no Dokploy (docs/arquitetura-backend.md §7),
-# mas com credenciais por env e sem expor banco/broker. Aqui é dev: portas expostas.
+# Ambiente de desenvolvimento: banco, broker, API e worker.
+# O Compose expõe portas sem bind explícito. Configuração e implantação no Dokploy
+# estão descritas em docs/arquitetura-backend.md, seção 7.
 services:
   postgres:
     image: pgvector/pgvector:pg17

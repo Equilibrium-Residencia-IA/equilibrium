@@ -121,6 +121,7 @@ def _resolver_trecho(ctx: ContextoAssistente, trecho_original: str | None,
         if trecho is None:
             return None, "referencia_trecho desconhecida neste turno"
     else:
+        assert trecho_original is not None
         trecho = trecho_original.strip()
     if len(_palavras(trecho)) < MIN_PALAVRAS_TRECHO:
         return None, "trecho curto demais para sustentar um registro"
@@ -176,14 +177,14 @@ def criar_ferramentas(servicos: Servicos) -> list:
         """
         ctx = runtime.context
         trecho, erro = _resolver_trecho(ctx, trecho_original, referencia_trecho)
-        if erro:
-            return _invalido(erro)
+        if erro or trecho is None:
+            return _invalido(erro or "trecho inválido")
         if categoria not in CATEGORIAS:
             return _invalido(f"categoria deve ser uma de: {', '.join(CATEGORIAS)}")
         if not resumo.strip():
             return _invalido("resumo vazio")
-        resumo = _derivado(ctx, resumo)
-        if resumo is None:
+        resumo_derivado = _derivado(ctx, resumo)
+        if resumo_derivado is None:
             return _invalido("o resumo usa marcadores que não vieram deste turno")
         if referencia_temporal and not _contido(referencia_temporal, trecho):
             return _invalido("referencia_temporal precisa aparecer no trecho")
@@ -199,7 +200,7 @@ def criar_ferramentas(servicos: Servicos) -> list:
             acao_id=acao_id,
             momento_id=_id("momento", ctx.turno_id, chave),
             trecho_original=trecho,
-            resumo=resumo.strip(),
+            resumo=resumo_derivado.strip(),
             categoria=categoria,  # type: ignore[arg-type]
             envolve_conflito=bool(envolve_conflito),
             referencia_temporal=referencia_temporal,
@@ -280,14 +281,14 @@ def criar_ferramentas(servicos: Servicos) -> list:
         """
         ctx = runtime.context
         trecho, erro = _resolver_trecho(ctx, trecho_original, referencia_trecho)
-        if erro:
-            return _invalido(erro)
+        if erro or trecho is None:
+            return _invalido(erro or "trecho inválido")
         if not texto.strip():
             return _invalido("texto vazio")
-        texto = _derivado(ctx, texto)
-        if texto is None:
+        texto_derivado = _derivado(ctx, texto)
+        if texto_derivado is None:
             return _invalido("o texto usa marcadores que não vieram deste turno")
-        if motivo_bloqueio("perfil", texto):
+        if motivo_bloqueio("perfil", texto_derivado):
             return _invalido("texto fora da política do Perfil")
 
         revisao = None
@@ -297,14 +298,14 @@ def criar_ferramentas(servicos: Servicos) -> list:
                 return _invalido("memoria_id não encontrado no Perfil autorizado")
             revisao = atual.revisao
 
-        acao_id = _id("acao-perfil", ctx.turno_id, memoria_id or "", " ".join(_palavras(texto)))
+        acao_id = _id("acao-perfil", ctx.turno_id, memoria_id or "", " ".join(_palavras(texto_derivado)))
         for anterior in ctx.coletor.memorias:
             if anterior.acao_id == acao_id:
                 return _json({"status": "sem_alteracao", "acao_id": acao_id})
 
         ctx.coletor.memorias.append(PropostaMemoria(
             acao_id=acao_id,
-            texto=texto.strip(),
+            texto=texto_derivado.strip(),
             trecho_original=trecho,
             memoria_id=memoria_id,
             revisao_esperada=revisao,
