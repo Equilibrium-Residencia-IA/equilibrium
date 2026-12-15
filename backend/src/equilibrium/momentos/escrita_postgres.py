@@ -129,15 +129,15 @@ class EscritaMomentosPostgres:
             registrada = self._registrar_validada(acoes, acao)
             repo = MomentoRepoPostgres(conexao=conn, embed=self._embed)
             if registrada.estado == "confirmado":
-                existente = repo.obter(acao.diario_id, acao.alvo_id)
-                if existente is None:
+                momento_existente = repo.obter(acao.diario_id, acao.alvo_id)
+                if momento_existente is None:
                     raise NaoEncontrado("Momento não encontrado")
                 if (
                     registrada.revisao_efetivada is None
-                    or existente.revisao != registrada.revisao_efetivada
+                    or momento_existente.revisao != registrada.revisao_efetivada
                 ):
                     raise Conflito("Revisão em conflito")
-                return existente
+                return momento_existente
             atualizado = repo.editar(
                 acao.diario_id,
                 acao.alvo_id,
