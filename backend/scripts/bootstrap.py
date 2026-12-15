@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from equilibrium.bordas.db import conectar  # noqa: E402
-from equilibrium.rag.corpus import ler_corpus  # noqa: E402
+from equilibrium.rag.corpus import CHUNK_SIZE, MIN_CHUNK, ler_corpus  # noqa: E402
 from equilibrium.rag.embeddings import embed  # noqa: E402
 from equilibrium.rag.indexador import Indexador, Ponteiro  # noqa: E402
 from equilibrium.rag.repositorio import cliente_padrao  # noqa: E402
@@ -59,8 +59,11 @@ def _bootstrap_pgvector() -> None:
                     }
                     trechos.append((t.id, t.texto, meta, [float(v) for v in vec]))
             id_versao = _fingerprint(versao_corpus, trechos)
-            repo.gravar_versao(id_versao, versao_corpus, trechos)
-            repo.marcar_validada(id_versao, len(trechos))
+            configuracao = {"chunk_size": CHUNK_SIZE, "min_chunk": MIN_CHUNK, "normalizado": True}
+            repo.gravar_versao(
+                id_versao, versao_corpus, "paraphrase-multilingual-MiniLM-L12-v2", configuracao, trechos
+            )
+            repo.marcar_validada(id_versao)
             repo.ativar(id_versao)
             print(f"[ok] referências pgvector ativadas: {id_versao} ({len(trechos)} trechos)")
         finally:
