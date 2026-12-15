@@ -9,7 +9,7 @@ import os
 import sys
 from collections.abc import Sequence
 from contextlib import contextmanager
-from typing import Iterator
+from typing import Any, Iterator, cast
 from uuid import UUID
 
 import chromadb
@@ -52,10 +52,18 @@ def _ler_chroma(
         include=["documents", "metadatas", "embeddings"],
     )
     resultado: dict[str, tuple[t.Momento, list[float]]] = {}
+    documents = dados["documents"] or []
+    metadatas = dados["metadatas"] or []
+    embeddings = dados["embeddings"]
+    if embeddings is None:
+        embeddings = []
     for momento_id, resumo, meta, emb in zip(
-        dados["ids"], dados["documents"], dados["metadatas"], dados["embeddings"]
+        dados["ids"], documents, metadatas, embeddings
     ):
-        resultado[momento_id] = (_momento(momento_id, resumo, meta), [float(x) for x in emb])
+        resultado[momento_id] = (
+            _momento(momento_id, resumo, dict(meta)),
+            [float(x) for x in emb],
+        )
     return resultado
 
 
@@ -137,7 +145,7 @@ def exportar(
     if origem:
         ids_origem = list(origem.keys())
         existentes = colecao.get(ids=ids_origem, include=["metadatas"])
-        for meta in existentes["metadatas"]:
+        for meta in existentes["metadatas"] or []:
             if meta.get("diario_id") != diario_id:
                 raise Conflito("colisão de registro com outro diário na coleção de rollback")
 
@@ -150,7 +158,7 @@ def exportar(
         colecao.add(
             ids=[m.id for m, _ in itens],
             documents=[m.resumo for m, _ in itens],
-            embeddings=[v for _, v in itens],
+            embeddings=cast(Any, [v for _, v in itens]),
             metadatas=[_metadados(m) for m, _ in itens],
         )
 

@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
-from typing import Callable, Iterator
+from typing import Any, Callable, Iterator, cast
 
 import chromadb
 
@@ -122,9 +122,11 @@ class MomentoRepoChroma:
     def _por_id(self, momento_id: str) -> tuple[str, dict] | None:
         """Documento e metadados de um ID, ou None se ausente."""
         dados = self._colecao.get(ids=[momento_id], include=["documents", "metadatas"])
-        if not dados["ids"]:
+        documents = dados["documents"]
+        metadatas = dados["metadatas"]
+        if not dados["ids"] or not documents or not metadatas:
             return None
-        return dados["documents"][0], dados["metadatas"][0]
+        return documents[0], dict(metadatas[0])
 
     def criar(self, momento: t.Momento) -> t.Efeito:
         """Adiciona o Momento e devolve o efeito confirmado.
@@ -143,7 +145,7 @@ class MomentoRepoChroma:
                 self._colecao.add(
                     ids=[momento.id],
                     documents=[momento.resumo],
-                    embeddings=self._embed([momento.resumo]),
+                    embeddings=cast(Any, self._embed([momento.resumo])),
                     metadatas=[_metadados(momento)],
                 )
         return t.Efeito(
@@ -186,11 +188,11 @@ class MomentoRepoChroma:
                 where=_filtro(diario_id, inicio, fim, categoria),
                 include=["documents", "metadatas"],
             )
+        documents = dados["documents"] or []
+        metadatas = dados["metadatas"] or []
         itens = [
-            _momento(momento_id, resumo, meta)
-            for momento_id, resumo, meta in zip(
-                dados["ids"], dados["documents"], dados["metadatas"]
-            )
+            _momento(momento_id, resumo, dict(meta))
+            for momento_id, resumo, meta in zip(dados["ids"], documents, metadatas)
         ]
         itens.sort(key=lambda m: (m.data_do_registro, m.id))
         return t.Pagina(itens=itens, proximo_cursor=None)
@@ -228,7 +230,7 @@ class MomentoRepoChroma:
                 self._colecao.update(
                     ids=[momento_id],
                     documents=[novo.resumo],
-                    embeddings=self._embed([novo.resumo]),
+                    embeddings=cast(Any, self._embed([novo.resumo])),
                     metadatas=[meta],
                 )
             else:
@@ -263,15 +265,17 @@ class MomentoRepoChroma:
             if self._colecao.count() == 0:
                 return []
             resultado = self._colecao.query(
-                query_embeddings=self._embed([consulta]),
+                query_embeddings=cast(Any, self._embed([consulta])),
                 n_results=min(max(1, self._colecao.count()), _MAX_BUSCA_SEMANTICA),
                 where=_filtro(diario_id, inicio, fim, categoria),
                 include=["documents", "metadatas"],
             )
+        documents_q = (resultado["documents"] or [[]])[0]
+        metadatas_q = (resultado["metadatas"] or [[]])[0]
         return [
-            _momento(momento_id, resumo, meta)
+            _momento(momento_id, resumo, dict(meta))
             for momento_id, resumo, meta in zip(
-                resultado["ids"][0], resultado["documents"][0], resultado["metadatas"][0]
+                resultado["ids"][0], documents_q, metadatas_q
             )
         ]
 
@@ -288,16 +292,16 @@ class MomentoRepoChroma:
             {
                 "id": momento_id,
                 "data_do_acontecimento": (
-                    date.fromisoformat(meta["data_do_acontecimento"])
+                    date.fromisoformat(str(meta["data_do_acontecimento"]))
                     if "data_do_acontecimento" in meta
                     else None
                 ),
                 "categoria": meta["categoria"],
                 "envolve_conflito": meta["envolve_conflito"],
-                "emocoes": json.loads(meta["emocoes_json"]),
+                "emocoes": json.loads(str(meta["emocoes_json"])),
                 "estado_classificacao": meta["estado_classificacao"],
             }
-            for momento_id, meta in zip(dados["ids"], dados["metadatas"])
+            for momento_id, meta in zip(dados["ids"], dados["metadatas"] or [])
         ]
         itens.sort(key=lambda item: (item["data_do_acontecimento"], item["id"]))
         return t.Pagina(itens=itens, proximo_cursor=None)
