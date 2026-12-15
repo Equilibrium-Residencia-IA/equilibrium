@@ -12,7 +12,7 @@ dependencies = [
     "uvicorn[standard]",
     "psycopg[binary]",
     "pika",
-    "PyJWT",
+    "PyJWT[crypto]",
     "groq>=0.30.0,<1.0.0",
     # LangChain, LangGraph e Groq fixados nas versões validadas (§4): atualizar junto com os testes do assistente.
     "langchain>=1.6,<1.7",

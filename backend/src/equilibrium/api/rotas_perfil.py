@@ -68,6 +68,7 @@ class EditarMemoriaRequest(BaseModel):
     revisao: int
     texto: str | None = None
     tipo: str | None = None
+    estado: t.EstadoMemoria | None = None
     prioritario: bool | None = None
     chave_semantica: str | None = None
 

@@ -21,7 +21,7 @@ from equilibrium.dominio import tipos as t
 
 _COLUNAS = (
     "id, usuario_id, tipo, texto, origem, estado, prioritario, declarado_em,"
-    " atualizado_em, revisao, chave_semantica, versao_formulario"
+    " atualizado_em, revisao, chave_semantica, versao_formulario, revisao_sincronizacao"
 )
 
 # Campos de coluna que uma edição pode alterar (o resto é derivado pelo repositório).
@@ -34,6 +34,7 @@ _CAMPOS_EDITAVEIS = {
     "declarado_em",
     "chave_semantica",
     "versao_formulario",
+    "revisao_sincronizacao",
 }
 
 
@@ -59,6 +60,7 @@ def _memoria(linha: dict) -> t.MemoriaPerfil:
         revisao=linha["revisao"],
         chave_semantica=linha["chave_semantica"],
         versao_formulario=linha["versao_formulario"],
+        revisao_sincronizacao=linha["revisao_sincronizacao"],
     )
 
 
@@ -112,8 +114,9 @@ class PerfilRepoPostgres:
                     linha = cur.execute(
                         "INSERT INTO memorias_perfil"
                         " (id, usuario_id, tipo, texto, origem, estado, prioritario,"
-                        " declarado_em, atualizado_em, revisao, chave_semantica, versao_formulario)"
-                        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 1, %s, %s)"
+                        " declarado_em, atualizado_em, revisao, chave_semantica, versao_formulario,"
+                        " revisao_sincronizacao)"
+                        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 1, %s, %s, %s)"
                         f" RETURNING {_COLUNAS}",
                         (
                             uuid4(),
@@ -127,6 +130,7 @@ class PerfilRepoPostgres:
                             date.today(),
                             memoria.chave_semantica,
                             memoria.versao_formulario,
+                            memoria.revisao_sincronizacao,
                         ),
                     ).fetchone()
                 except psycopg.errors.UniqueViolation:
@@ -140,17 +144,20 @@ class PerfilRepoPostgres:
         desconhecidos = set(campos) - _CAMPOS_EDITAVEIS
         if desconhecidos:
             raise ValueError(f"campos não editáveis: {sorted(desconhecidos)}")
-        atribuicoes = ["revisao = revisao + 1", "atualizado_em = %s"]
-        atribuicoes += [f"{campo} = %s" for campo in campos]
         with self._conexao_aberta() as conexao:
             with conexao.cursor(row_factory=dict_row) as cur:
-                self._linha_atual(cur, usuario_id, memoria_id, revisao)
+                atual = self._linha_atual(cur, usuario_id, memoria_id, revisao)
+                valores = dict(campos)
+                if "revisao_sincronizacao" not in valores and "texto" in valores and valores["texto"] != atual["texto"]:
+                    valores["revisao_sincronizacao"] = None
+                atribuicoes = ["revisao = revisao + 1", "atualizado_em = %s"]
+                atribuicoes += [f"{campo} = %s" for campo in valores]
                 try:
                     linha = cur.execute(
                         f"UPDATE memorias_perfil SET {', '.join(atribuicoes)}"
                         " WHERE id = %s"
                         f" RETURNING {_COLUNAS}",
-                        [date.today(), *campos.values(), memoria_id],
+                        [date.today(), *valores.values(), memoria_id],
                     ).fetchone()
                 except psycopg.errors.UniqueViolation:
                     raise Conflito("chave semântica já ativa") from None

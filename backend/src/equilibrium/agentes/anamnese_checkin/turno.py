@@ -120,23 +120,38 @@ class ServicoTurno:
         Não chama o modelo nem as ferramentas de novo (§2): usa as ações já admitidas.
         """
         recibo = turno.recibo or {}
+        abandonado = bool(recibo.get("abandonado", False))
         efeitos = [_efeito(e) for e in recibo.get("efeitos", [])]
+        vistos = {e.acao_id for e in efeitos if e.acao_id}
+        acoes = list(self.acoes.do_turno(turno.id))
+        if abandonado:
+            for acao in acoes:
+                if acao.estado == "confirmado" and "efeito" in acao.payload:
+                    ef = _efeito(acao.payload["efeito"])
+                    if not ef.acao_id or ef.acao_id not in vistos:
+                        efeitos.append(ef)
+                        if ef.acao_id:
+                            vistos.add(ef.acao_id)
         perdida = False
-        for acao in self.acoes.do_turno(turno.id):
+        for acao in acoes:
             if acao.estado != "incerto":
                 continue
             try:
                 gravado = self.momentos.obter(contexto.diario_id, acao.alvo_id)
             except Exception:  # noqa: BLE001 - continua incerto
-                return t.ResultadoTurno(estado=None, resposta=recibo.get("resposta", ""),
+                return t.ResultadoTurno(estado=None, resposta="" if abandonado else recibo.get("resposta", ""),
                                         efeitos=tuple(efeitos), codigo="turno_em_reconciliacao")
             if gravado is None:
                 self.acoes.marcar(acao.id, "pendente")
                 perdida = True
                 continue
             self.acoes.marcar(acao.id, "confirmado", gravado.revisao)
-            efeitos.append(_efeito(acao.payload["efeito"]))
-        if perdida:
+            ef = _efeito(acao.payload["efeito"])
+            if not abandonado or not ef.acao_id or ef.acao_id not in vistos:
+                efeitos.append(ef)
+                if ef.acao_id:
+                    vistos.add(ef.acao_id)
+        if perdida or abandonado:
             return t.ResultadoTurno(estado=None, efeitos=tuple(efeitos), codigo="turno_falhou")
         return t.ResultadoTurno(estado="respondido", resposta=recibo.get("resposta", ""),
                                 efeitos=tuple(efeitos))
@@ -325,7 +340,8 @@ class ServicoTurno:
                                      {"texto": proposta.texto, "declarado_em": proposta.declarado_em})
                 tipo, operacao = "memoria_perfil_atualizada", "atualizar"
                 payload = {"texto_anterior": atual.texto,
-                           "declarado_em_anterior": atual.declarado_em.isoformat() if atual.declarado_em else None}
+                           "declarado_em_anterior": atual.declarado_em.isoformat() if atual.declarado_em else None,
+                           "revisao_sincronizacao_anterior": atual.revisao_sincronizacao}
             else:
                 novo = perfil.criar(t.MemoriaPerfil(
                     id=proposta.acao_id, usuario_id=ctx.usuario_id, tipo="contexto", texto=proposta.texto,

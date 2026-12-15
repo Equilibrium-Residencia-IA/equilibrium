@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Annotated
 
 from fastapi import Depends, Header, Request
@@ -22,6 +23,9 @@ def obter_contexto(
     if esquema.lower() != "bearer" or not token.strip():
         raise NaoAutorizado("Sessão inválida")
     contexto = request.app.state.resolver_identidade(token.strip())
+    request_id = getattr(request.state, "request_id", None)
+    if request_id:
+        return replace(contexto, request_id=request_id)
     request.state.request_id = contexto.request_id
     return contexto
 

@@ -135,8 +135,51 @@ class TestApiPerfil(unittest.TestCase):
         self.assertEqual(antiga.json()["codigo"], "conflito")
         self.assertEqual(antiga.json()["request_id"], "req-perfil")
 
+    def test_arquivar_e_restaurar_por_patch(self):
+        criada = self._criar()
+        resposta = self.client.patch(
+            f"/v1/perfil/memorias/{criada['id']}",
+            json={"revisao": criada["revisao"], "estado": "arquivado"},
+            headers=self.auth,
+        )
+        self.assertEqual(resposta.status_code, 200, resposta.text)
+        self.assertEqual(resposta.json()["estado"], "arquivado")
+        self.assertEqual(resposta.json()["revisao"], 2)
+
+        ativos = self.client.get(
+            "/v1/perfil/memorias", params={"estado": "ativo"}, headers=self.auth
+        ).json()["itens"]
+        self.assertEqual(ativos, [])
+
+        restaurada = self.client.patch(
+            f"/v1/perfil/memorias/{criada['id']}",
+            json={"revisao": 2, "estado": "ativo"},
+            headers=self.auth,
+        )
+        self.assertEqual(restaurada.status_code, 200, restaurada.text)
+        self.assertEqual(restaurada.json()["estado"], "ativo")
+        self.assertEqual(restaurada.json()["revisao"], 3)
+
+        invalida = self.client.patch(
+            f"/v1/perfil/memorias/{criada['id']}",
+            json={"revisao": 3, "estado": "invalido"},
+            headers=self.auth,
+        )
+        self.assertEqual(invalida.status_code, 422)
+        self.assertEqual(self.repo.memorias[criada["id"]].estado, "ativo")
+        self.assertEqual(self.repo.memorias[criada["id"]].revisao, 3)
+
     def test_excluir_memoria(self):
         criada = self._criar()
+        obsoleta = self.client.request(
+            "DELETE",
+            f"/v1/perfil/memorias/{criada['id']}",
+            json={"revisao": 99},
+            headers=self.auth,
+        )
+        self.assertEqual(obsoleta.status_code, 409)
+        self.assertIn(criada["id"], self.repo.memorias)
+
         resposta = self.client.request(
             "DELETE",
             f"/v1/perfil/memorias/{criada['id']}",
