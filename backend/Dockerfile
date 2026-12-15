@@ -16,8 +16,8 @@ RUN pip install --no-cache-dir -e ./backend
 
 EXPOSE 8000
 
-RUN useradd -m app && chown -R app:app /app
+RUN useradd -m app && mkdir -p /home/app/.cache/huggingface && chown -R app:app /app /home/app/.cache
 USER app
 
-# Aplica as migrações do PostgreSQL e sobe a API.
-CMD ["sh", "-c", "python backend/scripts/migrar.py && uvicorn equilibrium.api.principal:app --host 0.0.0.0 --port 8000"]
+# Aplica migrações, garante o índice de referências e sobe a API.
+CMD ["sh", "-c", "python backend/scripts/migrar.py && python backend/scripts/bootstrap.py && uvicorn equilibrium.api.principal:app --host 0.0.0.0 --port 8000"]

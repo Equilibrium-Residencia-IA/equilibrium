@@ -1,28 +1,32 @@
-# Ambiente de desenvolvimento: banco, broker, API e worker.
-# O Compose expõe portas sem bind explícito. Configuração e implantação no Dokploy
-# estão descritas em docs/arquitetura-backend.md, seção 7.
+# Ambiente de desenvolvimento e implantação (Dokploy): banco, broker, API e worker.
+# Portas internas ficam presas em 127.0.0.1; no Dokploy, exponha apenas a API via proxy.
 services:
   postgres:
     image: pgvector/pgvector:pg17
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: equilibrium
-      POSTGRES_PASSWORD: equilibrium
-      POSTGRES_DB: equilibrium
+      POSTGRES_USER: ${POSTGRES_USER:-equilibrium}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-equilibrium}
+      POSTGRES_DB: ${POSTGRES_DB:-equilibrium}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U equilibrium -d equilibrium"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-equilibrium} -d ${POSTGRES_DB:-equilibrium}"]
       interval: 5s
       timeout: 3s
       retries: 10
 
   rabbitmq:
     image: rabbitmq:4-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     volumes:
       - rabbitmqdata:/var/lib/rabbitmq
     healthcheck:
@@ -32,15 +36,15 @@ services:
       retries: 10
 
   api:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: backend/Dockerfile
     environment:
-      AMBIENTE: dev
-      DATABASE_URL: postgresql://equilibrium:equilibrium@postgres:5432/equilibrium
-      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2f
-      # Env do painel do Dokploy: interpoladas do .env do compose. A chave sozinha não
-      # habilita o provedor; a flag HABILITAR_* é obrigatória (§6).
+      AMBIENTE: ${AMBIENTE:-dev}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-equilibrium}:${POSTGRES_PASSWORD:-equilibrium}@postgres:5432/${POSTGRES_DB:-equilibrium}}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:-guest}@rabbitmq:5672/%2f}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
       JWT_SECRET: ${JWT_SECRET:-dev-secret}
       HABILITAR_JEV: ${HABILITAR_JEV:-false}
       HABILITAR_GROQ: ${HABILITAR_GROQ:-false}
@@ -59,6 +63,12 @@ services:
       - "8000:8000"
     volumes:
       - dados:/app/backend/dados
+      - hf_cache:/home/app/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     depends_on:
       postgres:
         condition: service_healthy
@@ -72,9 +82,11 @@ services:
       dockerfile: backend/Dockerfile
     command: python backend/scripts/worker.py
     environment:
-      AMBIENTE: dev
-      DATABASE_URL: postgresql://equilibrium:equilibrium@postgres:5432/equilibrium
-      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2f
+      AMBIENTE: ${AMBIENTE:-dev}
+      SERVICO: worker
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-equilibrium}:${POSTGRES_PASSWORD:-equilibrium}@postgres:5432/${POSTGRES_DB:-equilibrium}}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://${RABBITMQ_DEFAULT_USER:-guest}:${RABBITMQ_DEFAULT_PASS:-guest}@rabbitmq:5672/%2f}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
       HABILITAR_GROQ: ${HABILITAR_GROQ:-false}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODELO: ${GROQ_MODELO:-openai/gpt-oss-120b}
@@ -92,3 +104,4 @@ volumes:
   pgdata:
   rabbitmqdata:
   dados:
+  hf_cache:
