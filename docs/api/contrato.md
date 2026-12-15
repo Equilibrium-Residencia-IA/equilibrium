@@ -2,9 +2,7 @@
 
 [Documentação](../README.md)
 
-Use o [tutorial de integração](integracao.md) para uma jornada completa. Para nomes, tipos e obrigatoriedade dos campos, consulte `/openapi.json` na instância em uso. Esta referência corresponde a `516a238`.
-
-> **Limites dessa versão.** O corpo de resposta de Momento não expõe `revisao`. O PATCH de Perfil não inclui `estado`. Confira o esquema da sua instalação antes de depender desses campos.
+Use o [tutorial de integração](integracao.md) para uma jornada completa. Para nomes, tipos e obrigatoriedade dos campos, consulte `/openapi.json` na instância em uso. Esta referência corresponde a `integration/backend-v2`.
 
 [Convenções](#31-convenções) · [Autenticação](#32-autenticação) · [Contrato de erros](#33-contrato-de-erros) · [Idempotência e revisões](#34-idempotência-e-revisões) · [Saúde](#35-saúde) · [Conta](#36-conta) · [Chat e turnos](#37-chat-e-turnos) · [Momentos](#38-momentos) · [Perfil](#39-perfil) · [Onboarding (anamnese)](#310-onboarding-anamnese) · [Desfazer ação](#311-desfazer-ação) · [Apoio próximo](#312-apoio-próximo) · [Relatórios](../api/contrato.md#313-relatórios) · [Enums e vocabulários](#314-enums-e-vocabulários)
 
@@ -25,6 +23,10 @@ A versão auditada tem 22 operações HTTP de aplicação, incluindo as duas son
 |---|---|---|
 | GET `/health` | Pública | `200`, estado do processo. |
 | GET `/ready` | Pública | `200` com PostgreSQL e RabbitMQ disponíveis ou `503` degradado. |
+| POST `/v1/auth/cadastro` | `email`, `senha` (8–128 chars) | `201`, conta criada com `access_token` e `refresh_token`. |
+| POST `/v1/auth/login` | `email`, `senha` | `200`, `access_token` e `refresh_token`. |
+| POST `/v1/auth/renovar` | `refresh_token` | `200`, rotação de `refresh_token` e novo `access_token`. |
+| POST `/v1/auth/sair` | `refresh_token` | `204`, revoga o `refresh_token`. |
 | GET `/v1/me` | JWT | IDs da conta e do diário. |
 | GET `/v1/chat/ativo` | JWT | Conversa ativa ou `null`, primeiro lote de mensagens e cursor. |
 | POST `/v1/chat/ativo` | `conversa_esperada`, `confirmar_exclusao` | Criação ou substituição da conversa ativa. |
@@ -62,7 +64,7 @@ A versão auditada tem 22 operações HTTP de aplicação, incluindo as duas son
 
 ## 3.2 Autenticação
 
-Toda rota sob `/v1` exige um **Bearer token** (JWT HS256, curto).
+Toda rota protegida sob `/v1` exige um **Bearer token** (JWT HS256, curto). As rotas públicas `/v1/auth/cadastro` (`201`), `/v1/auth/login` (`200`), `/v1/auth/renovar` (`200`, com rotação do refresh token) e `/v1/auth/sair` (`204`) emitem e gerenciam tokens locais, com senha de 8 a 128 caracteres. Quando `SUPABASE_AUTH_URL` está preenchida, as rotas `/v1/auth/*` ficam desativadas.
 
 ```http
 Authorization: Bearer <token>
@@ -182,8 +184,7 @@ flowchart TD
 
 ### Revisão
 
-Momentos e memórias do Perfil são editáveis com **revisão otimista**. Toda edição/exclusão
-envia `revisao` (a que o cliente leu). Revisão divergente gera `409 conflito` nos adaptadores reais. Nas edições de trecho de Momento, a reclassificação pode acontecer antes da checagem de revisão.
+Momentos e memórias do Perfil são editáveis com **revisão otimista**. Toda edição/exclusão envia `revisao` (a que o cliente leu). A checagem de existência (`404`) e revisão (`409 conflito`) ocorre antes da reclassificação em edições de Momento.
 
 
 ## 3.5 Saúde
@@ -273,7 +274,7 @@ Resposta `200` com o objeto `Conversa`. O PostgreSQL conserva a conversa encerra
 
 ### `GET /v1/chats/{conversa_id}/mensagens`
 
-Histórico do chat ativo, em páginas de até 100. Use o `proximo_cursor` anterior. A borda PostgreSQL converte o cursor para a ordem numérica da última mensagem devolvida. Um cursor não numérico pode resultar em `500` no caminho atual.
+Histórico do chat ativo, em páginas de até 100. Use o `proximo_cursor` anterior. A borda PostgreSQL converte o cursor para a ordem numérica da última mensagem devolvida. UUID ou cursor inválido retorna erro de domínio ou `404` (não `500`).
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" \
@@ -425,7 +426,7 @@ curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/js
 
 | Campo | Editável | Observação |
 |---|---|---|
-| `revisao` | — | **Obrigatório.** Revisão esperada; a revisão não é retornada pela leitura nesta versão. |
+| `revisao` | — | **Obrigatório.** Revisão esperada, retornada em `MomentoResposta` na leitura e edição. |
 | `resumo` | ✅ | Muda o embedding. |
 | `trecho_original` | ✅ | Mudar o trecho **invalida os rótulos** e reclassifica automaticamente. |
 | `categoria`, `envolve_conflito` | ✅ | |
@@ -433,7 +434,7 @@ curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/js
 | `data_do_registro` | ✅ | Aceita uma data civil. `null` é ignorado. |
 | `estado_classificacao`, `emocoes` | ❌ | Inferência do JEV, não editável pelo cliente. |
 
-Revisão antiga gera `409 conflito`. A listagem, o GET por ID e o PATCH omitem `revisao`. A listagem ordena por data do registro e usa o ID como desempate. Com filtro de período, itens sem data do acontecimento ficam fora.
+Revisão antiga gera `409 conflito` (verificada junto com `404` antes de qualquer reclassificação). `MomentoResposta` inclui `revisao` na listagem, no GET por ID e no PATCH. A listagem ordena por data do registro e usa o ID como desempate. Com filtro de período, itens sem data do acontecimento ficam fora.
 
 ### `DELETE /v1/momentos/{id}`
 
@@ -505,7 +506,7 @@ curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/js
   -d '{"revisao":1,"texto":"Prefiro uma pergunta por vez, sem pressa"}' \
   http://localhost:8000/v1/perfil/memorias/f3a1...
 ```
-O PATCH aceita `texto`, `tipo`, `prioritario` e `chave_semantica`, sempre com `revisao`. Campos omitidos são preservados. Envie `chave_semantica: null` para limpar a chave. A resposta é a memória atualizada. Revisão antiga gera `409 conflito`. Recurso de outra conta recebe `404`.
+O PATCH aceita `texto`, `tipo`, `prioritario`, `chave_semantica` e `estado` opcional, sempre com `revisao`. Campos omitidos são preservados. Envie `chave_semantica: null` para limpar a chave. A resposta é a memória atualizada. Revisão antiga gera `409 conflito`. Recurso de outra conta recebe `404`.
 
 ### `DELETE /v1/perfil/memorias/{id}`
 

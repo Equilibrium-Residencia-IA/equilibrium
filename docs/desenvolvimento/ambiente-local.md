@@ -16,7 +16,7 @@ python backend/scripts/semear.py
 AMBIENTE=dev uvicorn equilibrium.api.principal:app --host 127.0.0.1 --port 8000
 ```
 
-O worker roda em outro processo, com o mesmo banco, broker e caminho de Chroma da API.
+O worker roda em outro processo (`SERVICO=worker`), com o mesmo banco, broker e caminho de Chroma da API. As dependências do pacote incluem `psycopg-pool` (sem `openai`, `rich` ou `langgraph-checkpoint-sqlite`).
 
 ```sh
 AMBIENTE=dev SERVICO=worker python backend/scripts/worker.py
@@ -38,7 +38,7 @@ no Dokploy (produção). O Compose de desenvolvimento repassa somente as chaves 
 
 | Variável | Exemplo | Para quê |
 |---|---|---|
-| `AMBIENTE` | `dev` | `dev` libera os textos clínicos em rascunho e o segredo padrão. No entry point da API, qualquer valor diferente de `dev` (incluindo variável ausente após carregar o ambiente) exige textos clínicos aprovados. A identidade rejeita segredo vazio, em branco ou padrão quando `AMBIENTE` está explicitamente fora de `dev`. |
+| `AMBIENTE` | `dev` | `dev` libera os textos clínicos em rascunho e o segredo padrão. Qualquer valor diferente de `dev` (incluindo variável ausente) falha fechado para `JWT_SECRET` vazio, em branco ou padrão e exige textos clínicos aprovados. |
 | `JWT_SECRET` | `uma-string-aleatoria-com-32+caracteres` | Assina os tokens. Use pelo menos 32 caracteres em implantação. A checagem atual não impõe comprimento mínimo. |
 | `DATABASE_URL` | `postgresql://equilibrium:equilibrium@localhost:5432/equilibrium` | PostgreSQL (contas, chat, perfil, jobs, outbox). |
 | `RABBITMQ_URL` | `amqp://guest:guest@localhost:5672/%2f` | Filas dos relatórios. |
@@ -76,7 +76,11 @@ Comportamento sem cada um:
 | `MINIMIZAR_GROQ` | `0` | `1` ativa a remoção de identificadores no envio ao modelo. |
 | `FILTRO_IDENTIFICADORES_JEV` | `0` | `1` ativa o filtro no classificador emocional. |
 | `GUARDRAILS_AUDITORIA` | — | Caminho de um `.jsonl` para a auditoria dos guardrails. |
-| `SERVICO` / `VERSAO` | `api` / `0.1.0` | Campos `service`/`version` dos logs em JSON (`AMBIENTE` acima também entra neles). |
+| `SERVICO` / `VERSAO` | `api` / `0.1.0` | Campos `service`/`version` dos logs em JSON (`AMBIENTE` acima também entra neles). Use `SERVICO=worker` no processo de relatórios. |
+| `DB_POOL_MAX` | `10` | Tamanho máximo do pool `psycopg-pool`. |
+| `MOMENTOS_BACKEND` | `pgvector` / `chroma` | Seleciona o backend de persistência/busca de momentos. |
+| `REFERENCIAS_BACKEND` | `pgvector` / `chroma` | Seleciona o backend de busca das referências clínicas. |
+| `SUPABASE_AUTH_URL` | — | Opcional; quando preenchida, desativa as rotas locais `/v1/auth/*`. |
 
 ### Exemplo de `.env` mínimo (dev, sem provedores)
 
