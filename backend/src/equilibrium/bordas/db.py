@@ -32,6 +32,15 @@ def _fechar_pool() -> None:
 atexit.register(_fechar_pool)
 
 
+class _ConexaoPool(psycopg.Connection):
+    """Devolve a conexão ao pool ao sair do bloco `with`."""
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        super().__exit__(exc_type, exc_val, exc_tb)
+        if not self.closed:
+            self.close()
+
+
 def _obter_pool() -> ConnectionPool:
     global _pool, _pool_url
     url = os.getenv("DATABASE_URL", DATABASE_URL)
@@ -41,7 +50,14 @@ def _obter_pool() -> ConnectionPool:
         if _pool is not None:
             _pool.close()
         max_size = int(os.getenv("DB_POOL_MAX", "10"))
-        _pool = ConnectionPool(conninfo=url, min_size=1, max_size=max_size, open=True)
+        _pool = ConnectionPool(
+            conninfo=url,
+            min_size=1,
+            max_size=max_size,
+            connection_class=_ConexaoPool,
+            close_returns=True,
+            open=True,
+        )
         _pool_url = url
         return _pool
 
