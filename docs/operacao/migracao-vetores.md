@@ -99,5 +99,15 @@ export MOMENTOS_COLECAO_CHROMA="$COLECAO_NOVA"
 
 - Base `5ff99a7`, código RAG `87bccf9`, 633 trechos na versão `5f8c7ba9d03023d3`.
 - 48 casos executados duas vezes por motor (4 threads, cache de embeddings e versão fixa no PostgreSQL), com igualdade de status, IDs, ordem e scores retornados.
-- Latência medida p50/p95 Chroma `11,815/21,093 ms` e PostgreSQL `55,8/82,091 ms`.
-- A medição não cobre fluxo de chat nem carga de produção. O Chroma permanece como backend padrão.
+- Latência medida pós-pool (`DB_POOL_MAX=10`) e query única `buscar_ativa`: `p50=22,54ms / p95=32,55ms` (antes `229,16ms / 325,03ms`, ~10x mais rápido; 4 threads, embeddings em cache).
+- Carga multiusuário (`backend/scripts/carga.py`): 6 contas, 3 rodadas, concorrência 6, pico de 6 conexões PostgreSQL, `isolamento_ok: true` e `0` erros.
+- Suíte integrada: `364 testes OK` em `80,3s` com `TESTAR_PGVECTOR=1 TESTAR_RABBITMQ=1`.
+- O Chroma permanece como backend padrão até o cumprimento dos critérios de retirada abaixo.
+
+## 7. Critérios para retirada definitiva do Chroma
+
+1. Equivalência em 48 consultas sem perda de fonte aceita via `avaliar_ia.py --comparar`.
+2. Latência p95 dentro do orçamento validado sob carga multiusuário (`carga.py` com isolamento 100%).
+3. Migração e rollback com dados posteriores ensaiados por diário.
+4. Janela de observação estável em homologação/produção com `REFERENCIAS_BACKEND=pgvector` e `MOMENTOS_BACKEND=pgvector`.
+5. Auditoria de scripts legados que ainda consomem Chroma.

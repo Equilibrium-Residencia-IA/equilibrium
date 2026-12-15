@@ -34,7 +34,14 @@ a API está de pé mas algo essencial (banco/broker) está fora.
 
 ## Obtenha um token e confira sua conta
 
-A API espera um JWT assinado com o segredo do ambiente e um `sub` de conta provisionada. O provisionamento de sessão do produto ainda precisa de integração. Em desenvolvimento, gere o token no ambiente onde a API roda.
+A API oferece autenticação local (migração `0010_auth_local.sql`, hash `scrypt` e refresh tokens persistidos no PostgreSQL) por meio de quatro rotas:
+
+- `POST /v1/auth/cadastro`: cria conta local e retorna `access_token` e `refresh_token`.
+- `POST /v1/auth/login`: autentica credenciais locais e retorna `access_token` e `refresh_token`.
+- `POST /v1/auth/renovar`: rotaciona o `refresh_token` válido e emite novo par de tokens.
+- `POST /v1/auth/sair`: revoga o `refresh_token` informado.
+
+Em desenvolvimento, você também pode gerar um token JWT diretamente no ambiente onde a API roda:
 
 ```python
 from equilibrium.bordas.identidade import emitir_token
