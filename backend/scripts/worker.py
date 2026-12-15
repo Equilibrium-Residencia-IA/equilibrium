@@ -14,6 +14,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pika
+import psycopg
 
 # Permite rodar o script mesmo sem "pip install -e ./backend".
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -81,7 +82,12 @@ def _consumir_com_reconexao(callback: Callable[[str], None]) -> None:
             pika.exceptions.ProbableAccessDeniedError,
         ):
             raise
-        except (pika.exceptions.AMQPConnectionError, OSError) as exc:
+        except (
+            pika.exceptions.AMQPConnectionError,
+            pika.exceptions.AMQPChannelError,
+            psycopg.OperationalError,
+            OSError,
+        ) as exc:
             if inicio is not None and isinstance(exc, OSError):
                 raise
             if inicio is not None and time.monotonic() - inicio >= TEMPO_CONSUMO_ESTAVEL:
