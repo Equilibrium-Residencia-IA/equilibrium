@@ -11,13 +11,14 @@ from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date, datetime, timezone
 from typing import Iterator
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.rows import dict_row
 
 from equilibrium.bordas.db import conectar
-from equilibrium.bordas.erros import Conflito, NaoEncontrado
+from equilibrium.bordas.erros import Conflito, ErroDominio, NaoEncontrado
 from equilibrium.dominio import tipos as t
 
 # Tamanho do lote de mensagens; o cursor é a `ordem` da última mensagem devolvida.
@@ -133,6 +134,10 @@ class ChatRepoPostgres:
 
     def listar_mensagens(self, conversa_id: str, cursor: str | None) -> t.Pagina[t.Mensagem]:
         """Mensagens da conversa por `ordem`, com cursor da última devolvida."""
+        try:
+            UUID(conversa_id)
+        except ValueError as exc:
+            raise NaoEncontrado("conversa não encontrada") from exc
         with self._conexao_aberta() as conexao:
             with conexao.cursor(row_factory=dict_row) as cur:
                 sql = (
@@ -141,8 +146,12 @@ class ChatRepoPostgres:
                 )
                 parametros: list = [conversa_id]
                 if cursor is not None:
+                    try:
+                        ordem_cursor = int(cursor)
+                    except ValueError as exc:
+                        raise ErroDominio("cursor inválido") from exc
                     sql += " AND ordem > %s"
-                    parametros.append(int(cursor))
+                    parametros.append(ordem_cursor)
                 sql += " ORDER BY ordem LIMIT %s"
                 parametros.append(_TAMANHO_PAGINA + 1)
                 linhas = cur.execute(sql, parametros).fetchall()

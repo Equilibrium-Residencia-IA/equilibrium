@@ -81,30 +81,34 @@ def migrar(exigir_pgvector: bool = False) -> None:
     pgvector_obrigatorio = _pgvector_exigido(exigir_pgvector)
     with conectar() as conexao:
         with conexao.cursor() as cur:
-            cur.execute(
-                "CREATE TABLE IF NOT EXISTS schema_migrations ("
-                " arquivo text PRIMARY KEY, aplicada_em timestamptz NOT NULL DEFAULT now())"
-            )
-            aplicadas = {
-                linha[0] for linha in cur.execute("SELECT arquivo FROM schema_migrations")
-            }
-            pgvector_pronto: bool | None = None
-            for arquivo in sorted(MIGRACOES.glob("*.sql")):
-                if arquivo.name in aplicadas:
-                    print(f"[pulado] {arquivo.name}")
-                    continue
-                if arquivo.name in MIGRACOES_PGVECTOR:
-                    if pgvector_pronto is None:
-                        pgvector_pronto = _pgvector_pronto(cur, pgvector_obrigatorio)
-                    if not pgvector_pronto:
-                        print(f"[adiado] {arquivo.name} (pgvector indisponível)")
-                        continue
-                for comando in comandos(arquivo.read_text(encoding="utf-8")):
-                    cur.execute(comando)
+            cur.execute("SELECT pg_advisory_lock(74219831)")
+            try:
                 cur.execute(
-                    "INSERT INTO schema_migrations (arquivo) VALUES (%s)", (arquivo.name,)
+                    "CREATE TABLE IF NOT EXISTS schema_migrations ("
+                    " arquivo text PRIMARY KEY, aplicada_em timestamptz NOT NULL DEFAULT now())"
                 )
-                print(f"[aplicado] {arquivo.name}")
+                aplicadas = {
+                    linha[0] for linha in cur.execute("SELECT arquivo FROM schema_migrations")
+                }
+                pgvector_pronto: bool | None = None
+                for arquivo in sorted(MIGRACOES.glob("*.sql")):
+                    if arquivo.name in aplicadas:
+                        print(f"[pulado] {arquivo.name}")
+                        continue
+                    if arquivo.name in MIGRACOES_PGVECTOR:
+                        if pgvector_pronto is None:
+                            pgvector_pronto = _pgvector_pronto(cur, pgvector_obrigatorio)
+                        if not pgvector_pronto:
+                            print(f"[adiado] {arquivo.name} (pgvector indisponível)")
+                            continue
+                    for comando in comandos(arquivo.read_text(encoding="utf-8")):
+                        cur.execute(comando)
+                    cur.execute(
+                        "INSERT INTO schema_migrations (arquivo) VALUES (%s)", (arquivo.name,)
+                    )
+                    print(f"[aplicado] {arquivo.name}")
+            finally:
+                cur.execute("SELECT pg_advisory_unlock(74219831)")
 
 
 def main() -> None:

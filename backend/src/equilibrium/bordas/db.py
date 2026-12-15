@@ -55,6 +55,7 @@ def _obter_pool() -> ConnectionPool:
             min_size=1,
             max_size=max_size,
             connection_class=_ConexaoPool,
+            check=ConnectionPool.check_connection,
             close_returns=True,
             open=True,
         )
