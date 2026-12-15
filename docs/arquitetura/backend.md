@@ -6,10 +6,17 @@
 
 | Caminho | Responsabilidade |
 |---|---|
-| `backend/src/equilibrium/api/` | Fábricas FastAPI, rotas, dependências, erros e middleware de correlação. |
+| `backend/src/equilibrium/api/` | Fábricas FastAPI, rotas (incluindo `rotas_auth.py`), dependências, erros e middleware de correlação. |
 | `backend/src/equilibrium/dominio/` | Tipos, portas e fakes usados pelos serviços e testes. |
-| `backend/src/equilibrium/agentes/anamnese_checkin/` | Assistente, orquestração do turno, prompt, tools e código legado do terminal. |
-| `backend/src/equilibrium/agentes/analise/` | Lógica de análise do fluxo legado. O worker da API está em `bordas/broker/`. |
+| `backend/src/equilibrium/autenticacao/` | Autenticação local (`local.py`), hash de senha e emissão/rotação de tokens. |
+| `backend/src/equilibrium/chat/` | Orquestração do turno conversacional (`turno.py`), prompt e políticas do assistente. |
+| `backend/src/equilibrium/momentos/` | Regras de Momentos, validação de datas/revisão e migração de vetores. |
+| `backend/src/equilibrium/relatorios/` | Síntese textual de relatórios (`sintese.py`) e suporte ao agregador. |
+| `backend/src/equilibrium/apoio/` | Serviço de apoio próximo (`servico.py`) e integração com Google Places. |
+| `backend/src/equilibrium/acoes/` | Serviço de ações de domínio e desfazer (`servico.py`). |
+| `backend/src/equilibrium/rag/` | Indexação, busca e recuperação de referências (Chroma e `pgvector`). |
+| `backend/src/equilibrium/agentes/anamnese_checkin/` | Assistente, prompt, tools e código legado do terminal. |
+| `backend/src/equilibrium/agentes/analise/` | Lógica de análise do fluxo legado (sem `tools.py`, removido). O worker da API está em `bordas/broker/`. |
 | `backend/src/equilibrium/bordas/` | Adaptadores PostgreSQL, Chroma e RabbitMQ, identidade, configuração de provedores e logs. |
 | `backend/src/equilibrium/{jev,guardrails,privacidade,integracoes}/` | Triagem, emoções, políticas clínicas, tratamento de identificadores, busca e provedores. |
 | `backend/migrations/` | Evolução do esquema PostgreSQL, aplicada em ordem de nome. |
@@ -25,8 +32,8 @@
 | Backend | Python 3.12 ou superior, FastAPI, Pydantic, Uvicorn. |
 | Agente | LangChain `create_agent` e provedor `langchain-groq`. LangGraph é dependência do projeto e também aparece no checkpointer do terminal legado. |
 | Restrições declaradas | `langchain>=1.6,<1.7`, `langchain-groq>=1.2,<1.3`, `langgraph>=1.3.2,<1.4`, `groq>=0.30.0,<1.0.0`. |
-| Banco relacional | PostgreSQL 17 no Compose, acessado via psycopg. |
-| Banco vetorial | ChromaDB persistente. Embeddings locais com Sentence Transformers e `paraphrase-multilingual-MiniLM-L12-v2`. |
+| Banco relacional | PostgreSQL 17 no Compose, acessado via `psycopg` e `psycopg_pool` (com `check_connection`). |
+| Banco vetorial | ChromaDB persistente (com lock inter-processo `fcntl.flock` em `bordas/chroma/momentos.py`) ou `pgvector`. Embeddings locais com Sentence Transformers e `paraphrase-multilingual-MiniLM-L12-v2`. |
 | Mensageria | RabbitMQ 4-management no Compose, acessado via pika. |
 | Provedores externos | JEV/OpenCode para triagem e emoções, Groq para o assistente, Google Places para apoio próximo. |
 | Sessão | PyJWT, HS256 e token de acesso de 15 minutos. |

@@ -2,17 +2,17 @@
 
 [Documentação](../README.md)
 
-Referência de `dev` em `516a238`. Consulte a [proposta](../propostas/evolucao-backend.md) para as mudanças planejadas.
+Referência de `integration/backend-v2`. Consulte a [proposta](../propostas/evolucao-backend.md) para as mudanças planejadas.
 
-O Equilibrium é um diário emocional com um assistente conversacional. A pessoa conversa com o assistente, que pode propor registros de experiências e atualizações de contexto pessoal. O backend faz triagem de risco antes do agente, valida a resposta, registra efeitos elegíveis e devolve ao cliente o que mudou. Relatórios consultam os Momentos do diário e agregam ocorrências e emoções por período. [Composição da API](../../backend/src/equilibrium/api/app.py#L74) · [Serviço de turno](../../backend/src/equilibrium/agentes/anamnese_checkin/turno.py) · [Worker](../../backend/src/equilibrium/bordas/broker/worker.py)
+O Equilibrium é um diário emocional com um assistente conversacional. A pessoa conversa com o assistente, que pode propor registros de experiências e atualizações de contexto pessoal. O backend faz triagem de risco antes do agente, valida a resposta, registra efeitos elegíveis e devolve ao cliente o que mudou. Relatórios consultam os Momentos do diário e agregam ocorrências e emoções por período. [Composição da API](../../backend/src/equilibrium/api/app.py) · [Serviço de turno](../../backend/src/equilibrium/chat/turno.py) · [Worker](../../backend/src/equilibrium/bordas/broker/worker.py)
 
 | Área | Estado no checkout auditado |
 |---|---|
 | Cliente móvel | `app/` contém o README da proposta em Expo Router. |
-| API multiusuário | FastAPI com autenticação JWT, Chat, Perfil, Momentos, onboarding, apoio próximo, desfazer e relatórios. |
-| Conversa | Assistente via LangChain no serviço de turno. As rotas e os repositórios são integrados no entry point real. |
-| Memória | Histórico da conversa ativa no PostgreSQL, Perfil no PostgreSQL e Momentos no ChromaDB. |
-| Conteúdo de referência | Corpus Markdown e manifesto versionados. O índice Chroma precisa ser construído, validado e ativado no ambiente. |
+| API multiusuário | FastAPI com autenticação local e JWT (`api/rotas_auth.py`), Chat, Perfil, Momentos, onboarding, apoio próximo, desfazer e relatórios. |
+| Conversa | Assistente via LangChain no serviço de turno (`chat/turno.py`). As rotas e os repositórios são integrados no entry point real. |
+| Memória | Histórico da conversa ativa e Perfil no PostgreSQL (`psycopg_pool` com `check_connection`). Momentos no ChromaDB (com lock inter-processo `fcntl.flock`) ou `pgvector`. |
+| Conteúdo de referência | Corpus Markdown e manifesto versionados (`rag/`). O índice Chroma ou `pgvector` precisa ser construído, validado e ativado no ambiente. |
 | Relatórios | Processamento assíncrono com PostgreSQL, RabbitMQ e worker. O resultado inclui contagens, cobertura da classificação emocional e síntese textual opcional. |
 | Terminal | O chat e o relatório legados continuam com scripts e armazenamento próprios. |
 | Infraestrutura | O Compose de desenvolvimento define PostgreSQL, RabbitMQ, API e worker. API e worker também têm entradas Python separadas. |
@@ -56,4 +56,4 @@ flowchart LR
 | Apoio próximo | O limite usa memória de processo. O filtro estrito tem a divergência F12. `OPERATIONAL` no Places representa situação cadastral. | A contagem de buscas pode variar por réplica, uma UBS válida pode ser descartada pelo nome, e o estado cadastral não garante funcionamento no horário da consulta. |
 | Release e ambiente | O Compose versionado reúne API, worker e dependências para desenvolvimento. | A execução em Dokploy precisa definir processos, configuração de rede, persistência, segredos e verificações adequadas ao ambiente. |
 
-[Revisão e escrita de Momentos](../../backend/src/equilibrium/api/rotas_momentos.py) · [Gravação Chroma](../../backend/src/equilibrium/bordas/chroma/momentos.py) · [Serviço de turno](../../backend/src/equilibrium/agentes/anamnese_checkin/turno.py) · [Reservas](../../backend/src/equilibrium/bordas/postgres/chat.py#L134) · [Onboarding](../../backend/src/equilibrium/bordas/postgres/onboarding.py) · [Broker](../../backend/src/equilibrium/bordas/broker/rabbitmq.py) · [Recuperação de jobs](../../backend/src/equilibrium/bordas/postgres/relatorios.py) · [Apoio](../../backend/src/equilibrium/integracoes/apoio_proximo.py)
+[Revisão e escrita de Momentos](../../backend/src/equilibrium/api/rotas_momentos.py) · [Gravação Chroma](../../backend/src/equilibrium/bordas/chroma/momentos.py) · [Serviço de turno](../../backend/src/equilibrium/chat/turno.py) · [Reservas](../../backend/src/equilibrium/bordas/postgres/chat.py#L134) · [Onboarding](../../backend/src/equilibrium/bordas/postgres/onboarding.py) · [Broker](../../backend/src/equilibrium/bordas/broker/rabbitmq.py) · [Recuperação de jobs](../../backend/src/equilibrium/bordas/postgres/relatorios.py) · [Apoio](../../backend/src/equilibrium/apoio/servico.py) · [Ações](../../backend/src/equilibrium/acoes/servico.py) · [Autenticação local](../../backend/src/equilibrium/autenticacao/local.py)

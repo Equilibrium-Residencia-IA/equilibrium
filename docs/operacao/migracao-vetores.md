@@ -109,5 +109,5 @@ export MOMENTOS_COLECAO_CHROMA="$COLECAO_NOVA"
 1. Equivalência em 48 consultas sem perda de fonte aceita via `avaliar_ia.py --comparar`.
 2. Latência p95 dentro do orçamento validado sob carga multiusuário (`carga.py` com isolamento 100%).
 3. Migração e rollback com dados posteriores ensaiados por diário.
-4. Janela de observação estável em homologação/produção com `REFERENCIAS_BACKEND=pgvector` e `MOMENTOS_BACKEND=pgvector`.
+4. Janela de observação estável em homologação/produção com `REFERENCIAS_BACKEND=pgvector` e `MOMENTOS_BACKEND=postgres`.
 5. Auditoria de scripts legados que ainda consomem Chroma.
