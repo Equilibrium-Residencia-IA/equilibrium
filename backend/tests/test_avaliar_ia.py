@@ -273,6 +273,82 @@ class TestAvaliarIA(unittest.TestCase):
             with self.assertRaises(ValueError):
                 avaliar_ia.main([])
 
+    def test_leitura_json_casos_referencias(self):
+        from equilibrium.integracoes import avaliacao_referencias
+
+        no_escopo, fora = avaliacao_referencias._perguntas()
+        self.assertEqual(len(no_escopo), 40)
+        self.assertEqual(len(fora), 8)
+        pergunta, esperadas, categoria = no_escopo[0]
+        self.assertIsInstance(pergunta, str)
+        self.assertIsInstance(esperadas, set)
+        self.assertIn(categoria, {"tecnica", "coloquial"})
+
+    def test_metricas_dividem_por_validos_quando_ha_indisponiveis_e_manifesto_completo(self):
+        no_escopo = [
+            ("p1", {"fonte_a"}, "tecnica"),
+            ("p2", {"fonte_b"}, "coloquial"),
+        ]
+        indice = _IndiceFalso({
+            "p1": ("ok", [_TrechoFalso("t1", "fonte_a")]),
+            "p2": ("indisponivel", []),
+        })
+        relatorio, codigo = avaliar_ia.avaliar_rodada(
+            indice,
+            no_escopo,
+            [],
+            versao_indice="refs_v1",
+            modelo="modelo-teste",
+        )
+        self.assertEqual(codigo, 1)
+        self.assertFalse(relatorio["conclusiva"])
+        self.assertEqual(relatorio["metricas"]["indisponiveis"], 1)
+        self.assertEqual(relatorio["metricas"]["hit@1"], 1.0)
+        self.assertEqual(relatorio["metricas"]["hit@4"], 1.0)
+        self.assertEqual(relatorio["metricas"]["mrr@4"], 1.0)
+        self.assertIn("limiar", relatorio)
+        self.assertEqual(relatorio["top_k"], 4)
+        self.assertIn("chunk_size", relatorio)
+        self.assertIn("min_chunk", relatorio)
+
+    def test_comparar_identico_e_regressao(self):
+        import tempfile
+
+        base = {
+            "metricas": {"hit@1": 1.0, "hit@4": 1.0, "mrr@4": 1.0},
+            "casos": [
+                {"id": "escopo_1", "escopo": "no_escopo", "status": "ok", "ids_trechos": ["t1", "t2"], "fontes": ["f1", "f2"]},
+            ],
+        }
+        regressao = {
+            "metricas": {"hit@1": 0.0, "hit@4": 0.0, "mrr@4": 0.0},
+            "casos": [
+                {"id": "escopo_1", "escopo": "no_escopo", "status": "sem_resultados", "ids_trechos": [], "fontes": []},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            p_a = Path(tmp) / "a.json"
+            p_b = Path(tmp) / "b.json"
+            p_c = Path(tmp) / "c.json"
+            p_a.write_text(json.dumps(base), encoding="utf-8")
+            p_b.write_text(json.dumps(base), encoding="utf-8")
+            p_c.write_text(json.dumps(regressao), encoding="utf-8")
+
+            out_ok = io.StringIO()
+            with redirect_stdout(out_ok):
+                cod_ok = avaliar_ia.main(["--comparar", str(p_a), str(p_b)])
+            self.assertEqual(cod_ok, 0)
+            self.assertTrue(json.loads(out_ok.getvalue())["equivalente"])
+
+            out_reg = io.StringIO()
+            with redirect_stdout(out_reg):
+                cod_reg = avaliar_ia.main(["--comparar", str(p_a), str(p_c)])
+            self.assertEqual(cod_reg, 1)
+            dados_reg = json.loads(out_reg.getvalue())
+            self.assertFalse(dados_reg["equivalente"])
+            self.assertEqual(dados_reg["total_divergencias"], 1)
+            self.assertEqual(dados_reg["divergencias"][0]["perda_fonte_aceita"], ["f1", "f2"])
+
 
 if __name__ == "__main__":
     unittest.main()

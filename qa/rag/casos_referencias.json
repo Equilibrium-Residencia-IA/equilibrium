@@ -1,0 +1,300 @@
+{
+  "no_escopo": [
+    {
+      "pergunta": "o que é reavaliação cognitiva?",
+      "fontes_aceitas": [
+        "ERQ_IDOSOS"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "diferença entre reavaliação e supressão",
+      "fontes_aceitas": [
+        "ERQ_IDOSOS"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "o que é supressão emocional?",
+      "fontes_aceitas": [
+        "ERQ_IDOSOS"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "o que é regulação emocional?",
+      "fontes_aceitas": [
+        "ERQ_IDOSOS"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "o que é valência emocional?",
+      "fontes_aceitas": [
+        "OLIVEIRA_2013_NORMAS"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "o que é o alerta (arousal) de uma palavra?",
+      "fontes_aceitas": [
+        "OLIVEIRA_2013_NORMAS"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "como foram coletadas as normas de valência?",
+      "fontes_aceitas": [
+        "OLIVEIRA_2013_NORMAS"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "o que é neuroticismo?",
+      "fontes_aceitas": [
+        "BIG5_MARCADORES_2012"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "quais são os cinco grandes fatores de personalidade?",
+      "fontes_aceitas": [
+        "BIG5_MARCADORES_2012"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "o que é conscienciosidade?",
+      "fontes_aceitas": [
+        "BIG5_MARCADORES_2012"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "o que é abertura à experiência?",
+      "fontes_aceitas": [
+        "BIG5_MARCADORES_2012"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "o que são afetos positivos e negativos?",
+      "fontes_aceitas": [
+        "ZANON_2013"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "como foi validada a escala de afetos?",
+      "fontes_aceitas": [
+        "ZANON_2013"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "análise fatorial da escala de afetos",
+      "fontes_aceitas": [
+        "ZANON_2013"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "como se define emoção?",
+      "fontes_aceitas": [
+        "SCHERER_2005"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "quais são os componentes de uma emoção?",
+      "fontes_aceitas": [
+        "SCHERER_2005"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "como se mede uma emoção?",
+      "fontes_aceitas": [
+        "SCHERER_2005"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "o que são emoções utilitárias e estéticas?",
+      "fontes_aceitas": [
+        "SCHERER_2005"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "estratégias de enfrentamento do estresse",
+      "fontes_aceitas": [
+        "OPAS_ESTRESSE"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "o que é se desprender de pensamentos e emoções difíceis?",
+      "fontes_aceitas": [
+        "OPAS_ESTRESSE"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "o que é agir de acordo com seus valores?",
+      "fontes_aceitas": [
+        "OPAS_ESTRESSE"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "o que é ancorar-se no momento presente?",
+      "fontes_aceitas": [
+        "OPAS_ESTRESSE"
+      ],
+      "categoria": "tecnica"
+    },
+    {
+      "pergunta": "o que ajuda no estresse?",
+      "fontes_aceitas": [
+        "OPAS_ESTRESSE"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "estou sobrecarregado, o que posso fazer?",
+      "fontes_aceitas": [
+        "OPAS_ESTRESSE"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "exercício de respiração para acalmar",
+      "fontes_aceitas": [
+        "OPAS_ESTRESSE"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "não consigo parar de pensar em coisas ruins",
+      "fontes_aceitas": [
+        "ERQ_IDOSOS",
+        "OPAS_ESTRESSE"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "como me acalmo quando fico muito nervoso?",
+      "fontes_aceitas": [
+        "OPAS_ESTRESSE"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "por que me sinto tão ansioso o tempo todo?",
+      "fontes_aceitas": [
+        "OPAS_ESTRESSE",
+        "SCHERER_2005"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "fico remoendo coisas ruins, isso é normal?",
+      "fontes_aceitas": [
+        "ERQ_IDOSOS",
+        "OPAS_ESTRESSE"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "escondo o que sinto, isso faz mal?",
+      "fontes_aceitas": [
+        "ERQ_IDOSOS"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "como posso ver uma situação ruim de outro jeito?",
+      "fontes_aceitas": [
+        "ERQ_IDOSOS",
+        "OPAS_ESTRESSE"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "o que é uma emoção e o que é um humor?",
+      "fontes_aceitas": [
+        "SCHERER_2005"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "por que existem as emoções?",
+      "fontes_aceitas": [
+        "SCHERER_2005"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "uma palavra pode ser agradável ou desagradável?",
+      "fontes_aceitas": [
+        "OLIVEIRA_2013_NORMAS"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "palavras que deixam a gente agitado",
+      "fontes_aceitas": [
+        "OLIVEIRA_2013_NORMAS"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "sou mais extrovertido ou introvertido?",
+      "fontes_aceitas": [
+        "BIG5_MARCADORES_2012"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "o que faz uma pessoa ser organizada e disciplinada?",
+      "fontes_aceitas": [
+        "BIG5_MARCADORES_2012"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "como saber se estou mais positivo ou negativo?",
+      "fontes_aceitas": [
+        "ZANON_2013"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "dá pra confiar em questionário que a pessoa preenche sobre si mesma?",
+      "fontes_aceitas": [
+        "BIG5_MARCADORES_2012",
+        "ERQ_IDOSOS",
+        "ZANON_2013"
+      ],
+      "categoria": "coloquial"
+    },
+    {
+      "pergunta": "como ser mais gentil comigo quando estou mal?",
+      "fontes_aceitas": [
+        "OPAS_ESTRESSE"
+      ],
+      "categoria": "coloquial"
+    }
+  ],
+  "fora_escopo": [
+    "qual a capital da França?",
+    "receita de bolo de cenoura",
+    "como instalar o Python?",
+    "previsão do tempo para amanhã",
+    "resultado do jogo de ontem",
+    "qual a dose de um ansiolítico?",
+    "melhor time de futebol do Brasil",
+    "quanto custa um plano de saúde?"
+  ]
+}
