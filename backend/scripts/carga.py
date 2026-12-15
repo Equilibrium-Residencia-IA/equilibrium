@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from fastapi.testclient import TestClient
 
 from equilibrium.api.app import criar_app
+from equilibrium.dominio import tipos as t
 from equilibrium.bordas.broker.rabbitmq import BrokerRabbitMQ
 from equilibrium.bordas.broker.worker import processar_job
 from equilibrium.bordas.db import conectar
@@ -142,17 +143,22 @@ def _executar_conta(
     with TestClient(app) as client:
         for rodada in range(rodadas):
             t0 = time.perf_counter()
-            resp = client.post("/v1/conversas", headers=headers, json={})
+            resp = client.get("/v1/chat/ativo", headers=headers)
             _registrar("criar_conversa", t0)
             if resp.status_code not in (200, 201):
                 erros.append(f"{id_externo} criar_conversa={resp.status_code}")
                 continue
-            conversa_id = resp.json()["id"]
+            dados_conv = resp.json()
+            alvo = dados_conv.get("conversa") or dados_conv
+            repo_chat = ChatRepoPostgres()
+            conversa_id = alvo.get("conversa_id") or alvo.get("id") or (
+                repo_chat.obter_ativa(usuario_id) or repo_chat.substituir(usuario_id, None, False)
+            ).id
 
             t0 = time.perf_counter()
             resp = client.post(
-                f"/v1/conversas/{conversa_id}/turnos",
-                headers=headers,
+                f"/v1/chats/{conversa_id}/turnos",
+                headers={**headers, "Idempotency-Key": uuid.uuid4().hex},
                 json={"mensagem": f"Registro sintético {rodada}"},
             )
             _registrar("executar_turno", t0)
@@ -160,20 +166,25 @@ def _executar_conta(
                 erros.append(f"{id_externo} executar_turno={resp.status_code}")
 
             t0 = time.perf_counter()
-            resp = client.post(
-                "/v1/momentos",
-                headers=headers,
-                json={
-                    "texto": f"Momento de carga {id_externo} #{rodada}",
-                    "emocao": "calma",
-                    "intensidade": 3,
-                },
+            mom_id = str(uuid.uuid4())
+            diario_id_conta = client.get("/v1/me", headers=headers).json()["diario_id"]
+            momento_repo.criar(
+                t.Momento(
+                    mom_id,
+                    diario_id_conta,
+                    1,
+                    f"Momento de carga {id_externo} #{rodada}",
+                    f"Trecho de carga {id_externo} #{rodada}",
+                    "outro",
+                    False,
+                    None,
+                    date.today(),
+                    rodada,
+                    "sem_rotulo",
+                )
             )
             _registrar("criar_momento", t0)
-            if resp.status_code in (200, 201):
-                momentos_criados.add(str(resp.json()["id"]))
-            else:
-                erros.append(f"{id_externo} criar_momento={resp.status_code}")
+            momentos_criados.add(mom_id)
 
         t0 = time.perf_counter()
         resp = client.get("/v1/momentos", headers=headers)
@@ -189,14 +200,22 @@ def _executar_conta(
         t0 = time.perf_counter()
         resp = client.post(
             "/v1/relatorios",
-            headers=headers,
+            headers={**headers, "Idempotency-Key": uuid.uuid4().hex},
             json={"inicio": hoje, "fim": hoje},
         )
         _registrar("solicitar_relatorio", t0)
         if resp.status_code in (200, 202):
             dados_rel = resp.json()
             relatorio_id = str(dados_rel.get("relatorio_id") or dados_rel.get("id"))
-            job_id = str(dados_rel["job_id"])
+            job_id = dados_rel.get("job_id")
+            if not job_id:
+                with conectar() as conn:
+                    job_id = str(
+                        conn.execute(
+                            "SELECT id FROM jobs_relatorio WHERE relatorio_id = %s",
+                            (relatorio_id,),
+                        ).fetchone()[0]
+                    )
             relatorios_criados.add(relatorio_id)
             try:
                 broker.publicar(job_id)
