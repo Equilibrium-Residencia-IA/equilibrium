@@ -186,13 +186,20 @@ class JobRepoPostgres:
             with conexao.cursor() as cur:
                 linhas = cur.execute(
                     "SELECT j.id FROM jobs_relatorio j"
-                    " WHERE (j.estado = 'processando' AND j.token_valido_ate <= now())"
+                    " WHERE (j.estado = 'processando' AND j.token_valido_ate <= now()"
+                    " AND EXISTS ("
+                    " SELECT 1 FROM mensagens_outbox o"
+                    " WHERE o.job_id = j.id"
+                    " AND (o.ultima_publicacao_em IS NULL"
+                    " OR o.ultima_publicacao_em <= now() - %s::interval)))"
                     " OR (j.estado = 'pendente' AND EXISTS ("
                     " SELECT 1 FROM mensagens_outbox o"
                     " WHERE o.job_id = j.id AND o.estado_publicacao = 'enviada'"
                     " AND (o.ultima_publicacao_em IS NULL"
-                    " OR o.ultima_publicacao_em <= now() - %s)))",
-                    (JANELA_REENTREGA,),
+                    " OR o.ultima_publicacao_em <= now() - %s::interval)))"
+                    " ORDER BY j.criado_em ASC"
+                    " LIMIT 100",
+                    (JANELA_REENTREGA, JANELA_REENTREGA),
                 ).fetchall()
         return [str(linha[0]) for linha in linhas]
 
@@ -276,13 +283,14 @@ class JobRepoPostgres:
                 ).fetchone()
         return _relatorio(linha) if linha else None
 
-    def listar(self, diario_id: str) -> list[t.Relatorio]:
+    def listar(self, diario_id: str, limite: int = 100) -> list[t.Relatorio]:
         """Relatórios do diário, dos mais recentes para os mais antigos."""
         with self._conexao_aberta() as conexao:
             with conexao.cursor(row_factory=dict_row) as cur:
                 linhas = cur.execute(
                     f"{_SELECT} WHERE j.diario_id = %s"
-                    " ORDER BY j.criado_em DESC, j.id DESC",
-                    (diario_id,),
+                    " ORDER BY j.criado_em DESC, j.id DESC"
+                    " LIMIT %s",
+                    (diario_id, limite),
                 ).fetchall()
         return [_relatorio(linha) for linha in linhas]

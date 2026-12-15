@@ -79,6 +79,9 @@ class FakeBroker:
             raise RuntimeError("broker fora do ar")
         self.publicados.append(job_id)
 
+    def fechar(self) -> None:
+        pass
+
 
 def _momento(**campos) -> dict:
     dados = {

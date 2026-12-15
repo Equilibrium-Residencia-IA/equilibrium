@@ -37,6 +37,9 @@ class BrokerFake:
             raise RuntimeError("broker fora do ar")
         self.publicados.append(job_id)
 
+    def fechar(self) -> None:
+        pass
+
 
 class MomentoRepoFake:
     def projecao_worker(self, diario_id, inicio, fim, cursor=None):
