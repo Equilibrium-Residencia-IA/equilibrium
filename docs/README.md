@@ -1,6 +1,6 @@
 # Documentação do Equilibrium
 
-O Equilibrium é um diário emocional conversacional. Esta referência descreve a API da `dev` em `516a238` e inclui as entregas de `integration/backend-v2` (autenticação local, pool de conexões, MLOps, robustez do worker e `pgvector`). Exemplos de requisição usam dados sintéticos. Os planos de evolução estão identificados separadamente.
+O Equilibrium é um diário emocional conversacional. Esta referência descreve a API de `integration/backend-v2` (autenticação local `/v1/auth/*`, pool de conexões, MLOps, robustez do worker e `pgvector`), com dependências de desenvolvimento em `backend/requirements-dev.txt`. Exemplos de requisição usam dados sintéticos. Os planos de evolução estão identificados separadamente.
 
 ## Por onde começar
 

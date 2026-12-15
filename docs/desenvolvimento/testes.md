@@ -4,6 +4,13 @@
 
 Os resultados abaixo foram registrados em revisões anteriores. A execução de 11/12/2026 incluía alterações locais em Perfil e Momentos. Não use os números como resultado de uma nova execução da branch.
 
+## Validação em `integration/backend-v2`
+
+- **Suíte `unittest`**: **364 testes OK** com `TESTAR_PGVECTOR=1 TESTAR_RABBITMQ=1` e migrações `0001`–`0010` aplicadas em PostgreSQL descartável.
+- **Tipagem estática (`mypy`)**: `python -m mypy backend/src/equilibrium` com **0 erros em 102 arquivos**.
+- **Teste de carga**: `backend/scripts/carga.py` concluído com `isolamento_ok: true` e **0 erros**.
+- **Smoke Docker ponta a ponta**: API, worker, PostgreSQL (`pgvector`) e RabbitMQ validados em fluxo completo.
+
 ## Validação local de 11/12/2026
 
 - Compilação de `backend/` aprovada e 22 operações documentadas conferidas com o OpenAPI gerado pelo entry point real.
