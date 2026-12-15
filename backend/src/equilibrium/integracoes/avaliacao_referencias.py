@@ -14,7 +14,6 @@ Uso (a partir da raiz, com o índice já construído e ativo):
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import sys
 from collections.abc import Callable, Iterable
@@ -87,11 +86,13 @@ def busca_indice_antigo(gerador: Callable[[str], str] | None = None) -> Busca | 
 
 def _perguntas():
     """Dataset do modo `conhecimento` (mesmas perguntas, mesmos rótulos de fonte)."""
-    caminho = BACKEND_DIR / "scripts" / "avaliacao_diario.py"
-    spec = importlib.util.spec_from_file_location("avaliacao_diario", caminho)
-    modulo = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(modulo)
-    return modulo.CONHECIMENTO_NO_ESCOPO, modulo.CONHECIMENTO_FORA
+    caminho = BACKEND_DIR.parent / "qa" / "rag" / "casos_referencias.json"
+    dados = json.loads(caminho.read_text(encoding="utf-8"))
+    no_escopo = [
+        (c["pergunta"], set(c["fontes_aceitas"]), c["categoria"])
+        for c in dados["no_escopo"]
+    ]
+    return no_escopo, list(dados["fora_escopo"])
 
 
 def _linha(nome: str, r: dict) -> str:
