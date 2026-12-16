@@ -85,7 +85,7 @@ class TestApi(unittest.TestCase):
         msgs = TestClient(self.app).get("/v1/chat/ativo", headers=self.auth).json()["mensagens"]
         self.assertEqual(len(msgs), 1)
         self.assertEqual(msgs[0]["papel"], "assistente")
-        self.assertIn("Como foi o seu dia até agora?", msgs[0]["texto"])
+        self.assertIn("Vamos fazer seu check-in rápido de hoje.", msgs[0]["texto"])
 
     def test_substituir_com_conflito_retorna_409(self):
         class RepoEmConflito(FakeChatRepo):
