@@ -197,7 +197,12 @@ class ServicoTurno:
             confirmada = self._avaliar(lambda: self.triagem.avaliar_contexto(falas, mensagem))
             return _interrupcao("alerta" if confirmada == "alerta" else "indisponivel")
 
-        candidata = limitar_uma_pergunta(candidata, encerrar=checklist.encerrar)
+        candidata = limitar_uma_pergunta(
+            candidata,
+            encerrar=checklist.encerrar,
+            proximo_step=checklist.proximo_step,
+            pergunta_sugerida=checklist.pergunta_sugerida,
+        )
 
         # 7. Guardrails de saída sobre a resposta candidata inteira.
         try:

@@ -14,7 +14,7 @@ from equilibrium.agentes.analise.schema import Relatorio
 from equilibrium.config import DADOS_DIR
 
 STORE_DIR = DADOS_DIR / "relatorios"
-MAX_OBSERVACOES = 1500
+MAX_OBSERVACOES = 2500
 
 PROMPT_RELATORIO = """Você é o Analista de um diário de emoções. O relatório acompanha padrões
 ao longo do tempo e serve apenas como informação para conversa com um profissional de saúde.

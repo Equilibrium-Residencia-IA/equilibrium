@@ -199,8 +199,13 @@ def montar_diretriz_checkin(checklist: ChecklistCheckin) -> str:
     return "\n".join(linhas)
 
 
-def limitar_uma_pergunta(texto: str, encerrar: bool = False) -> str:
-    """Garante no máximo 1 '?' por resposta (ou 0 '?' no encerramento)."""
+def limitar_uma_pergunta(
+    texto: str,
+    encerrar: bool = False,
+    proximo_step: str | None = None,
+    pergunta_sugerida: str | None = None,
+) -> str:
+    """Garante no máximo 1 '?' por resposta (ou 0 '?' no encerramento) alinhada ao próximo step."""
     limpo = texto.strip()
     if not limpo:
         return limpo
@@ -214,7 +219,19 @@ def limitar_uma_pergunta(texto: str, encerrar: bool = False) -> str:
             if mantido:
                 return mantido + "."
         return "Obrigado por fazer seu check-in de hoje. Até a próxima."
-    if limpo.count("?") <= 1:
-        return limpo
-    idx = limpo.find("?")
-    return limpo[: idx + 1].strip()
+    if limpo.count("?") > 1:
+        idx = limpo.find("?")
+        limpo = limpo[: idx + 1].strip()
+    if proximo_step and pergunta_sugerida:
+        pergunta_parte = limpo.rsplit(".", 1)[-1] if "?" in limpo else ""
+        if "?" in limpo and proximo_step in _steps_no_texto(pergunta_parte):
+            return limpo
+        base = limpo.split("?")[0]
+        if "?" in limpo and "." in base:
+            acolhimento = base.rsplit(".", 1)[0].strip() + "."
+        elif "?" not in limpo:
+            acolhimento = limpo if limpo.endswith((".", "!")) else limpo + "."
+        else:
+            acolhimento = ""
+        return f"{acolhimento} {pergunta_sugerida}".strip()
+    return limpo

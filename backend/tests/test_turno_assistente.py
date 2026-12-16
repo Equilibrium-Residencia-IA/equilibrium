@@ -96,7 +96,7 @@ class TestCenariosDeAceite(Base):
 
         resultado = self.turno("Prefiro que me chamem de Clara.")
 
-        self.assertEqual(resultado.resposta, "Entendo, Clara. Como foi seu dia?")
+        self.assertEqual(resultado.resposta, "Entendo, Clara. Como anda sua rotina de trabalho ou estudos?")
         enviado = " ".join(str(mensagem.content) for mensagem in self.modelo.chamadas[0])
         self.assertNotIn("Clara", enviado)
 
@@ -112,7 +112,7 @@ class TestCenariosDeAceite(Base):
         resultado = self.turno(fala)
 
         self.assertEqual(resultado.estado, "respondido")
-        self.assertEqual(resultado.resposta, resposta)
+        self.assertEqual(resultado.resposta, "Como anda sua rotina de trabalho ou estudos?")
         self.assertEqual([efeito.tipo for efeito in resultado.efeitos], ["momento_criado"])
         self.assertIsNone(resultado.efeitos[0].data_do_acontecimento)
         self.assertEqual(self.perfil.listar("usr_1", "ativo"), [])
@@ -356,7 +356,7 @@ class TestRotaDeTurno(Base):
         self.assertEqual(corpo["efeitos"][0]["data_do_registro"], "2026-12-10")
         historico = self.chat.listar_mensagens(self.conversa.id).itens
         self.assertEqual([(m.papel, m.texto) for m in historico],
-                         [("usuario", "Hoje cozinhei para a família."), ("assistente", "Que legal.")])
+                         [("usuario", "Hoje cozinhei para a família."), ("assistente", "Que legal. Como anda sua rotina de trabalho ou estudos?")])
 
         chamadas = len(self.modelo.chamadas)
         segunda = self.post(c, "Hoje cozinhei para a família.")
@@ -369,7 +369,7 @@ class TestRotaDeTurno(Base):
         self.post(c, "Oi.", "k1")
         self.post(c, "Foi corrido.", "k2")
         recebidas = [m.content for m in self.modelo.chamadas[1][1:]]  # sem a mensagem de sistema
-        self.assertEqual(recebidas, ["Oi.", "Oi! Como foi seu dia?", "Foi corrido."])
+        self.assertEqual(recebidas, ["Oi.", "Como anda sua rotina de trabalho ou estudos?", "Foi corrido."])
 
     def test_alerta_devolve_orientacao_e_apoio_proximo(self):
         c = self.cliente(["não deveria ser usado"])
@@ -409,7 +409,7 @@ class TestRotaDeTurno(Base):
         self.momentos.leitura_indisponivel = False
         final = self.post(c, "Hoje terminei o relatório do estágio.")
         self.assertEqual(final.status_code, 200, final.text)
-        self.assertEqual(final.json()["resposta"], "Parabéns!")
+        self.assertEqual(final.json()["resposta"], "Parabéns! Como você aproveitou seu tempo livre hoje?")
         self.assertEqual(len(final.json()["efeitos"]), 1)
         self.assertEqual(self.momentos.gravacoes, 1)
         self.assertEqual(len(self.chat.listar_mensagens(self.conversa.id).itens), 2)

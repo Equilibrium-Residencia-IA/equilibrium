@@ -120,6 +120,25 @@ class TestLimitarPerguntaESaudacao(unittest.TestCase):
         self.assertNotIn("?", res)
         self.assertEqual(res, "Que bom que dormiu bem. Obrigado pelo check-in.")
 
+    def test_trava_alinha_pergunta_ao_proximo_step(self):
+        # Pergunta fora do step -> preserva acolhimento e anexa pergunta_sugerida
+        fora = limitar_uma_pergunta(
+            "Entendi, o dia foi corrido. Quer me contar mais sobre isso?",
+            encerrar=False,
+            proximo_step="sono",
+            pergunta_sugerida="Como foi seu sono?",
+        )
+        self.assertEqual(fora, "Entendi, o dia foi corrido. Como foi seu sono?")
+
+        # Pergunta já alinhada ao step -> preserva texto original do modelo
+        certa = limitar_uma_pergunta(
+            "Que bom que descansou. E como foi o seu sono ontem?",
+            encerrar=False,
+            proximo_step="sono",
+            pergunta_sugerida="Como foi seu sono?",
+        )
+        self.assertEqual(certa, "Que bom que descansou. E como foi o seu sono ontem?")
+
     def test_montar_saudacao_personalizada_por_ocupacao(self):
         mem_trabalho = [_mem("m1", "Ocupação: trabalho em escritório", "ocupacao")]
         s_trab = montar_saudacao("Carlos", mem_trabalho)
