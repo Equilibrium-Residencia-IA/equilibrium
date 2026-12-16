@@ -10,10 +10,13 @@ import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from equilibrium.api import auditoria, ids
 from equilibrium.api.deps import obter_contexto
+from equilibrium.api.limites_http import LimitePagina, validar_intervalo
+from equilibrium import limites
 from equilibrium.bordas.erros import Conflito, NaoEncontrado
 from equilibrium.dominio import tipos as t
 from equilibrium.dominio.portas import MomentoRepo
@@ -40,7 +43,7 @@ class MomentoResposta(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: ids.IdMomento
     resumo: str
     trecho_original: str
     categoria: t.Categoria
@@ -79,13 +82,15 @@ class RevisaoRequest(BaseModel):
 def listar_momentos(
     contexto: ContextoDep,
     repo: MomentoRepoDep,
+    limite: LimitePagina,
     inicio: date | None = None,
     fim: date | None = None,
     categoria: str | None = None,
     cursor: str | None = None,
 ) -> MomentosResposta:
-    """Lista os Momentos do diário, com filtros de data e categoria."""
-    pagina = repo.listar(contexto.diario_id, inicio, fim, categoria, cursor)
+    """Lista os Momentos do diário, com filtros de data e categoria, em páginas por cursor (padrão 20, máx. 100)."""
+    validar_intervalo(inicio, fim, limites.atuais().consulta_max_dias)
+    pagina = repo.listar(contexto.diario_id, inicio, fim, categoria, cursor, limite)
     return MomentosResposta(
         itens=[MomentoResposta.model_validate(m) for m in pagina.itens],
         proximo_cursor=pagina.proximo_cursor,
@@ -93,7 +98,7 @@ def listar_momentos(
 
 
 @router.get("/v1/momentos/{id}", response_model=MomentoResposta)
-def obter_momento(id: str, contexto: ContextoDep, repo: MomentoRepoDep) -> MomentoResposta:
+def obter_momento(id: ids.EntradaMomento, contexto: ContextoDep, repo: MomentoRepoDep) -> MomentoResposta:
     """Consulta um Momento autorizado (ausente ou de outro diário → 404)."""
     momento = repo.obter(contexto.diario_id, id)
     if momento is None:
@@ -103,7 +108,7 @@ def obter_momento(id: str, contexto: ContextoDep, repo: MomentoRepoDep) -> Momen
 
 @router.patch("/v1/momentos/{id}", response_model=MomentoResposta)
 def editar_momento(
-    id: str, corpo: EditarMomentoRequest, request: Request, contexto: ContextoDep,
+    id: ids.EntradaMomento, corpo: EditarMomentoRequest, request: Request, contexto: ContextoDep,
     repo: MomentoRepoDep,
 ) -> MomentoResposta:
     """Corrige um Momento autorizado, exigindo a revisão esperada."""
@@ -120,8 +125,9 @@ def editar_momento(
             campos["estado_classificacao"], campos["emocoes"] = _reclassificar(
                 request, campos["trecho_original"]
             )
-    momento = _com_acao(request, contexto, id, "editar", corpo.revisao,
-                        lambda: repo.editar(contexto.diario_id, id, corpo.revisao, campos))
+    with auditoria.auditado(request, contexto, "momento.editar", "momento", ids.publico("mom", id)):
+        momento = _com_acao(request, contexto, id, "editar", corpo.revisao,
+                            lambda: repo.editar(contexto.diario_id, id, corpo.revisao, campos))
     return MomentoResposta.model_validate(momento)
 
 
@@ -138,11 +144,12 @@ def _reclassificar(request: Request, trecho: str) -> tuple[t.EstadoClassificacao
 
 @router.delete("/v1/momentos/{id}", status_code=204)
 def excluir_momento(
-    id: str, corpo: RevisaoRequest, request: Request, contexto: ContextoDep, repo: MomentoRepoDep
+    id: ids.EntradaMomento, corpo: RevisaoRequest, request: Request, contexto: ContextoDep, repo: MomentoRepoDep
 ) -> None:
     """Remove um Momento autorizado, exigindo a revisão esperada."""
-    _com_acao(request, contexto, id, "excluir", corpo.revisao,
-              lambda: repo.excluir(contexto.diario_id, id, corpo.revisao))
+    with auditoria.auditado(request, contexto, "momento.excluir", "momento", ids.publico("mom", id)):
+        _com_acao(request, contexto, id, "excluir", corpo.revisao,
+                  lambda: repo.excluir(contexto.diario_id, id, corpo.revisao))
 
 
 def _com_acao(request: Request, contexto: t.Contexto, momento_id: str, operacao: t.OperacaoAcao,
@@ -156,6 +163,13 @@ def _com_acao(request: Request, contexto: t.Contexto, momento_id: str, operacao:
     acoes = getattr(request.app.state, "acao_repo", None)
     if acoes is None:
         return escrever()
+    # Edições, exclusões e desfazer do mesmo Momento são serializados (§3); a revisão é checada dentro da trava.
+    with acoes.travar(f"momento:{contexto.diario_id}:{momento_id}"):
+        return _escrever_com_acao(acoes, contexto, momento_id, operacao, revisao, escrever)
+
+
+def _escrever_com_acao(acoes, contexto: t.Contexto, momento_id: str, operacao: t.OperacaoAcao, revisao: int,
+                       escrever):
     acao = acoes.registrar(t.Acao(
         id=str(uuid.uuid4()), usuario_id=contexto.usuario_id, diario_id=contexto.diario_id, turno_id=None,
         dominio="momentos", operacao=operacao, alvo_id=momento_id, revisao_esperada=revisao,

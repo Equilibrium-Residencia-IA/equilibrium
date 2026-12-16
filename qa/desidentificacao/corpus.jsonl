@@ -1,0 +1,92 @@
+{"texto": "Meu CPF é 123.456.789-09, anota aí.", "entidades": [{"tipo": "CPF", "valor": "123.456.789-09"}], "negativos": [], "dificil": false}
+{"texto": "Meu CPF é 111.444.777-35, anota aí.", "entidades": [{"tipo": "CPF", "valor": "111.444.777-35"}], "negativos": [], "dificil": false}
+{"texto": "Meu CPF é 529.982.247-25, anota aí.", "entidades": [{"tipo": "CPF", "valor": "529.982.247-25"}], "negativos": [], "dificil": false}
+{"texto": "cpf 11144477735 pra cadastro", "entidades": [{"tipo": "CPF", "valor": "11144477735"}], "negativos": [], "dificil": false}
+{"texto": "O CNPJ da empresa é 12.345.678/0001-95.", "entidades": [{"tipo": "CNPJ", "valor": "12.345.678/0001-95"}], "negativos": [], "dificil": false}
+{"texto": "cnpj 12345678000195 da loja", "entidades": [{"tipo": "CNPJ", "valor": "12345678000195"}], "negativos": [], "dificil": false}
+{"texto": "Meu RG é 12.345.678-9 e saiu em Recife.", "entidades": [{"tipo": "RG", "valor": "12.345.678-9"}, {"tipo": "LOCAL", "valor": "Recife"}], "negativos": [], "dificil": false}
+{"texto": "Me liga no (81) 98765-4321 depois do almoço.", "entidades": [{"tipo": "TELEFONE", "valor": "(81) 98765-4321"}], "negativos": [], "dificil": false}
+{"texto": "Me liga no 81 98765-4321 depois do almoço.", "entidades": [{"tipo": "TELEFONE", "valor": "81 98765-4321"}], "negativos": [], "dificil": false}
+{"texto": "Me liga no (11) 3456-7890 depois do almoço.", "entidades": [{"tipo": "TELEFONE", "valor": "(11) 3456-7890"}], "negativos": [], "dificil": false}
+{"texto": "Me liga no 98765-4321 depois do almoço.", "entidades": [{"tipo": "TELEFONE", "valor": "98765-4321"}], "negativos": [], "dificil": false}
+{"texto": "Me liga no +55 81 98765-4321 depois do almoço.", "entidades": [{"tipo": "TELEFONE", "valor": "+55 81 98765-4321"}], "negativos": [], "dificil": false}
+{"texto": "Me liga no 81987654321 depois do almoço.", "entidades": [{"tipo": "TELEFONE", "valor": "81987654321"}], "negativos": [], "dificil": false}
+{"texto": "Meu e-mail é bia.teste@exemplo.com.", "entidades": [{"tipo": "EMAIL", "valor": "bia.teste@exemplo.com"}], "negativos": [], "dificil": false}
+{"texto": "Meu e-mail é joao_silva99@mail.com.br.", "entidades": [{"tipo": "EMAIL", "valor": "joao_silva99@mail.com.br"}], "negativos": [], "dificil": false}
+{"texto": "Meu e-mail é contato+diario@exemplo.org.", "entidades": [{"tipo": "EMAIL", "valor": "contato+diario@exemplo.org"}], "negativos": [], "dificil": false}
+{"texto": "O CEP é 50050-100, perto do trabalho.", "entidades": [{"tipo": "CEP", "valor": "50050-100"}], "negativos": [], "dificil": false}
+{"texto": "Cartão 4111 1111 1111 1111 vence em breve.", "entidades": [{"tipo": "CARTAO", "valor": "4111 1111 1111 1111"}], "negativos": [], "dificil": false}
+{"texto": "Cartão do SUS 898 0012 3456 7890 no posto.", "entidades": [{"tipo": "CARTAO_SUS", "valor": "898 0012 3456 7890"}], "negativos": [], "dificil": false}
+{"texto": "Vi no https://exemplo.com/perfil/bia e fiquei pensando.", "entidades": [{"tipo": "URL", "valor": "https://exemplo.com/perfil/bia"}], "negativos": [], "dificil": false}
+{"texto": "O site www.exemplo.com.br tinha tudo.", "entidades": [{"tipo": "URL", "valor": "www.exemplo.com.br"}], "negativos": [], "dificil": false}
+{"texto": "Segue no insta @bia_teste e @clara.nog.", "entidades": [{"tipo": "HANDLE", "valor": "@bia_teste"}, {"tipo": "HANDLE", "valor": "@clara.nog"}], "negativos": [], "dificil": false}
+{"texto": "A placa do carro é ABC-1D23.", "entidades": [{"tipo": "PLACA", "valor": "ABC-1D23"}], "negativos": [], "dificil": false}
+{"texto": "A placa antiga era QWE-4567.", "entidades": [{"tipo": "PLACA", "valor": "QWE-4567"}], "negativos": [], "dificil": false}
+{"texto": "Eu nasci em 14/03/1990 e nunca gostei de festa.", "entidades": [{"tipo": "NASCIMENTO", "valor": "14/03/1990"}], "negativos": [], "dificil": false}
+{"texto": "Data de nascimento: 02/11/1985.", "entidades": [{"tipo": "NASCIMENTO", "valor": "02/11/1985"}], "negativos": [], "dificil": false}
+{"texto": "Moro na Rua das Flores, 120, perto da praça.", "entidades": [{"tipo": "ENDERECO", "valor": "Rua das Flores, 120"}], "negativos": [], "dificil": false}
+{"texto": "Fica na Avenida Boa Viagem 1500.", "entidades": [{"tipo": "ENDERECO", "valor": "Avenida Boa Viagem 1500"}], "negativos": [], "dificil": false}
+{"texto": "A casa é na Travessa do Sol, nº 45.", "entidades": [{"tipo": "ENDERECO", "valor": "Travessa do Sol, nº 45"}], "negativos": [], "dificil": false}
+{"texto": "Ontem minha irmã Clara me ligou.", "entidades": [{"tipo": "PESSOA", "valor": "Clara"}], "negativos": ["minha irmã"], "dificil": false}
+{"texto": "Conversei com a Dra. Fernanda sobre a rotina.", "entidades": [{"tipo": "PESSOA", "valor": "Fernanda"}], "negativos": [], "dificil": false}
+{"texto": "O Dr. Paulo marcou retorno.", "entidades": [{"tipo": "PESSOA", "valor": "Paulo"}], "negativos": [], "dificil": false}
+{"texto": "Dona Maria cuida da minha mãe.", "entidades": [{"tipo": "PESSOA", "valor": "Maria"}], "negativos": ["minha mãe"], "dificil": false}
+{"texto": "Briguei com o Pedro Henrique no trabalho.", "entidades": [{"tipo": "PESSOA", "valor": "Pedro Henrique"}], "negativos": [], "dificil": false}
+{"texto": "A Marina e o Rafael vieram jantar.", "entidades": [{"tipo": "PESSOA", "valor": "Marina"}, {"tipo": "PESSOA", "valor": "Rafael"}], "negativos": [], "dificil": false}
+{"texto": "Falei com Thiago ontem à noite.", "entidades": [{"tipo": "PESSOA", "valor": "Thiago"}], "negativos": [], "dificil": false}
+{"texto": "O seu Antônio da padaria me deu bom dia.", "entidades": [{"tipo": "PESSOA", "valor": "Antônio"}], "negativos": [], "dificil": false}
+{"texto": "Tia Lúcia vem no fim de semana.", "entidades": [{"tipo": "PESSOA", "valor": "Lúcia"}], "negativos": ["Tia"], "dificil": false}
+{"texto": "Júlia disse que vai se mudar.", "entidades": [{"tipo": "PESSOA", "valor": "Júlia"}], "negativos": [], "dificil": false}
+{"texto": "Meu chefe, o Roberto Alves, cobrou o relatório.", "entidades": [{"tipo": "PESSOA", "valor": "Roberto Alves"}], "negativos": ["Meu chefe"], "dificil": false}
+{"texto": "A Bia e a Clara combinaram o cinema.", "entidades": [{"tipo": "PESSOA", "valor": "Bia"}, {"tipo": "PESSOA", "valor": "Clara"}], "negativos": [], "dificil": false}
+{"texto": "A vó Cecília fez bolo.", "entidades": [{"tipo": "PESSOA", "valor": "Cecília"}], "negativos": ["A vó"], "dificil": false}
+{"texto": "Conheci o Kauã na faculdade.", "entidades": [{"tipo": "PESSOA", "valor": "Kauã"}], "negativos": [], "dificil": false}
+{"texto": "Mandei mensagem pro Nicolas e pro Murilo.", "entidades": [{"tipo": "PESSOA", "valor": "Nicolas"}, {"tipo": "PESSOA", "valor": "Murilo"}], "negativos": [], "dificil": false}
+{"texto": "Passei o fim de semana em Campinas.", "entidades": [{"tipo": "LOCAL", "valor": "Campinas"}], "negativos": [], "dificil": false}
+{"texto": "Moro no bairro Boa Viagem e gosto de lá.", "entidades": [{"tipo": "LOCAL", "valor": "Boa Viagem"}], "negativos": [], "dificil": false}
+{"texto": "Estudo na Universidade Federal de Pernambuco.", "entidades": [{"tipo": "LOCAL", "valor": "Universidade Federal de Pernambuco"}], "negativos": [], "dificil": false}
+{"texto": "Fui ao Hospital Esperança de manhã.", "entidades": [{"tipo": "LOCAL", "valor": "Hospital Esperança"}], "negativos": [], "dificil": false}
+{"texto": "A escola Santa Clara fica longe.", "entidades": [{"tipo": "LOCAL", "valor": "escola Santa Clara"}], "negativos": [], "dificil": false}
+{"texto": "Viajei pra Gramado nas férias.", "entidades": [{"tipo": "LOCAL", "valor": "Gramado"}], "negativos": [], "dificil": false}
+{"texto": "Trabalho no Shopping Recife.", "entidades": [{"tipo": "LOCAL", "valor": "Shopping Recife"}], "negativos": [], "dificil": false}
+{"texto": "Cheguei em Olinda tarde.", "entidades": [{"tipo": "LOCAL", "valor": "Olinda"}], "negativos": [], "dificil": false}
+{"texto": "A Clara (81) 98765-4321 clara@exemplo.com mora na Rua das Flores, 120, Recife; CPF 123.456.789-09.", "entidades": [{"tipo": "PESSOA", "valor": "Clara"}, {"tipo": "TELEFONE", "valor": "(81) 98765-4321"}, {"tipo": "EMAIL", "valor": "clara@exemplo.com"}, {"tipo": "ENDERECO", "valor": "Rua das Flores, 120"}, {"tipo": "LOCAL", "valor": "Recife"}, {"tipo": "CPF", "valor": "123.456.789-09"}], "negativos": [], "dificil": false}
+{"texto": "O Dr. Paulo atende no Hospital Esperança, telefone 3456-7890.", "entidades": [{"tipo": "PESSOA", "valor": "Paulo"}, {"tipo": "LOCAL", "valor": "Hospital Esperança"}, {"tipo": "TELEFONE", "valor": "3456-7890"}], "negativos": [], "dificil": false}
+{"texto": "Hoje estou em paz e tranquila.", "entidades": [], "negativos": ["estou em paz"], "dificil": false}
+{"texto": "Comprei uma blusa Rosa e uma azul.", "entidades": [], "negativos": ["Rosa"], "dificil": false}
+{"texto": "Ontem foi um dia difícil, mas hoje melhorou.", "entidades": [], "negativos": ["Ontem", "hoje"], "dificil": false}
+{"texto": "Natal em família sempre me deixa nostálgica.", "entidades": [], "negativos": ["Natal"], "dificil": false}
+{"texto": "Conversei com Deus antes de dormir.", "entidades": [], "negativos": ["Deus"], "dificil": false}
+{"texto": "Assisti a um filme na Netflix e chorei.", "entidades": [], "negativos": ["Netflix"], "dificil": false}
+{"texto": "Fiquei no WhatsApp até tarde.", "entidades": [], "negativos": ["WhatsApp"], "dificil": false}
+{"texto": "Minha mãe e meu pai ligaram.", "entidades": [], "negativos": ["Minha mãe", "meu pai"], "dificil": false}
+{"texto": "Tive 3 reuniões, 2 provas e 1 consulta.", "entidades": [], "negativos": ["3 reuniões", "2 provas", "1 consulta"], "dificil": false}
+{"texto": "Em 2024 foi mais calmo, em 12 de março foi pior.", "entidades": [], "negativos": ["12 de março", "2024"], "dificil": false}
+{"texto": "Acordei às 7:30, almocei 12:15 e dormi 23:40.", "entidades": [], "negativos": ["7:30", "12:15", "23:40"], "dificil": false}
+{"texto": "Fui ao mercado, comprei 2,5 kg de arroz por 18,90.", "entidades": [], "negativos": ["2,5 kg", "18,90"], "dificil": false}
+{"texto": "O Carnaval passou e eu nem saí de casa.", "entidades": [], "negativos": ["Carnaval"], "dificil": false}
+{"texto": "Domingo e segunda foram corridos.", "entidades": [], "negativos": ["Domingo", "segunda"], "dificil": false}
+{"texto": "Fiquei ansiosa, triste e depois aliviada.", "entidades": [], "negativos": ["ansiosa", "triste", "aliviada"], "dificil": false}
+{"texto": "Marquei psicólogo para a próxima semana.", "entidades": [], "negativos": ["psicólogo", "próxima semana"], "dificil": false}
+{"texto": "Meu chefe pediu um relatório urgente.", "entidades": [], "negativos": ["Meu chefe"], "dificil": false}
+{"texto": "Ontem 14/03/2026 almocei fora e gostei.", "entidades": [], "negativos": ["14/03/2026"], "dificil": false}
+{"texto": "a clara me ligou denovo e eu nao atendi", "entidades": [{"tipo": "PESSOA", "valor": "clara"}], "negativos": [], "dificil": false}
+{"texto": "falei c/ o rafael ontem, td bem", "entidades": [{"tipo": "PESSOA", "valor": "rafael"}], "negativos": [], "dificil": false}
+{"texto": "Bento é um nome lindo mas hoje só quero dormir.", "entidades": [], "negativos": [], "dificil": false}
+{"texto": "a joaninha me ligou e eu chorei", "entidades": [{"tipo": "PESSOA", "valor": "joaninha"}], "negativos": [], "dificil": true}
+{"texto": "Dona Zefa cuida da horta", "entidades": [{"tipo": "PESSOA", "valor": "Zefa"}], "negativos": [], "dificil": true}
+{"texto": "seu Zé me deu carona", "entidades": [{"tipo": "PESSOA", "valor": "Zé"}], "negativos": [], "dificil": true}
+{"texto": "Falei com Aurélio Nunes Batista e fiquei mal.", "entidades": [{"tipo": "PESSOA", "valor": "Aurélio Nunes Batista"}], "negativos": [], "dificil": true}
+{"texto": "O Gui e a Duda vieram.", "entidades": [{"tipo": "PESSOA", "valor": "Gui"}, {"tipo": "PESSOA", "valor": "Duda"}], "negativos": [], "dificil": true}
+{"texto": "a prof Valdirene corrigiu a prova", "entidades": [{"tipo": "PESSOA", "valor": "Valdirene"}], "negativos": [], "dificil": true}
+{"texto": "Estudo no Colégio Dom Bosco.", "entidades": [{"tipo": "LOCAL", "valor": "Colégio Dom Bosco"}], "negativos": [], "dificil": true}
+{"texto": "Trabalho na Padaria Pão Quente.", "entidades": [{"tipo": "LOCAL", "valor": "Padaria Pão Quente"}], "negativos": [], "dificil": true}
+{"texto": "Moro em Santa Cruz do Capibaribe.", "entidades": [{"tipo": "LOCAL", "valor": "Santa Cruz do Capibaribe"}], "negativos": [], "dificil": true}
+{"texto": "fui na casa da minha tia em Jaboatão", "entidades": [{"tipo": "LOCAL", "valor": "Jaboatão"}], "negativos": [], "dificil": true}
+{"texto": "Meu cpf: 111 444 777 35", "entidades": [{"tipo": "CPF", "valor": "111 444 777 35"}], "negativos": [], "dificil": true}
+{"texto": "tel 81 9 8765 4321", "entidades": [{"tipo": "TELEFONE", "valor": "81 9 8765 4321"}], "negativos": [], "dificil": true}
+{"texto": "Escreve pra mim: bia ponto teste arroba exemplo ponto com", "entidades": [{"tipo": "EMAIL", "valor": "bia ponto teste arroba exemplo ponto com"}], "negativos": [], "dificil": true}
+{"texto": "meu zap é nove oito sete seis cinco quatro três dois um", "entidades": [{"tipo": "TELEFONE", "valor": "nove oito sete seis cinco quatro três dois um"}], "negativos": [], "dificil": true}
+{"texto": "Hoje Rosa e Bento brincaram no parque.", "entidades": [{"tipo": "PESSOA", "valor": "Rosa"}, {"tipo": "PESSOA", "valor": "Bento"}], "negativos": [], "dificil": true}
+{"texto": "Comprei tinta rosa e tinta azul.", "entidades": [], "negativos": ["rosa"], "dificil": true}
+{"texto": "Estou me sentindo em paz com a Paz do trabalho.", "entidades": [{"tipo": "PESSOA", "valor": "Paz"}], "negativos": ["em paz"], "dificil": true}

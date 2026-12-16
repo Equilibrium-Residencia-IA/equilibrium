@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Annotated
 
 from fastapi import Depends, Header, Request
@@ -22,8 +23,8 @@ def obter_contexto(
     if esquema.lower() != "bearer" or not token.strip():
         raise NaoAutorizado("Sessão inválida")
     contexto = request.app.state.resolver_identidade(token.strip())
-    request.state.request_id = contexto.request_id
-    return contexto
+    # Um só request_id por requisição: o do middleware (cabeçalho, corpo de erro e logs). O do resolvedor é descartado.
+    return replace(contexto, request_id=getattr(request.state, "request_id", None) or contexto.request_id)
 
 
 def obter_repo(request: Request) -> ChatRepo:

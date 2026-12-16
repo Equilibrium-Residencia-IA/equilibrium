@@ -7,18 +7,27 @@ O roteador é autônomo: o wiring em `app.py` injeta `JobRepo` em
 from __future__ import annotations
 
 import hashlib
+import os
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from equilibrium.api import ids
 from equilibrium.api.deps import obter_contexto
-from equilibrium.bordas.erros import NaoEncontrado
+from equilibrium.api.limites_http import LimitePagina
+from equilibrium import limites
+from equilibrium.bordas.erros import EntradaInvalida, NaoEncontrado
 from equilibrium.dominio import tipos as t
 from equilibrium.dominio.portas import JobRepo
 
 router = APIRouter()
+
+
+def _max_dias() -> int:
+    """Tamanho máximo do período do relatório (decisão 9: 366 dias; configurável)."""
+    return limites.atuais().relatorio_max_dias
 
 
 def job_repo(request: Request) -> JobRepo:
@@ -55,8 +64,6 @@ class RelatorioResposta(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
-    job_id: str
-    diario_id: str
     periodo_inicio: date
     periodo_fim: date
     estado: t.EstadoRelatorio
@@ -66,10 +73,12 @@ class RelatorioResposta(BaseModel):
     estado_sintese: str | None = None
     observacoes: str | None = None
     gerado_em: str | None = None
+    codigo_erro: str | None = None
 
 
 class RelatoriosResposta(BaseModel):
     itens: list[RelatorioResposta] = Field(default_factory=list)
+    proximo_cursor: str | None = None
 
 
 class CriarRelatorioResposta(BaseModel):
@@ -87,6 +96,9 @@ def criar_relatorio(
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
 ) -> CriarRelatorioResposta:
     """Registra o pedido de relatório e devolve o ID público para consulta."""
+    dias = (corpo.fim - corpo.inicio).days + 1
+    if dias > _max_dias():
+        raise EntradaInvalida(f"O período pode ter no máximo {_max_dias()} dias.", codigo="intervalo_excedido")
     hash_pedido = hashlib.sha256(corpo.model_dump_json().encode("utf-8")).hexdigest()
     relatorio = repo.criar(
         contexto.diario_id,
@@ -100,11 +112,13 @@ def criar_relatorio(
 
 
 @router.get("/v1/relatorios", response_model=RelatoriosResposta)
-def listar_relatorios(contexto: ContextoDep, repo: JobRepoDep) -> RelatoriosResposta:
-    """Lista os pedidos do diário, dos mais recentes para os mais antigos."""
-    relatorios = repo.listar(contexto.diario_id)
+def listar_relatorios(
+    contexto: ContextoDep, repo: JobRepoDep, limite: LimitePagina, cursor: str | None = None,
+) -> RelatoriosResposta:
+    """Lista os pedidos do diário, dos mais recentes para os mais antigos, em páginas por cursor."""
+    pagina = repo.listar_pagina(contexto.diario_id, cursor, limite)
     return RelatoriosResposta(
-        itens=[RelatorioResposta.model_validate(r) for r in relatorios]
+        itens=[RelatorioResposta.model_validate(r) for r in pagina.itens], proximo_cursor=pagina.proximo_cursor
     )
 
 

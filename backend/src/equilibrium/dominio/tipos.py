@@ -195,7 +195,7 @@ class MemoriaPerfil:
 # §1 "Contrato proposto do onboarding". O questionário ainda está em aberto: o formulário
 # é dado (versão publicada + campos), não código.
 
-TipoCampo = Literal["texto", "opcao", "multipla", "booleano"]
+TipoCampo = Literal["texto", "opcao", "multipla", "booleano", "lista"]
 
 
 @dataclass(frozen=True)
@@ -205,8 +205,11 @@ class CampoAnamnese:
     tipo: TipoCampo
     tipo_memoria: str  # vira `MemoriaPerfil.tipo`
     modelo_texto: str  # ex.: "Prefere ser chamada de {valor}."
-    regras: dict = field(default_factory=dict)  # obrigatorio, max_caracteres, opcoes
+    regras: dict = field(default_factory=dict)  # obrigatorio, max_caracteres, opcoes, rotulos, texto_livre...
     ordem: int = 0
+    pergunta: str = ""  # texto exibido pelo cliente
+    uso: str = ""  # para que o assistente usa a resposta (documentação do campo)
+    sensivel: bool = False  # sujeito a flag de configuração (ex.: sono)
 
 
 @dataclass(frozen=True)
@@ -221,6 +224,7 @@ class RespostaOnboarding:
     campo_id: str
     valor: object
     revisao_esperada: int | None  # None só para criação realmente nova
+    texto_livre: str | None = None  # "Escrever com minhas palavras" (campos de escolha)
 
 
 @dataclass(frozen=True)
@@ -233,6 +237,7 @@ class ItemOnboarding:
     texto: str
     revisao: int
     estado: EstadoMemoria
+    texto_livre: str | None = None
 
 
 # --- Chat e turno --------------------------------------------------------
@@ -242,10 +247,17 @@ PapelMensagem = Literal["usuario", "assistente"]
 
 
 @dataclass(frozen=True)
+class ResultadoConclusao:
+    """Conversa concluída: quantas mensagens foram apagadas (nenhum conteúdo)."""
+
+    mensagens_apagadas: int
+
+
+@dataclass(frozen=True)
 class Conversa:
     id: str
     usuario_id: str
-    estado: str  # "ativa" | "encerrada"
+    estado: str  # "ativa" | "encerrada" (substituída) | "concluida"
     inicio: str | None = None
     encerramento: str | None = None
 
@@ -273,6 +285,7 @@ class Turno:
     codigo: CodigoTurno | None = None
     recibo: dict = field(default_factory=dict)
     criado_em: str | None = None  # ISO 8601 UTC do aceite; usado na janela do apoio próximo
+    fuso_resolvido: bool = True  # False: sem fuso IANA válido; `data_local` é a data UTC e relativas não resolvem
 
 
 # --- Paginação -----------------------------------------------------------
@@ -329,3 +342,4 @@ class Relatorio:
     estado_sintese: str | None = None
     observacoes: str | None = None
     gerado_em: str | None = None
+    codigo_erro: str | None = None  # só quando `falhou`; código sanitizado, nunca mensagem

@@ -8,6 +8,8 @@ from equilibrium.schema import EmocaoDetectada, GrupoEmocao
 SCORE_MINIMO = 0.50
 MAX_EMOCOES = 3
 
+from equilibrium.bordas.logs import evento  # noqa: E402
+
 _LOG = logging.getLogger(__name__)
 _EMOCOES: dict[GrupoEmocao, str] = {
     "joy": "alegria",
@@ -84,7 +86,7 @@ def classificar_emocoes(texto: str) -> tuple[str, list[EmocaoDetectada]]:
 
     scores = consultar_noul(texto, _PERGUNTAS, criterios=_CRITERIOS)
     if scores is None:
-        _LOG.warning("Classificação de emoções pelo JEV indisponível.")
+        evento(_LOG, "jev.classificacao_indisponivel", nivel=logging.WARNING)
         return "indisponivel", []
 
     previsoes = [

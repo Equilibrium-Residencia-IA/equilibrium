@@ -24,7 +24,8 @@ from equilibrium.bordas.broker.worker import (  # noqa: E402
 from equilibrium.bordas.chroma.momentos import MomentoRepoChroma  # noqa: E402
 from equilibrium.bordas.postgres.acoes import AcaoRepoPostgres  # noqa: E402
 from equilibrium.bordas.logs import configurar_logger, evento  # noqa: E402
-from equilibrium.bordas.postgres.relatorios import JobRepoPostgres  # noqa: E402
+from equilibrium.bordas.provedores import modo_fake, provedor_habilitado  # noqa: E402
+from equilibrium.bordas.postgres.relatorios import LEASE, JobRepoPostgres  # noqa: E402
 
 INTERVALO_PUBLICADOR = 5
 INTERVALO_RECONCILIADOR = 30
@@ -58,10 +59,53 @@ def _reconciliador(job_repo) -> None:
         time.sleep(INTERVALO_RECONCILIADOR)
 
 
+def _reconciliador_acoes(acoes, momento_repo) -> None:
+    """Resolve ações incertas de edição/exclusão de Momentos pelo estado real do ChromaDB (B3.3)."""
+    from equilibrium.dominio.reconciliador import ReconciliadorAcoes
+
+    from equilibrium.bordas.postgres.conta import ContaRepoPostgres
+
+    reconciliador = ReconciliadorAcoes(acoes, momento_repo)
+    _conta = ContaRepoPostgres(momento_repo)
+    while True:
+        try:
+            resumo = reconciliador.executar()
+            acoes.limpar_payloads_vencidos()  # decisão 5b: o payload não sobrevive à janela de desfazer
+            _conta.retomar_pendentes()  # B6.4: conclui exclusão de conta que parou no meio
+            if resumo.total:
+                evento(_logger, "worker.acoes_reconciliadas", confirmadas=resumo.confirmadas,
+                       descartadas=resumo.descartadas, inconclusivas=resumo.inconclusivas,
+                       indisponiveis=resumo.indisponiveis)
+        except Exception:
+            evento(_logger, "worker.reconciliador_acoes_falhou")
+        time.sleep(INTERVALO_RECONCILIADOR)
+
+
+def _gerador_sintese():
+    """Síntese validada (B5.6): modelo falso no modo local; Groq só com `HABILITAR_GROQ`; senão, sem síntese."""
+    from equilibrium.agentes.analise.sintese import criar_gerador, texto_falso
+
+    if modo_fake():
+        return criar_gerador(texto_falso)
+    if provedor_habilitado("groq"):
+        from equilibrium.agentes.analise.agente import gerar_observacoes
+
+        return criar_gerador(gerar_observacoes)
+    return None  # relatório só com contagens, estado_sintese = indisponivel
+
+
 def main() -> None:
     """Sobe as threads auxiliares e consome a fila no thread principal."""
+    from equilibrium.bordas import logs
+
+    logs.instalar_na_raiz()
     job_repo = JobRepoPostgres()
-    momento_repo = MomentoRepoChroma()
+    if modo_fake():  # EQ_PROVIDERS=fake (só ENVIRONMENT=local): o mesmo Chroma local da API
+        from equilibrium.modo_local import semente
+
+        momento_repo = semente._repo_momentos_local()
+    else:
+        momento_repo = MomentoRepoChroma()
     acoes = AcaoRepoPostgres()
     broker = BrokerRabbitMQ()
 
@@ -71,10 +115,16 @@ def main() -> None:
     threading.Thread(
         target=_reconciliador, args=(job_repo,), name="reconciliador", daemon=True
     ).start()
+    threading.Thread(
+        target=_reconciliador_acoes, args=(acoes, momento_repo), name="reconciliador-acoes", daemon=True
+    ).start()
 
     evento(_logger, "worker.iniciado")
     try:
-        broker.consumir(lambda job_id: processar_job(job_repo, momento_repo, job_id, acoes=acoes))
+        sintese = _gerador_sintese()
+        broker.consumir(lambda job_id: processar_job(
+            job_repo, momento_repo, job_id, gerar_observacoes=sintese, acoes=acoes,
+            heartbeat_s=LEASE.total_seconds() / 3))
         broker.iniciar_consumo()
     except KeyboardInterrupt:
         pass

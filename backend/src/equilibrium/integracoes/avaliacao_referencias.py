@@ -118,11 +118,11 @@ def _markdown(resultados: dict[str, dict | None], versao: str | None, hyde: bool
 
 def main(argv: list[str]) -> int:
     from equilibrium.integracoes import armazenamento, hyde
-    from equilibrium.integracoes.referencias import IndiceReferencias, Ponteiro, cliente_padrao
+    from equilibrium.integracoes.referencias import IndiceReferencias, cliente_padrao, ponteiro_padrao
 
     usar_hyde = "--hyde" in argv
     gerador = hyde.gerar_hipotese if usar_hyde else None
-    ponteiro = Ponteiro()
+    ponteiro = ponteiro_padrao()
     if not ponteiro.ativa():
         print("Nenhum índice ativo: rode `python -m equilibrium.integracoes.referencias construir` antes.")
         return 1

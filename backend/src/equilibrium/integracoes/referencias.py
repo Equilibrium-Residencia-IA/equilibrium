@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 from collections.abc import Callable
@@ -32,6 +33,7 @@ from pathlib import Path
 
 import chromadb
 
+from equilibrium.bordas.db import conectar
 from equilibrium.config import DADOS_DIR, PROJETO_DIR
 from equilibrium.dominio.tipos import StatusLeitura, TrechoReferencia  # contrato T0
 
@@ -199,6 +201,61 @@ class Ponteiro:
         return atual["anterior"]
 
 
+@dataclass
+class PonteiroPostgres:
+    """Ponteiro do índice ativo na tabela `indices_referencia` (§2, D11): sem arquivo local, igual em todas as instâncias.
+
+    Mesma interface do `Ponteiro` em arquivo. As trocas rodam numa transação sob trava consultiva; o banco garante
+    no máximo uma coleção `ativa` e uma `anterior`.
+    """
+
+    def _consultar(self, conexao) -> dict:
+        linhas = {estado: (colecao, ativado) for colecao, estado, ativado in conexao.execute(
+            "SELECT colecao, estado, ativado_em FROM indices_referencia WHERE estado IN ('ativa', 'anterior')")}
+        if "ativa" not in linhas:
+            return {}
+        return {"ativa": linhas["ativa"][0], "anterior": linhas.get("anterior", (None,))[0],
+                "ativado_em": linhas["ativa"][1].isoformat()}
+
+    def ler(self) -> dict:
+        with conectar() as c:
+            return self._consultar(c)
+
+    def ativa(self) -> str | None:
+        return self.ler().get("ativa")
+
+    def ativar(self, colecao: str) -> None:
+        with conectar() as c:
+            c.execute("SELECT pg_advisory_xact_lock(hashtext('indices_referencia'))")
+            atual = self._consultar(c)
+            if atual.get("ativa") == colecao:
+                return
+            c.execute("UPDATE indices_referencia SET estado = 'inativa' WHERE estado = 'anterior'")
+            c.execute("UPDATE indices_referencia SET estado = 'anterior' WHERE estado = 'ativa'")
+            c.execute(
+                "INSERT INTO indices_referencia (colecao, estado) VALUES (%s, 'ativa')"
+                " ON CONFLICT (colecao) DO UPDATE SET estado = 'ativa', ativado_em = now()", (colecao,))
+
+    def reverter(self) -> str:
+        with conectar() as c:
+            c.execute("SELECT pg_advisory_xact_lock(hashtext('indices_referencia'))")
+            atual = self._consultar(c)
+            if not atual.get("anterior"):
+                raise ValueError("não há índice anterior para reverter")
+            c.execute("UPDATE indices_referencia SET estado = 'inativa' WHERE estado = 'ativa'")
+            c.execute("UPDATE indices_referencia SET estado = 'ativa', ativado_em = now() WHERE colecao = %s",
+                      (atual["anterior"],))
+            c.execute("UPDATE indices_referencia SET estado = 'anterior' WHERE colecao = %s", (atual["ativa"],))
+            return atual["anterior"]
+
+
+def ponteiro_padrao() -> "Ponteiro | PonteiroPostgres":
+    """PostgreSQL por padrão; `EQ_PONTEIRO_INDICE=arquivo` mantém o arquivo local (só desenvolvimento sem banco)."""
+    if os.getenv("EQ_PONTEIRO_INDICE") == "arquivo":
+        return Ponteiro()
+    return PonteiroPostgres()
+
+
 # --------------------------------------------------------------------------- construção e validação
 @dataclass
 class Indexador:
@@ -275,7 +332,7 @@ class IndiceReferencias:
     def __init__(self, cliente: chromadb.ClientAPI, embed: Embedder, ponteiro: Ponteiro | None = None,
                  min_score: float = MIN_SCORE):
         self.cliente, self.embed = cliente, embed
-        self.ponteiro = ponteiro or Ponteiro()
+        self.ponteiro = ponteiro or ponteiro_padrao()
         self.min_score = min_score
 
     def buscar(self, pergunta: str, limite: int = 4) -> tuple[StatusLeitura, list[TrechoReferencia]]:
@@ -299,12 +356,14 @@ class IndiceReferencias:
 
 
 def cliente_padrao() -> chromadb.ClientAPI:
-    return chromadb.PersistentClient(path=str(CHROMA_DIR))
+    from equilibrium.bordas.chroma.cliente import criar_cliente
+
+    return criar_cliente(CHROMA_DIR)
 
 
 def _main(argv: list[str]) -> int:
     comando = argv[0] if argv else "status"
-    ponteiro = Ponteiro()
+    ponteiro = ponteiro_padrao()
     if comando == "status":
         print(json.dumps(ponteiro.ler() or {"ativa": None}, ensure_ascii=False, indent=2))
         return 0

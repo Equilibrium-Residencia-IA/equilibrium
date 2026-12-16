@@ -96,7 +96,7 @@ class TestApi(unittest.TestCase):
         )
         self.assertEqual(resposta.status_code, 409)
         self.assertEqual(resposta.json()["codigo"], "conflito")
-        self.assertEqual(resposta.json()["request_id"], "req-u1")
+        self.assertEqual(resposta.json()["request_id"], resposta.headers["x-request-id"])  # B2.1: um só request_id
 
     def test_mensagens_da_conversa(self):
         conversa_id = self._criar_conversa()

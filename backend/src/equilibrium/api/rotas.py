@@ -10,27 +10,33 @@ from typing import Annotated, Callable
 
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
+from equilibrium import limites
+from equilibrium.api import auditoria, ids
 from equilibrium.api.deps import ContextoDep, RepoDep
-from equilibrium.bordas.erros import NaoEncontrado
+import logging
+
+from equilibrium.bordas.erros import EntradaInvalida, ErroDominio, NaoEncontrado
+from equilibrium.bordas.logs import evento
 from equilibrium.dominio import tipos as t
 from equilibrium.dominio.portas import ChatRepo
 
 router = APIRouter()
+_LOG = logging.getLogger(__name__)
 
 
 # --- Schemas -------------------------------------------------------------
 
 class ContaResposta(BaseModel):
-    usuario_id: str
-    diario_id: str
+    usuario_id: ids.IdUsuario
+    diario_id: ids.IdDiario
 
 
 class ConversaResposta(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: ids.IdConversa
     estado: str
     inicio: str | None = None
     encerramento: str | None = None
@@ -39,11 +45,11 @@ class ConversaResposta(BaseModel):
 class MensagemResposta(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: ids.IdMensagem
     ordem: int
     papel: t.PapelMensagem
     texto: str
-    turno_id: str | None = None
+    turno_id: ids.IdTurno | None = None
 
 
 class ChatAtivoResposta(BaseModel):
@@ -53,7 +59,7 @@ class ChatAtivoResposta(BaseModel):
 
 
 class SubstituirChatRequest(BaseModel):
-    conversa_esperada: str | None
+    conversa_esperada: ids.EntradaConversa | None
     confirmar_exclusao: bool
 
 
@@ -69,7 +75,7 @@ class TurnoRequest(BaseModel):
 class EfeitoResposta(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    acao_id: str
+    acao_id: ids.IdAcao
     tipo: t.TipoEfeito
     recurso_id: str
     resumo: str
@@ -78,9 +84,13 @@ class EfeitoResposta(BaseModel):
     classificacao: t.EstadoClassificacao | None = None
     desfazivel: bool = False
 
+    @field_serializer("recurso_id")
+    def _recurso(self, valor: str) -> str:
+        return ids.publico("mom" if self.tipo == "momento_criado" else "mem", valor)
+
 
 class TurnoResposta(BaseModel):
-    turno_id: str
+    turno_id: ids.IdTurno
     estado: t.EstadoTurno
     resposta: str
     efeitos: list[EfeitoResposta] = Field(default_factory=list)
@@ -159,7 +169,7 @@ def _erro_codigo(
         "request_id": request_id,
     }
     if turno_id:
-        corpo["turno_id"] = turno_id
+        corpo["turno_id"] = ids.publico("trn", turno_id)
     if codigo in ("turno_em_reconciliacao", "turno_falhou"):
         corpo["efeitos"] = [EfeitoResposta.model_validate(e).model_dump(mode="json") for e in efeitos]
     return JSONResponse(status_code=_STATUS_CODIGO_TURNO[codigo], content=corpo)
@@ -177,6 +187,7 @@ def _concluir(
     if decisao.codigo is not None or decisao.estado is None:
         codigo = decisao.codigo or "turno_falhou"
         return _erro_codigo(contexto.request_id, codigo, turno.id, decisao.efeitos)
+    auditoria.registrar_efeitos(request, contexto, decisao.efeitos)
     return TurnoResposta(
         turno_id=turno.id,
         estado=decisao.estado,
@@ -194,6 +205,26 @@ def _concluir(
 def health() -> dict:
     """Sonda de vida do processo."""
     return {"status": "ok"}
+
+
+class LimitesResposta(BaseModel):
+    """Limites vigentes (§3). Configuração do servidor: os valores podem mudar entre versões, então leia daqui."""
+
+    mensagem_max_caracteres: int
+    pagina_padrao: int
+    pagina_maxima: int
+    relatorio_max_dias: int
+    consulta_max_dias: int
+    desfazer_horas: float
+    apoio_validade_minutos: int
+    apoio_buscas_por_janela: int
+    apoio_janela_segundos: int
+
+
+@router.get("/v1/limites", response_model=LimitesResposta)
+def publicar_limites() -> LimitesResposta:
+    """Publica os limites aplicados pela API (mensagem, paginação, intervalos e janelas). Não exige sessão."""
+    return LimitesResposta(**limites.atuais().publicar())
 
 
 @router.get("/v1/me", response_model=ContaResposta)
@@ -225,9 +256,45 @@ def substituir_chat(
     return ConversaResposta.model_validate(conversa)
 
 
+class ConcluirRequest(BaseModel):
+    confirmar_exclusao: bool = False
+
+
+class ConclusaoResposta(BaseModel):
+    estado: str = "concluida"
+    mensagens_apagadas: int
+
+
+@router.post("/v1/chats/{conversa_id}/concluir", response_model=ConclusaoResposta)
+def concluir_chat(
+    conversa_id: ids.EntradaConversa,
+    corpo: ConcluirRequest,
+    request: Request,
+    contexto: ContextoDep,
+    repo: RepoDep,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key")],
+) -> ConclusaoResposta:
+    """Conclui o check-in e apaga a conversa na hora (Adendo A).
+
+    Momentos, Memórias do Perfil e relatórios não são afetados. Mesma chave devolve o mesmo resultado; chat de
+    outra conta, inexistente ou já concluído é 404; turno em andamento é 409 e nada é apagado.
+    """
+    if not corpo.confirmar_exclusao:
+        raise EntradaInvalida("Confirme a exclusão da conversa para concluir.", codigo="confirmacao_obrigatoria")
+    try:
+        with auditoria.auditado(request, contexto, "chat.concluir", "conversa", ids.publico("cnv", conversa_id)):
+            resultado = repo.concluir(contexto.usuario_id, conversa_id, idempotency_key)
+    except ErroDominio as erro:
+        # Auditoria sem conteúdo: só o desfecho.
+        evento(_LOG, "chat.conclusao_recusada", resultado=getattr(erro, "codigo", None) or type(erro).__name__)
+        raise
+    evento(_LOG, "chat.concluido", mensagens_apagadas=resultado.mensagens_apagadas, resultado="ok")
+    return ConclusaoResposta(mensagens_apagadas=resultado.mensagens_apagadas)
+
+
 @router.get("/v1/chats/{conversa_id}/mensagens", response_model=MensagensResposta)
 def mensagens(
-    conversa_id: str, contexto: ContextoDep, repo: RepoDep, cursor: str | None = None
+    conversa_id: ids.EntradaConversa, contexto: ContextoDep, repo: RepoDep, cursor: str | None = None
 ) -> MensagensResposta:
     """Histórico visível e paginado da conversa autorizada."""
     _conversa_autorizada(repo, contexto.usuario_id, conversa_id)
@@ -240,7 +307,7 @@ def mensagens(
 
 @router.post("/v1/chats/{conversa_id}/turnos", response_model=TurnoResposta)
 def criar_turno(
-    conversa_id: str,
+    conversa_id: ids.EntradaConversa,
     corpo: TurnoRequest,
     request: Request,
     contexto: ContextoDep,
@@ -249,13 +316,18 @@ def criar_turno(
 ) -> TurnoResposta | JSONResponse:
     """Reserva e conclui um turno, devolvendo a decisão e os efeitos confirmados."""
     _conversa_autorizada(repo, contexto.usuario_id, conversa_id)
+    maximo = limites.atuais().mensagem_max_caracteres
+    if len(corpo.mensagem) > maximo:  # antes de qualquer reserva: o turno recusado não deixa rastro
+        raise EntradaInvalida(f"A mensagem pode ter no máximo {maximo} caracteres.", codigo="mensagem_longa")
     hash_requisicao = _hash_corpo(corpo)
 
     existente = repo.turno_por_chave(conversa_id, idempotency_key)
     if existente is not None:
         if existente.hash_requisicao != hash_requisicao:
             return _erro_codigo(contexto.request_id, "chave_idempotencia_em_conflito", existente.id)
-        return _replay(request, repo, contexto, conversa_id, existente, corpo.mensagem)
+        if existente.estado is not None or existente.codigo is not None:
+            return _replay(request, repo, contexto, conversa_id, existente, corpo.mensagem)
+        # Sem recibo: ainda em processamento ou abandonado. Quem decide é o repositório (janela de abandono).
 
     resultado = repo.reservar_turno(conversa_id, idempotency_key, hash_requisicao)
     if isinstance(resultado, str):
@@ -266,10 +338,15 @@ def criar_turno(
 
     turno = resultado
     contexto_turno = replace(
-        contexto, conversa_id=conversa_id, turno_id=turno.id, data_local=turno.data_local
+        contexto, conversa_id=conversa_id, turno_id=turno.id, data_local=_data_local(turno)
     )
     decisao = request.app.state.turno_service(contexto_turno, corpo.mensagem)
     return _concluir(request, repo, contexto_turno, turno, corpo.mensagem, decisao)
+
+
+def _data_local(turno: t.Turno):
+    """Data local do turno; sem fuso válido é None (relativas não resolvem; o registro usa a data UTC)."""
+    return turno.data_local if turno.fuso_resolvido else None
 
 
 def _replay(
@@ -287,7 +364,7 @@ def _replay(
         if reconciliar is None:
             return _erro_codigo(contexto.request_id, turno.codigo, turno.id, efeitos)
         contexto_turno = replace(
-            contexto, conversa_id=conversa_id, turno_id=turno.id, data_local=turno.data_local
+            contexto, conversa_id=conversa_id, turno_id=turno.id, data_local=_data_local(turno)
         )
         return _concluir(request, repo, contexto_turno, turno, mensagem, reconciliar(contexto_turno, turno))
     if turno.codigo is not None:

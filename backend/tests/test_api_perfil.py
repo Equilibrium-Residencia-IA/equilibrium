@@ -133,7 +133,7 @@ class TestApiPerfil(unittest.TestCase):
         )
         self.assertEqual(antiga.status_code, 409)
         self.assertEqual(antiga.json()["codigo"], "conflito")
-        self.assertEqual(antiga.json()["request_id"], "req-perfil")
+        self.assertEqual(antiga.json()["request_id"], antiga.headers["x-request-id"])  # B2.1: um só request_id
 
     def test_excluir_memoria(self):
         criada = self._criar()

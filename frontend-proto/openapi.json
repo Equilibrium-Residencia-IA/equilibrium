@@ -1,0 +1,4785 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Equilibrium API",
+    "description": "IDs públicos são opacos e levam o prefixo do tipo: `cnv_` (conversa), `trn_` (turno), `act_` (ação), `mom_` (Momento), `mem_` (memória do Perfil), `msg_` (mensagem), `usr_` (conta), `dia_` (diário), `job_` (job) e `rel_` (relatório). O prefixo não é validado como sentido: use o ID exatamente como a API o devolve. Um ID de outro tipo em uma rota responde 404.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "description": "Sonda de vida do processo.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/limites": {
+      "get": {
+        "summary": "Publicar Limites",
+        "description": "Publica os limites aplicados pela API (mensagem, paginação, intervalos e janelas). Não exige sessão.",
+        "operationId": "publicar_limites_v1_limites_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitesResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "summary": "Me",
+        "description": "Dados básicos da conta autenticada.",
+        "operationId": "me_v1_me_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Excluir Conta",
+        "description": "Bloqueia a conta e depois apaga PostgreSQL e ChromaDB. Falha no meio: a conta segue bloqueada e a purga é retomável.",
+        "operationId": "excluir_conta_v1_me_delete",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExclusaoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExclusaoResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chat/ativo": {
+      "get": {
+        "summary": "Chat Ativo",
+        "description": "Conversa ativa e primeiro lote de mensagens, ou `conversa: null`.",
+        "operationId": "chat_ativo_v1_chat_ativo_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatAtivoResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Substituir Chat",
+        "description": "Cria ou substitui a conversa ativa (conflito de estado → 409).",
+        "operationId": "substituir_chat_v1_chat_ativo_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubstituirChatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversaResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chats/{conversa_id}/concluir": {
+      "post": {
+        "summary": "Concluir Chat",
+        "description": "Conclui o check-in e apaga a conversa na hora (Adendo A).\n\nMomentos, Memórias do Perfil e relatórios não são afetados. Mesma chave devolve o mesmo resultado; chat de\noutra conta, inexistente ou já concluído é 404; turno em andamento é 409 e nada é apagado.",
+        "operationId": "concluir_chat_v1_chats__conversa_id__concluir_post",
+        "parameters": [
+          {
+            "name": "conversa_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conversa Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConcluirRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConclusaoResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou de outra conta (sem revelar o dono).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chats/{conversa_id}/mensagens": {
+      "get": {
+        "summary": "Mensagens",
+        "description": "Histórico visível e paginado da conversa autorizada.",
+        "operationId": "mensagens_v1_chats__conversa_id__mensagens_get",
+        "parameters": [
+          {
+            "name": "conversa_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conversa Id"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensagensResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou de outra conta (sem revelar o dono).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chats/{conversa_id}/turnos": {
+      "post": {
+        "summary": "Criar Turno",
+        "description": "Reserva e conclui um turno, devolvendo a decisão e os efeitos confirmados.",
+        "operationId": "criar_turno_v1_chats__conversa_id__turnos_post",
+        "parameters": [
+          {
+            "name": "conversa_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Conversa Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TurnoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TurnoResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou de outra conta (sem revelar o dono).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "summary": "Ready",
+        "description": "Informa o estado das dependências essenciais sem expor configuração interna.",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready/chat": {
+      "get": {
+        "summary": "Ready Chat",
+        "description": "Chat: PostgreSQL e ChromaDB. O broker não entra (turno e Momentos não dependem dele).",
+        "operationId": "ready_chat_ready_chat_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready/relatorios": {
+      "get": {
+        "summary": "Ready Relatorios",
+        "description": "Relatórios: PostgreSQL, ChromaDB (leitura de Momentos) e RabbitMQ.",
+        "operationId": "ready_relatorios_ready_relatorios_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/perfil/memorias": {
+      "get": {
+        "summary": "Listar Memorias",
+        "description": "Lista as memórias do usuário, com filtro opcional por estado, em páginas por cursor.",
+        "operationId": "listar_memorias_v1_perfil_memorias_get",
+        "parameters": [
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ativo",
+                    "arquivado"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Itens por página (padrão e máximo em /v1/limites)",
+              "title": "Limite"
+            },
+            "description": "Itens por página (padrão e máximo em /v1/limites)"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoriasResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Criar Memoria",
+        "description": "Inclui explicitamente uma memória no Perfil do usuário.",
+        "operationId": "criar_memoria_v1_perfil_memorias_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarMemoriaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoriaResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/perfil/memorias/{id}": {
+      "patch": {
+        "summary": "Editar Memoria",
+        "description": "Corrige uma memória autorizada, exigindo a revisão esperada.",
+        "operationId": "editar_memoria_v1_perfil_memorias__id__patch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditarMemoriaRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoriaResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou de outra conta (sem revelar o dono).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Excluir Memoria",
+        "description": "Remove uma memória autorizada, exigindo a revisão esperada.",
+        "operationId": "excluir_memoria_v1_perfil_memorias__id__delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisaoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou de outra conta (sem revelar o dono).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/momentos": {
+      "get": {
+        "summary": "Listar Momentos",
+        "description": "Lista os Momentos do diário, com filtros de data e categoria, em páginas por cursor (padrão 20, máx. 100).",
+        "operationId": "listar_momentos_v1_momentos_get",
+        "parameters": [
+          {
+            "name": "inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Inicio"
+            }
+          },
+          {
+            "name": "fim",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fim"
+            }
+          },
+          {
+            "name": "categoria",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categoria"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Itens por página (padrão e máximo em /v1/limites)",
+              "title": "Limite"
+            },
+            "description": "Itens por página (padrão e máximo em /v1/limites)"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MomentosResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/momentos/{id}": {
+      "get": {
+        "summary": "Obter Momento",
+        "description": "Consulta um Momento autorizado (ausente ou de outro diário → 404).",
+        "operationId": "obter_momento_v1_momentos__id__get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MomentoResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou de outra conta (sem revelar o dono).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Editar Momento",
+        "description": "Corrige um Momento autorizado, exigindo a revisão esperada.",
+        "operationId": "editar_momento_v1_momentos__id__patch",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditarMomentoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MomentoResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou de outra conta (sem revelar o dono).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Excluir Momento",
+        "description": "Remove um Momento autorizado, exigindo a revisão esperada.",
+        "operationId": "excluir_momento_v1_momentos__id__delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisaoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou de outra conta (sem revelar o dono).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/relatorios": {
+      "post": {
+        "summary": "Criar Relatorio",
+        "description": "Registra o pedido de relatório e devolve o ID público para consulta.",
+        "operationId": "criar_relatorio_v1_relatorios_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarRelatorioRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CriarRelatorioResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Listar Relatorios",
+        "description": "Lista os pedidos do diário, dos mais recentes para os mais antigos, em páginas por cursor.",
+        "operationId": "listar_relatorios_v1_relatorios_get",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Itens por página (padrão e máximo em /v1/limites)",
+              "title": "Limite"
+            },
+            "description": "Itens por página (padrão e máximo em /v1/limites)"
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatoriosResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/relatorios/{relatorio_id}": {
+      "get": {
+        "summary": "Consultar Relatorio",
+        "description": "Consulta um pedido autorizado; ausente ou de outro diário é 404.",
+        "operationId": "consultar_relatorio_v1_relatorios__relatorio_id__get",
+        "parameters": [
+          {
+            "name": "relatorio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Relatorio Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou de outra conta (sem revelar o dono).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/acoes/{acao_id}/desfazer": {
+      "post": {
+        "summary": "Desfazer",
+        "operationId": "desfazer_v1_acoes__acao_id__desfazer_post",
+        "parameters": [
+          {
+            "name": "acao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Acao Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DesfazerResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou de outra conta (sem revelar o dono).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/apoio-proximo": {
+      "post": {
+        "summary": "Apoio Proximo",
+        "operationId": "apoio_proximo_v1_apoio_proximo_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApoioRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApoioResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou de outra conta (sem revelar o dono).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de uso excedido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/perfil/onboarding": {
+      "get": {
+        "summary": "Consultar Onboarding",
+        "operationId": "consultar_onboarding_v1_perfil_onboarding_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Gravar Onboarding",
+        "operationId": "gravar_onboarding_v1_perfil_onboarding_put",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/consentimentos": {
+      "get": {
+        "summary": "Consultar",
+        "description": "Estado do consentimento da conta para a versão vigente do termo.",
+        "operationId": "consultar_v1_me_consentimentos_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentimentosResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Aceitar",
+        "description": "Registra o aceite de uma ou mais finalidades da versão vigente. Repetir o mesmo aceite é inofensivo.",
+        "operationId": "aceitar_v1_me_consentimentos_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AceiteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentimentosResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/consentimentos/{finalidade}": {
+      "delete": {
+        "summary": "Revogar",
+        "description": "Retira o consentimento de uma finalidade da versão vigente. 404 se não havia aceite ativo.",
+        "operationId": "revogar_v1_me_consentimentos__finalidade__delete",
+        "parameters": [
+          {
+            "name": "finalidade",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Finalidade"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentimentosResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso inexistente ou de outra conta (sem revelar o dono).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/cadastro": {
+      "post": {
+        "summary": "Cadastrar",
+        "description": "Cria a conta e já entra. 409 `email_ja_cadastrado`; 422 `email_invalido` ou `senha_fraca`.",
+        "operationId": "cadastrar_v1_auth_cadastro_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CadastroRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/entrar": {
+      "post": {
+        "summary": "Entrar",
+        "description": "Entra com e-mail e senha. 401 igual para e-mail desconhecido e senha errada; 429 com a conta bloqueada.",
+        "operationId": "entrar_v1_auth_entrar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntrarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/renovar": {
+      "post": {
+        "summary": "Renovar",
+        "description": "Troca o token de renovação (uso único) por um acesso novo e outro token de renovação. 401 se inválido.",
+        "operationId": "renovar_v1_auth_renovar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenovarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/sair": {
+      "post": {
+        "summary": "Sair",
+        "description": "Encerra a sessão revogando o token de renovação. Sempre 204 (não revela se o token existia).",
+        "operationId": "sair_v1_auth_sair_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenovarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/esqueci-senha": {
+      "post": {
+        "summary": "Esqueci Senha",
+        "description": "Pede a redefinição. Sempre 202 igual, exista ou não a conta.",
+        "operationId": "esqueci_senha_v1_auth_esqueci_senha_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EsqueciRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EsqueciResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/redefinir-senha": {
+      "post": {
+        "summary": "Redefinir Senha",
+        "description": "Define a nova senha com o token (uso único, 30 min) e encerra as outras sessões. 422 `token_invalido`.",
+        "operationId": "redefinir_senha_v1_auth_redefinir_senha_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedefinirRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/exportacoes": {
+      "post": {
+        "summary": "Exportar",
+        "description": "Exporta os dados da própria conta (memórias, Momentos, relatórios e a conversa ativa).",
+        "operationId": "exportar_v1_me_exportacoes_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportacaoResposta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Corpo, parâmetro ou cabeçalho inválido (o valor enviado não é devolvido).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido ou expirado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência indisponível; nada foi parcialmente aplicado sem aviso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito: revisão esperada diferente, chave de idempotência reutilizada ou turno em andamento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AceiteRequest": {
+        "properties": {
+          "versao": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Versao"
+          },
+          "finalidades": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Finalidades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "versao",
+          "finalidades"
+        ],
+        "title": "AceiteRequest"
+      },
+      "ApoioRequest": {
+        "properties": {
+          "turno_id": {
+            "type": "string",
+            "title": "Turno Id"
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          }
+        },
+        "type": "object",
+        "required": [
+          "turno_id",
+          "latitude",
+          "longitude"
+        ],
+        "title": "ApoioRequest"
+      },
+      "ApoioResposta": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "encontrado",
+              "sem_resultados",
+              "parcial",
+              "indisponivel"
+            ],
+            "title": "Estado"
+          },
+          "categorias_indisponiveis": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categorias Indisponiveis"
+          },
+          "unidades": {
+            "items": {
+              "$ref": "#/components/schemas/UnidadeResposta"
+            },
+            "type": "array",
+            "title": "Unidades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estado"
+        ],
+        "title": "ApoioResposta"
+      },
+      "CadastroRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "senha": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Senha"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "senha"
+        ],
+        "title": "CadastroRequest"
+      },
+      "CampoResposta": {
+        "properties": {
+          "campo_id": {
+            "type": "string",
+            "title": "Campo Id"
+          },
+          "chave_semantica": {
+            "type": "string",
+            "title": "Chave Semantica"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "texto",
+              "opcao",
+              "multipla",
+              "booleano",
+              "lista"
+            ],
+            "title": "Tipo"
+          },
+          "pergunta": {
+            "type": "string",
+            "title": "Pergunta",
+            "default": ""
+          },
+          "obrigatorio": {
+            "type": "boolean",
+            "title": "Obrigatorio",
+            "default": false
+          },
+          "sensivel": {
+            "type": "boolean",
+            "title": "Sensivel",
+            "default": false
+          },
+          "ordem": {
+            "type": "integer",
+            "title": "Ordem",
+            "default": 0
+          },
+          "regras": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Regras"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campo_id",
+          "chave_semantica",
+          "tipo"
+        ],
+        "title": "CampoResposta"
+      },
+      "ChatAtivoResposta": {
+        "properties": {
+          "conversa": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConversaResposta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mensagens": {
+            "items": {
+              "$ref": "#/components/schemas/MensagemResposta"
+            },
+            "type": "array",
+            "title": "Mensagens"
+          },
+          "proximo_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximo Cursor"
+          }
+        },
+        "type": "object",
+        "title": "ChatAtivoResposta"
+      },
+      "ConcluirRequest": {
+        "properties": {
+          "confirmar_exclusao": {
+            "type": "boolean",
+            "title": "Confirmar Exclusao",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ConcluirRequest"
+      },
+      "ConclusaoResposta": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "title": "Estado",
+            "default": "concluida"
+          },
+          "mensagens_apagadas": {
+            "type": "integer",
+            "title": "Mensagens Apagadas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mensagens_apagadas"
+        ],
+        "title": "ConclusaoResposta"
+      },
+      "ConsentimentoItem": {
+        "properties": {
+          "finalidade": {
+            "type": "string",
+            "title": "Finalidade"
+          },
+          "versao": {
+            "type": "string",
+            "title": "Versao"
+          },
+          "aceito_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Aceito Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "finalidade",
+          "versao",
+          "aceito_em"
+        ],
+        "title": "ConsentimentoItem"
+      },
+      "ConsentimentosResposta": {
+        "properties": {
+          "versao_vigente": {
+            "type": "string",
+            "title": "Versao Vigente"
+          },
+          "finalidades_exigidas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Finalidades Exigidas"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentimentoItem"
+            },
+            "type": "array",
+            "title": "Itens"
+          },
+          "completo": {
+            "type": "boolean",
+            "title": "Completo",
+            "description": "Verdadeiro quando todas as finalidades da versão vigente estão aceitas."
+          }
+        },
+        "type": "object",
+        "required": [
+          "versao_vigente",
+          "finalidades_exigidas",
+          "itens",
+          "completo"
+        ],
+        "title": "ConsentimentosResposta"
+      },
+      "ContaResposta": {
+        "properties": {
+          "usuario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario Id"
+          },
+          "diario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diario Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usuario_id",
+          "diario_id"
+        ],
+        "title": "ContaResposta"
+      },
+      "ConversaResposta": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "estado": {
+            "type": "string",
+            "title": "Estado"
+          },
+          "inicio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio"
+          },
+          "encerramento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encerramento"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "estado"
+        ],
+        "title": "ConversaResposta"
+      },
+      "CriarMemoriaRequest": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Tipo"
+          },
+          "texto": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Texto"
+          },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "onboarding",
+              "chat",
+              "edicao_direta"
+            ],
+            "title": "Origem"
+          },
+          "prioritario": {
+            "type": "boolean",
+            "title": "Prioritario",
+            "default": false
+          },
+          "chave_semantica": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chave Semantica"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "texto",
+          "origem"
+        ],
+        "title": "CriarMemoriaRequest"
+      },
+      "CriarRelatorioRequest": {
+        "properties": {
+          "inicio": {
+            "type": "string",
+            "format": "date",
+            "title": "Inicio"
+          },
+          "fim": {
+            "type": "string",
+            "format": "date",
+            "title": "Fim"
+          },
+          "sintese": {
+            "type": "boolean",
+            "title": "Sintese",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "inicio",
+          "fim"
+        ],
+        "title": "CriarRelatorioRequest",
+        "description": "Período inclusivo e opção de síntese do pedido."
+      },
+      "CriarRelatorioResposta": {
+        "properties": {
+          "relatorio_id": {
+            "type": "string",
+            "title": "Relatorio Id"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "processando",
+              "concluido",
+              "falhou"
+            ],
+            "title": "Estado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "relatorio_id",
+          "estado"
+        ],
+        "title": "CriarRelatorioResposta"
+      },
+      "DesfazerResposta": {
+        "properties": {
+          "acao_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acao Id"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "incerto",
+              "confirmado",
+              "desfeita",
+              "descartada"
+            ],
+            "title": "Estado"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "momento_criado",
+              "momento_atualizado",
+              "memoria_perfil_criada",
+              "memoria_perfil_atualizada"
+            ],
+            "title": "Tipo"
+          },
+          "recurso_id": {
+            "type": "string",
+            "title": "Recurso Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "acao_id",
+          "estado",
+          "tipo",
+          "recurso_id"
+        ],
+        "title": "DesfazerResposta"
+      },
+      "EditarMemoriaRequest": {
+        "properties": {
+          "revisao": {
+            "type": "integer",
+            "title": "Revisao"
+          },
+          "texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "prioritario": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prioritario"
+          },
+          "chave_semantica": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chave Semantica"
+          },
+          "estado": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ativo",
+                  "arquivado"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revisao"
+        ],
+        "title": "EditarMemoriaRequest"
+      },
+      "EditarMomentoRequest": {
+        "properties": {
+          "revisao": {
+            "type": "integer",
+            "title": "Revisao"
+          },
+          "resumo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resumo"
+          },
+          "trecho_original": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trecho Original"
+          },
+          "categoria": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "trabalho_estudos",
+                  "relacoes",
+                  "corpo_saude",
+                  "rotina_lazer",
+                  "outro"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoria"
+          },
+          "envolve_conflito": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envolve Conflito"
+          },
+          "data_do_acontecimento": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Do Acontecimento"
+          },
+          "data_do_registro": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Do Registro"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revisao"
+        ],
+        "title": "EditarMomentoRequest",
+        "description": "Revisão esperada e campos a alterar; omitidos permanecem como estão."
+      },
+      "EfeitoResposta": {
+        "properties": {
+          "acao_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acao Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "momento_criado",
+              "momento_atualizado",
+              "memoria_perfil_criada",
+              "memoria_perfil_atualizada"
+            ],
+            "title": "Tipo"
+          },
+          "recurso_id": {
+            "type": "string",
+            "title": "Recurso Id"
+          },
+          "resumo": {
+            "type": "string",
+            "title": "Resumo"
+          },
+          "data_do_acontecimento": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Do Acontecimento"
+          },
+          "data_do_registro": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Do Registro"
+          },
+          "classificacao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "classificada",
+                  "sem_rotulo",
+                  "indisponivel"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classificacao"
+          },
+          "desfazivel": {
+            "type": "boolean",
+            "title": "Desfazivel",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "acao_id",
+          "tipo",
+          "recurso_id",
+          "resumo"
+        ],
+        "title": "EfeitoResposta"
+      },
+      "EntrarRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 1,
+            "title": "Email"
+          },
+          "senha": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Senha"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "senha"
+        ],
+        "title": "EntrarRequest"
+      },
+      "EsqueciRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 1,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "EsqueciRequest"
+      },
+      "EsqueciResposta": {
+        "properties": {
+          "aceito": {
+            "type": "boolean",
+            "title": "Aceito",
+            "default": true
+          },
+          "token_dev": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Dev",
+            "description": "Só em ENVIRONMENT=local: no lugar do e-mail."
+          }
+        },
+        "type": "object",
+        "title": "EsqueciResposta"
+      },
+      "ExclusaoRequest": {
+        "properties": {
+          "confirmar_exclusao": {
+            "type": "boolean",
+            "title": "Confirmar Exclusao",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "ExclusaoRequest"
+      },
+      "ExclusaoResposta": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "title": "Estado",
+            "default": "concluida"
+          }
+        },
+        "type": "object",
+        "title": "ExclusaoResposta"
+      },
+      "ExportacaoResposta": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "estado": {
+            "type": "string",
+            "title": "Estado",
+            "default": "concluida"
+          },
+          "dados": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Dados"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dados"
+        ],
+        "title": "ExportacaoResposta"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ItemResposta": {
+        "properties": {
+          "memoria_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memoria Id"
+          },
+          "valor": {
+            "title": "Valor"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "texto_livre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto Livre"
+          },
+          "revisao": {
+            "type": "integer",
+            "title": "Revisao"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "ativo",
+              "arquivado"
+            ],
+            "title": "Estado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "memoria_id",
+          "texto",
+          "revisao",
+          "estado"
+        ],
+        "title": "ItemResposta"
+      },
+      "LimitesResposta": {
+        "properties": {
+          "mensagem_max_caracteres": {
+            "type": "integer",
+            "title": "Mensagem Max Caracteres"
+          },
+          "pagina_padrao": {
+            "type": "integer",
+            "title": "Pagina Padrao"
+          },
+          "pagina_maxima": {
+            "type": "integer",
+            "title": "Pagina Maxima"
+          },
+          "relatorio_max_dias": {
+            "type": "integer",
+            "title": "Relatorio Max Dias"
+          },
+          "consulta_max_dias": {
+            "type": "integer",
+            "title": "Consulta Max Dias"
+          },
+          "desfazer_horas": {
+            "type": "number",
+            "title": "Desfazer Horas"
+          },
+          "apoio_validade_minutos": {
+            "type": "integer",
+            "title": "Apoio Validade Minutos"
+          },
+          "apoio_buscas_por_janela": {
+            "type": "integer",
+            "title": "Apoio Buscas Por Janela"
+          },
+          "apoio_janela_segundos": {
+            "type": "integer",
+            "title": "Apoio Janela Segundos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mensagem_max_caracteres",
+          "pagina_padrao",
+          "pagina_maxima",
+          "relatorio_max_dias",
+          "consulta_max_dias",
+          "desfazer_horas",
+          "apoio_validade_minutos",
+          "apoio_buscas_por_janela",
+          "apoio_janela_segundos"
+        ],
+        "title": "LimitesResposta",
+        "description": "Limites vigentes (§3). Configuração do servidor: os valores podem mudar entre versões, então leia daqui."
+      },
+      "ListaResposta": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/ItemResposta"
+            },
+            "type": "array",
+            "title": "Itens"
+          }
+        },
+        "type": "object",
+        "title": "ListaResposta",
+        "description": "Campo `lista`: um item do Perfil por pessoa, cada um com a sua revisão."
+      },
+      "MemoriaResposta": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "usuario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usuario Id"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "onboarding",
+              "chat",
+              "edicao_direta"
+            ],
+            "title": "Origem"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "ativo",
+              "arquivado"
+            ],
+            "title": "Estado"
+          },
+          "prioritario": {
+            "type": "boolean",
+            "title": "Prioritario"
+          },
+          "declarado_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declarado Em"
+          },
+          "atualizado_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atualizado Em"
+          },
+          "revisao": {
+            "type": "integer",
+            "title": "Revisao"
+          },
+          "chave_semantica": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chave Semantica"
+          },
+          "versao_formulario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao Formulario"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "usuario_id",
+          "tipo",
+          "texto",
+          "origem",
+          "estado",
+          "prioritario",
+          "revisao"
+        ],
+        "title": "MemoriaResposta",
+        "description": "Item do Perfil com os campos de `MemoriaPerfil`."
+      },
+      "MemoriasResposta": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/MemoriaResposta"
+            },
+            "type": "array",
+            "title": "Itens"
+          },
+          "proximo_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximo Cursor"
+          }
+        },
+        "type": "object",
+        "title": "MemoriasResposta"
+      },
+      "MensagemResposta": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "ordem": {
+            "type": "integer",
+            "title": "Ordem"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "usuario",
+              "assistente"
+            ],
+            "title": "Papel"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "turno_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turno Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ordem",
+          "papel",
+          "texto"
+        ],
+        "title": "MensagemResposta"
+      },
+      "MensagensResposta": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/MensagemResposta"
+            },
+            "type": "array",
+            "title": "Itens"
+          },
+          "proximo_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximo Cursor"
+          }
+        },
+        "type": "object",
+        "title": "MensagensResposta"
+      },
+      "MomentoResposta": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "resumo": {
+            "type": "string",
+            "title": "Resumo"
+          },
+          "trecho_original": {
+            "type": "string",
+            "title": "Trecho Original"
+          },
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "trabalho_estudos",
+              "relacoes",
+              "corpo_saude",
+              "rotina_lazer",
+              "outro"
+            ],
+            "title": "Categoria"
+          },
+          "envolve_conflito": {
+            "type": "boolean",
+            "title": "Envolve Conflito"
+          },
+          "data_do_acontecimento": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Do Acontecimento"
+          },
+          "data_do_registro": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Do Registro"
+          },
+          "estado_classificacao": {
+            "type": "string",
+            "enum": [
+              "classificada",
+              "sem_rotulo",
+              "indisponivel"
+            ],
+            "title": "Estado Classificacao"
+          },
+          "emocoes": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Emocoes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "resumo",
+          "trecho_original",
+          "categoria",
+          "envolve_conflito",
+          "data_do_registro",
+          "estado_classificacao"
+        ],
+        "title": "MomentoResposta",
+        "description": "Campos públicos de um Momento."
+      },
+      "MomentosResposta": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/MomentoResposta"
+            },
+            "type": "array",
+            "title": "Itens"
+          },
+          "proximo_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximo Cursor"
+          }
+        },
+        "type": "object",
+        "title": "MomentosResposta"
+      },
+      "OnboardingRequest": {
+        "properties": {
+          "versao_formulario": {
+            "type": "string",
+            "title": "Versao Formulario"
+          },
+          "respostas": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RespostaCampo"
+            },
+            "type": "object",
+            "title": "Respostas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "versao_formulario",
+          "respostas"
+        ],
+        "title": "OnboardingRequest"
+      },
+      "OnboardingResposta": {
+        "properties": {
+          "versao_formulario": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao Formulario"
+          },
+          "campos": {
+            "items": {
+              "$ref": "#/components/schemas/CampoResposta"
+            },
+            "type": "array",
+            "title": "Campos"
+          },
+          "respostas": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ItemResposta"
+                },
+                {
+                  "$ref": "#/components/schemas/ListaResposta"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Respostas"
+          }
+        },
+        "type": "object",
+        "title": "OnboardingResposta"
+      },
+      "RedefinirRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Token"
+          },
+          "senha": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Senha"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "senha"
+        ],
+        "title": "RedefinirRequest"
+      },
+      "RelatorioResposta": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "periodo_inicio": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodo Inicio"
+          },
+          "periodo_fim": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodo Fim"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "processando",
+              "concluido",
+              "falhou"
+            ],
+            "title": "Estado"
+          },
+          "revisao_diario": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revisao Diario"
+          },
+          "contagens": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Contagens"
+          },
+          "cobertura": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Cobertura"
+          },
+          "estado_sintese": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado Sintese"
+          },
+          "observacoes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observacoes"
+          },
+          "gerado_em": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gerado Em"
+          },
+          "codigo_erro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo Erro"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "periodo_inicio",
+          "periodo_fim",
+          "estado"
+        ],
+        "title": "RelatorioResposta",
+        "description": "Estado, cobertura e resultado de um relatório."
+      },
+      "RelatoriosResposta": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/RelatorioResposta"
+            },
+            "type": "array",
+            "title": "Itens"
+          },
+          "proximo_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximo Cursor"
+          }
+        },
+        "type": "object",
+        "title": "RelatoriosResposta"
+      },
+      "RenovarRequest": {
+        "properties": {
+          "token_renovacao": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Token Renovacao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token_renovacao"
+        ],
+        "title": "RenovarRequest"
+      },
+      "RespostaCampo": {
+        "properties": {
+          "valor": {
+            "title": "Valor"
+          },
+          "revisao_esperada": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revisao Esperada"
+          },
+          "texto_livre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto Livre"
+          }
+        },
+        "type": "object",
+        "title": "RespostaCampo"
+      },
+      "RevisaoRequest": {
+        "properties": {
+          "revisao": {
+            "type": "integer",
+            "title": "Revisao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revisao"
+        ],
+        "title": "RevisaoRequest"
+      },
+      "SessaoResposta": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "token_renovacao": {
+            "type": "string",
+            "title": "Token Renovacao"
+          },
+          "expira_em_segundos": {
+            "type": "integer",
+            "title": "Expira Em Segundos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "token_renovacao",
+          "expira_em_segundos"
+        ],
+        "title": "SessaoResposta"
+      },
+      "SubstituirChatRequest": {
+        "properties": {
+          "conversa_esperada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversa Esperada"
+          },
+          "confirmar_exclusao": {
+            "type": "boolean",
+            "title": "Confirmar Exclusao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversa_esperada",
+          "confirmar_exclusao"
+        ],
+        "title": "SubstituirChatRequest"
+      },
+      "TurnoRequest": {
+        "properties": {
+          "mensagem": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Mensagem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mensagem"
+        ],
+        "title": "TurnoRequest"
+      },
+      "TurnoResposta": {
+        "properties": {
+          "turno_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turno Id"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "respondido",
+              "interrompido_por_risco",
+              "triagem_indisponivel"
+            ],
+            "title": "Estado"
+          },
+          "resposta": {
+            "type": "string",
+            "title": "Resposta"
+          },
+          "efeitos": {
+            "items": {
+              "$ref": "#/components/schemas/EfeitoResposta"
+            },
+            "type": "array",
+            "title": "Efeitos"
+          },
+          "apoio_proximo_disponivel": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apoio Proximo Disponivel"
+          }
+        },
+        "type": "object",
+        "required": [
+          "turno_id",
+          "estado",
+          "resposta"
+        ],
+        "title": "TurnoResposta"
+      },
+      "UnidadeResposta": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "categoria": {
+            "type": "string",
+            "title": "Categoria"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "endereco": {
+            "type": "string",
+            "title": "Endereco"
+          },
+          "distancia_metros": {
+            "type": "integer",
+            "title": "Distancia Metros"
+          },
+          "link_mapa": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Mapa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "categoria",
+          "nome",
+          "endereco",
+          "distancia_metros"
+        ],
+        "title": "UnidadeResposta"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Erro": {
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensagem",
+          "request_id"
+        ],
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "description": "Código estável, para o cliente decidir o que fazer."
+          },
+          "mensagem": {
+            "type": "string",
+            "description": "Texto curto para a pessoa, sem dados internos."
+          },
+          "request_id": {
+            "type": "string",
+            "description": "Igual ao cabeçalho `X-Request-Id`."
+          }
+        },
+        "example": {
+          "codigo": "nao_encontrado",
+          "mensagem": "Recurso não encontrado.",
+          "request_id": "0b9f6c1e-6c1a-4b43-9a58-7f3a3f1d2c11"
+        }
+      }
+    }
+  }
+}

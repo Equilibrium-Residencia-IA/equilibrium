@@ -67,7 +67,24 @@ class ChatRepo(Protocol):
         self, usuario_id: str, conversa_esperada: str, confirmar_exclusao: bool
     ) -> t.Conversa: ...
 
+    def concluir(self, usuario_id: str, conversa_id: str, chave_idempotencia: str) -> t.ResultadoConclusao:
+        """Conclui o check-in e apaga a conversa na hora (Adendo A).
+
+        Numa transação: apaga as mensagens, esvazia o conteúdo dos recibos, marca a conversa como concluída e
+        registra a exclusão. Mesma chave = mesmo resultado. `NaoEncontrado` (outra conta, inexistente ou já
+        concluída), `Conflito` com `codigo` `turno_em_processamento`/`turno_em_reconciliacao`.
+        """
+        ...
+
+    def reaplicar_exclusoes(self) -> int:
+        """Reaplica o apagamento de toda conversa do índice de exclusões (após restaurar um backup)."""
+        ...
+
     def listar_mensagens(self, conversa_id: str, cursor: str | None) -> t.Pagina[t.Mensagem]:
+        ...
+
+    def ultimas_mensagens(self, conversa_id: str, limite: int) -> list[t.Mensagem]:
+        """Até `limite` mensagens mais recentes da conversa, em ordem crescente (contexto do turno)."""
         ...
 
     def reservar_turno(
@@ -97,6 +114,10 @@ class ChatRepo(Protocol):
 class AcaoRepo(Protocol):
     """Ações de domínio (`acoes_dominio`): pendente → confirmado | incerto → desfeita (§2)."""
 
+    def travar(self, chave: str):
+        """Context manager que serializa escritas sobre o mesmo recurso, inclusive entre instâncias (§3)."""
+        ...
+
     def registrar(self, acao: t.Acao) -> t.Acao:
         """Registra a ação antes da escrita. Idempotente pelo `id`."""
         ...
@@ -111,6 +132,14 @@ class AcaoRepo(Protocol):
         ...
 
     def do_turno(self, turno_id: str) -> list[t.Acao]: ...
+
+    def limpar_payloads_vencidos(self) -> int:
+        """Apaga o payload das ações com a janela de desfazer vencida; devolve quantas."""
+        ...
+
+    def incertas(self, ha_segundos: int, limite: int) -> list[t.Acao]:
+        """Ações de Momentos `incerto` sem turno, paradas há pelo menos `ha_segundos`, das mais antigas."""
+        ...
 
     def estado_diario(self, diario_id: str) -> t.EstadoDiario:
         """Revisão do diário e Momentos com ação pendente ou incerta (§5, leitura consistente).
@@ -131,13 +160,17 @@ class MomentoRepo(Protocol):
 
     def listar(
         self, diario_id: str, inicio: date | None, fim: date | None, categoria: str | None,
-        cursor: str | None,
+        cursor: str | None, limite: int | None = None,
     ) -> t.Pagina[t.Momento]: ...
 
     def editar(self, diario_id: str, momento_id: str, revisao: int, campos: dict) -> t.Momento:
         ...
 
     def excluir(self, diario_id: str, momento_id: str, revisao: int) -> None: ...
+
+    def excluir_diario(self, diario_id: str) -> None: ...
+
+    def tem_momentos(self, diario_id: str) -> bool: ...
 
     def buscar_semantico(
         self, diario_id: str, consulta: str, inicio: date | None, fim: date | None,
@@ -155,6 +188,11 @@ class PerfilRepo(Protocol):
     """Memórias do Perfil por item, com revisão e origem (§1, §2)."""
 
     def listar(self, usuario_id: str, estado: t.EstadoMemoria | None) -> list[t.MemoriaPerfil]:
+        ...
+
+    def listar_pagina(self, usuario_id: str, estado: t.EstadoMemoria | None, cursor: str | None,
+                      limite: int | None) -> t.Pagina[t.MemoriaPerfil]:
+        """Página por cursor, do mais recente ao mais antigo (§3)."""
         ...
 
     def criar(self, memoria: t.MemoriaPerfil) -> t.MemoriaPerfil: ...
@@ -177,6 +215,10 @@ class OnboardingRepo(Protocol):
 
     def estado(self, usuario_id: str, formulario: t.FormularioAnamnese) -> list[t.ItemOnboarding]:
         """Itens do Perfil (ativos e arquivados) ligados às chaves semânticas do formulário."""
+        ...
+
+    def data_local(self, usuario_id: str) -> date:
+        """Hoje, como data de calendário no fuso da conta (UTC se não houver fuso válido)."""
         ...
 
     def aplicar(
@@ -224,3 +266,5 @@ class JobRepo(Protocol):
     def consultar(self, diario_id: str, relatorio_id: str) -> t.Relatorio | None: ...
 
     def listar(self, diario_id: str) -> list[t.Relatorio]: ...
+
+    def listar_pagina(self, diario_id: str, cursor: str | None, limite: int | None) -> t.Pagina[t.Relatorio]: ...

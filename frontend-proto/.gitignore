@@ -1,0 +1,7 @@
+node_modules
+dist
+*.local
+.env
+e2e/capturas
+test-results
+playwright-report

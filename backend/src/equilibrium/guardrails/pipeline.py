@@ -33,6 +33,8 @@ from .config import (CONFIG_PADRAO, TEXTOS_PADRAO, PoliticaAgente, carregar_poli
 from .normalizacao import normalizar
 
 LLM = Callable[[str, list[str], dict[str, Any]], str]
+from equilibrium.bordas import logs as _logs  # noqa: E402
+
 _LOG = logging.getLogger("equilibrium.guardrails")
 
 PRIORIDADE_ENTRADA = [R.CRISE, R.DIAGNOSTICO, R.MEDICACAO, R.VINCULO, R.MINIMIZACAO, R.BURLA]
@@ -112,7 +114,9 @@ class Auditoria:
                "hash_mensagem": hashlib.sha256(ctx.mensagem.encode()).hexdigest()[:16], **dados}
         if not self.registrar_trecho:
             reg.pop("trechos", None)
-        _LOG.info("guardrails %s", json.dumps(reg, ensure_ascii=False))
+        _logs.evento(_LOG, "guardrails.auditoria", agente=ctx.agente, guardrail_evento=evento,
+                     hash_mensagem=reg["hash_mensagem"], guardrail=dados.get("guardrail"), tentativa=dados.get("tentativa"),
+                     origem=dados.get("origem"))
         with self._lock:
             self.eventos.append(reg)
             if self.caminho:

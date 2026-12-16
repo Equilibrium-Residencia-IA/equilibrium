@@ -6,22 +6,26 @@
   transação: revisão antiga, item arquivado ou excluído → 409 e nada muda. Valor idêntico
   não gera revisão. Campo omitido preserva o valor anterior.
 
-O esquema concreto dos campos depende do questionário, que ainda está em aberto: as rotas
-servem qualquer versão publicada em `formularios_anamnese`.
+As rotas servem a versão publicada em `formularios_anamnese` (hoje `anamnese-v1`, esquema em
+`dominio/formularios/`). Campos sensíveis (sono) só existem com a flag ligada. Campos de escolha aceitam
+`texto_livre`; "prefiro não responder" é omitir o campo; o campo `lista` (rede de apoio) devolve um item por
+pessoa, e item ausente de um novo envio é preservado.
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from equilibrium.api import auditoria, ids
 from equilibrium.api.deps import obter_contexto
 from equilibrium.bordas.erros import Conflito, NaoEncontrado
 from equilibrium.dominio import tipos as t
+from equilibrium.dominio import formulario_anamnese
 from equilibrium.dominio.onboarding import validar
 from equilibrium.dominio.portas import OnboardingRepo
 
@@ -43,26 +47,38 @@ class CampoResposta(BaseModel):
     campo_id: str
     chave_semantica: str
     tipo: t.TipoCampo
+    pergunta: str = ""
+    obrigatorio: bool = False
+    sensivel: bool = False
+    ordem: int = 0
     regras: dict = Field(default_factory=dict)
 
 
 class ItemResposta(BaseModel):
-    memoria_id: str
+    memoria_id: ids.IdMemoria
     valor: Any = None
     texto: str
+    texto_livre: str | None = None
     revisao: int
     estado: t.EstadoMemoria
+
+
+class ListaResposta(BaseModel):
+    """Campo `lista`: um item do Perfil por pessoa, cada um com a sua revisão."""
+
+    itens: list[ItemResposta] = Field(default_factory=list)
 
 
 class OnboardingResposta(BaseModel):
     versao_formulario: str | None = None
     campos: list[CampoResposta] = Field(default_factory=list)
-    respostas: dict[str, ItemResposta] = Field(default_factory=dict)
+    respostas: dict[str, ItemResposta | ListaResposta] = Field(default_factory=dict)
 
 
 class RespostaCampo(BaseModel):
-    valor: Any
+    valor: Any = None  # omitido só quando há `texto_livre`
     revisao_esperada: int | None = None
+    texto_livre: str | None = None
 
 
 class OnboardingRequest(BaseModel):
@@ -70,13 +86,32 @@ class OnboardingRequest(BaseModel):
     respostas: dict[str, RespostaCampo]
 
 
+def _hoje(contexto: t.Contexto, repo: OnboardingRepo) -> date:
+    """Data de calendário no fuso da conta (§1, datas do domínio)."""
+    return repo.data_local(contexto.usuario_id)
+
+
+def _item(i: t.ItemOnboarding) -> ItemResposta:
+    return ItemResposta(memoria_id=i.memoria_id, valor=i.valor, texto=i.texto, texto_livre=i.texto_livre,
+                        revisao=i.revisao, estado=i.estado)
+
+
 def _corpo(formulario: t.FormularioAnamnese, itens: list[t.ItemOnboarding]) -> OnboardingResposta:
+    listas = {c.campo_id for c in formulario.campos if c.tipo == "lista"}
+    respostas: dict[str, ItemResposta | ListaResposta] = {}
+    for i in itens:
+        if i.campo_id in listas:
+            respostas.setdefault(i.campo_id, ListaResposta()).itens.append(_item(i))  # type: ignore[union-attr]
+        else:
+            respostas[i.campo_id] = _item(i)
     return OnboardingResposta(
         versao_formulario=formulario.versao,
         campos=[CampoResposta(campo_id=c.campo_id, chave_semantica=c.chave_semantica, tipo=c.tipo,
-                              regras=c.regras) for c in formulario.campos],
-        respostas={i.campo_id: ItemResposta(memoria_id=i.memoria_id, valor=i.valor, texto=i.texto,
-                                            revisao=i.revisao, estado=i.estado) for i in itens},
+                              pergunta=c.pergunta, obrigatorio=bool((c.regras or {}).get("obrigatorio")),
+                              sensivel=c.sensivel, ordem=c.ordem,
+                              regras={k: v for k, v in (c.regras or {}).items() if k not in ("flag", "obrigatorio")})
+                for c in formulario.campos],
+        respostas=respostas,
     )
 
 
@@ -85,15 +120,18 @@ def consultar_onboarding(contexto: ContextoDep, repo: RepoDep) -> OnboardingResp
     formulario = repo.formulario()
     if formulario is None:
         return OnboardingResposta()  # nenhum questionário publicado ainda
+    formulario = formulario_anamnese.visivel(formulario)
     return _corpo(formulario, repo.estado(contexto.usuario_id, formulario))
 
 
 @router.put("/v1/perfil/onboarding", response_model=OnboardingResposta)
-def gravar_onboarding(corpo: OnboardingRequest, contexto: ContextoDep, repo: RepoDep):
+def gravar_onboarding(corpo: OnboardingRequest, request: Request, contexto: ContextoDep, repo: RepoDep):
     formulario = repo.formulario(corpo.versao_formulario)
     if formulario is None:
         raise NaoEncontrado("versão de formulário não publicada")
-    respostas = [t.RespostaOnboarding(campo_id=cid, valor=r.valor, revisao_esperada=r.revisao_esperada)
+    formulario = formulario_anamnese.visivel(formulario)  # campo desligado por flag = campo desconhecido
+    respostas = [t.RespostaOnboarding(campo_id=cid, valor=r.valor, revisao_esperada=r.revisao_esperada,
+                                      texto_livre=r.texto_livre)
                  for cid, r in corpo.respostas.items()]
     erros = validar(formulario, respostas)
     if erros:
@@ -101,8 +139,6 @@ def gravar_onboarding(corpo: OnboardingRequest, contexto: ContextoDep, repo: Rep
             "codigo": "respostas_invalidas", "mensagem": "Algumas respostas não passaram na validação.",
             "request_id": contexto.request_id, "campos": erros,
         })
-    try:
-        repo.aplicar(contexto.usuario_id, formulario, respostas, datetime.now(timezone.utc).date())
-    except Conflito:
-        raise  # 409: lote cancelado inteiro
+    with auditoria.auditado(request, contexto, "onboarding.gravar", "formulario", corpo.versao_formulario):
+        repo.aplicar(contexto.usuario_id, formulario, respostas, _hoje(contexto, repo))  # Conflito = 409: lote cancelado
     return _corpo(formulario, repo.estado(contexto.usuario_id, formulario))

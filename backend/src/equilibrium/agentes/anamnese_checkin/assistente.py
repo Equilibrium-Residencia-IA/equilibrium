@@ -27,6 +27,7 @@ from langchain.agents.middleware import (
 
 from equilibrium.agentes.anamnese_checkin.ferramentas import ContextoAssistente, Servicos, criar_ferramentas
 from equilibrium.agentes.anamnese_checkin.prompt import PROMPT_ID, montar_system_prompt
+from equilibrium.bordas.logs import evento
 
 _LOG = logging.getLogger("equilibrium.assistente")
 
@@ -52,7 +53,7 @@ def _prompt_do_turno(request: ModelRequest) -> str:
         # Perfil e fala também vão tratados; o modelo cita a fala pelas referências.
         memorias = tuple(replace(m, texto=ctx.minimizador.tratar(m.texto)) for m in ctx.memorias)
         trechos = {ref: ctx.minimizador.tratar(texto) for ref, texto in ctx.trechos.items()}
-    return montar_system_prompt(ctx.data_local, memorias, ctx.instrucoes, trechos)
+    return montar_system_prompt(ctx.data_local, memorias, ctx.instrucoes, trechos, ctx.roteiro)
 
 
 @wrap_model_call
@@ -95,16 +96,16 @@ def _telemetria_ferramentas(request, handler):
     try:
         resultado = handler(request)
     except Exception as erro:
-        _LOG.warning("ferramenta=%s turno=%s erro=%s duracao_ms=%.0f", nome, getattr(ctx, "turno_id", None),
-                     type(erro).__name__, (time.perf_counter() - inicio) * 1000)
+        evento(_LOG, "ferramenta.falhou", nivel=logging.WARNING, ferramenta=nome, turno_id=getattr(ctx, "turno_id", None),
+               erro=type(erro).__name__, duracao_ms=round((time.perf_counter() - inicio) * 1000))
         raise
     status = None
     try:
         status = json.loads(getattr(resultado, "content", "") or "{}").get("status")
     except (TypeError, ValueError, AttributeError):
         pass
-    _LOG.info("ferramenta=%s turno=%s status=%s duracao_ms=%.0f prompt=%s", nome, getattr(ctx, "turno_id", None),
-              status, (time.perf_counter() - inicio) * 1000, PROMPT_ID)
+    evento(_LOG, "ferramenta.concluida", ferramenta=nome, turno_id=getattr(ctx, "turno_id", None), status=status,
+           duracao_ms=round((time.perf_counter() - inicio) * 1000), prompt_versao=PROMPT_ID)
     return resultado
 
 

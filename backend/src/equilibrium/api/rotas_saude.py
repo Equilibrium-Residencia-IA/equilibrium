@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 
 import pika
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from equilibrium.bordas.db import conectar
@@ -52,3 +52,38 @@ def ready() -> dict | JSONResponse:
         status_code=503,
         content={"status": "degraded", "dependencies": dependencias},
     )
+
+
+def _chroma_ok(request: Request) -> bool:
+    """O repositório de Momentos responde (`verificar()`); fakes sem `verificar` contam como ok."""
+    repo = getattr(request.app.state, "momento_repo", None)
+    if not repo:
+        return False
+    verificar = getattr(repo, "verificar", None)
+    if verificar is None:
+        return True
+    try:
+        verificar()
+        return True
+    except Exception:  # noqa: BLE001 - sem detalhe interno na resposta
+        return False
+
+
+def _por_funcao(funcao: str, dependencias: dict[str, bool]) -> dict | JSONResponse:
+    estados = {nome: "ok" if ok else "falha" for nome, ok in dependencias.items()}
+    if all(dependencias.values()):
+        return {"funcao": funcao, "status": "ok", "dependencies": estados}
+    return JSONResponse(status_code=503, content={"funcao": funcao, "status": "degradado", "dependencies": estados})
+
+
+@router.get("/ready/chat", response_model=None)
+def ready_chat(request: Request) -> dict | JSONResponse:
+    """Chat: PostgreSQL e ChromaDB. O broker não entra (turno e Momentos não dependem dele)."""
+    return _por_funcao("chat", {"postgres": _postgres_ok(), "chroma": _chroma_ok(request)})
+
+
+@router.get("/ready/relatorios", response_model=None)
+def ready_relatorios(request: Request) -> dict | JSONResponse:
+    """Relatórios: PostgreSQL, ChromaDB (leitura de Momentos) e RabbitMQ."""
+    return _por_funcao("relatorios", {"postgres": _postgres_ok(), "chroma": _chroma_ok(request),
+                                      "rabbitmq": _rabbitmq_ok()})

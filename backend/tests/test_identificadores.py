@@ -87,7 +87,13 @@ class TestClassificadorComFiltro(unittest.TestCase):
             ambiente.pop("FILTRO_IDENTIFICADORES_JEV", None)
             self.assertIsNone(classificacao_jev_padrao()._filtro)
         with patch.dict("os.environ", {"FILTRO_IDENTIFICADORES_JEV": "1"}):
-            self.assertIs(classificacao_jev_padrao()._filtro, remover_identificadores)
+            filtro = classificacao_jev_padrao()._filtro
+            self.assertIsNotNone(filtro)
+            # Matriz por destino (desid-v1): no início só identificadores estruturados; nomes e locais ficam.
+            tratado = filtro("A Clara, 123.456.789-09, clara@exemplo.com, mora em Campinas.")
+            self.assertNotIn("123.456.789-09", tratado)
+            self.assertNotIn("clara@exemplo.com", tratado)
+            self.assertIn("Clara", tratado)
 
 
 class TestTriagemJEV(unittest.TestCase):

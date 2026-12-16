@@ -1,0 +1,15 @@
+ALTER TABLE mensagens_outbox DROP CONSTRAINT IF EXISTS outbox_estado_ck;
+ALTER TABLE jobs_relatorio DROP CONSTRAINT IF EXISTS jobs_estado_ck;
+ALTER TABLE acoes_dominio DROP CONSTRAINT IF EXISTS acoes_operacao_ck;
+ALTER TABLE acoes_dominio DROP CONSTRAINT IF EXISTS acoes_dominio_ck;
+ALTER TABLE acoes_dominio DROP CONSTRAINT IF EXISTS acoes_estado_ck;
+ALTER TABLE memorias_perfil DROP CONSTRAINT IF EXISTS memorias_origem_ck;
+ALTER TABLE memorias_perfil DROP CONSTRAINT IF EXISTS memorias_estado_ck;
+ALTER TABLE mensagens DROP CONSTRAINT IF EXISTS mensagens_papel_ck;
+ALTER TABLE turnos DROP CONSTRAINT IF EXISTS turnos_codigo_ck;
+ALTER TABLE turnos DROP CONSTRAINT IF EXISTS turnos_estado_ck;
+ALTER TABLE conversas DROP CONSTRAINT IF EXISTS conversas_estado_ck;
+ALTER TABLE usuarios DROP CONSTRAINT IF EXISTS usuarios_estado_ck;
+ALTER TABLE mensagens DROP CONSTRAINT IF EXISTS mensagens_turno_da_conversa_fk;
+ALTER TABLE mensagens ADD CONSTRAINT mensagens_turno_id_fkey FOREIGN KEY (turno_id) REFERENCES turnos (id) ON DELETE SET NULL;
+ALTER TABLE turnos DROP CONSTRAINT IF EXISTS turnos_id_conversa_unico;

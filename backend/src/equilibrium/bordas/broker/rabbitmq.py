@@ -8,11 +8,13 @@ circula na fila.
 from __future__ import annotations
 
 import json
+import time
 import os
 from typing import Callable
 
 import pika
 
+DELAY_REENTREGA_S = float(os.environ.get("WORKER_DELAY_REENTREGA_S", "5"))
 FILA = "relatorios"
 URL_PADRAO = "amqp://guest:guest@localhost:5672/%2f"
 
@@ -73,5 +75,24 @@ class BrokerRabbitMQ:
         """Extrai o `job_id` da mensagem e confirma após o callback."""
         assert self._callback is not None
         job_id = json.loads(corpo)["job_id"]
-        self._callback(job_id)
-        canal.basic_ack(delivery_tag=metodo.delivery_tag)
+        try:
+            desfecho = self._callback(job_id)
+        except Exception:  # noqa: BLE001
+            # O commit é incerto: não confirma. A mensagem volta e a reivindicação por token segura a duplicata.
+            self._esperar(DELAY_REENTREGA_S)
+            canal.basic_nack(delivery_tag=metodo.delivery_tag, requeue=True)
+            return
+        if desfecho == "vigente":
+            # Há outra tentativa em curso: devolve com atraso (sem laço quente). Se ela morrer, o prazo vence.
+            self._esperar(DELAY_REENTREGA_S)
+            canal.basic_nack(delivery_tag=metodo.delivery_tag, requeue=True)
+            return
+        canal.basic_ack(delivery_tag=metodo.delivery_tag)  # só depois do commit (ou de um desfecho final)
+
+    def _esperar(self, segundos: float) -> None:
+        """Espera mantendo os heartbeats da conexão, quando ela os suporta."""
+        dormir = getattr(self._conexao, "sleep", None)
+        if callable(dormir):
+            dormir(segundos)
+        else:
+            time.sleep(segundos)

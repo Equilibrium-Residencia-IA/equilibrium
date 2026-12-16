@@ -19,8 +19,9 @@ from typing import Any, Literal
 
 from langchain.tools import ToolRuntime, tool
 
+from equilibrium.agentes.anamnese_checkin import curadoria
 from equilibrium.agentes.anamnese_checkin.datas import resolver_data
-from equilibrium.dominio.portas import MomentoRepo, Referencias
+from equilibrium.dominio.portas import AcaoRepo, MomentoRepo, Referencias
 from equilibrium.dominio.tipos import MemoriaPerfil
 from equilibrium.guardrails.integracao import motivo_bloqueio
 from equilibrium.privacidade.identificadores import Minimizador
@@ -83,12 +84,14 @@ class ContextoAssistente:
     data_local: date | None
     fala: str  # mensagem humana atual: única fonte aceita para novos registros
     memorias: tuple[MemoriaPerfil, ...] = ()
+    perfil_indisponivel: bool = False  # o Perfil não pôde ser lido neste turno: escritas devolvem `indisponivel`
     instrucoes: tuple[str, ...] = ()  # anotações dos guardrails de entrada (minimização, burla)
     # Com minimização ligada, o provedor só vê texto tratado e o modelo cita a fala por
     # `referencia_trecho`; marcadores em campos derivados são resolvidos antes de salvar.
     minimizador: Minimizador | None = None
     prazo: float | None = None  # time.monotonic() limite do turno
     trechos: dict[str, str] = field(default_factory=dict)  # referencia_trecho -> trecho (texto tratado)
+    roteiro: str = ""  # instrução da etapa do check-in (não contém a pergunta nem texto do Perfil)
     coletor: Coletor = field(default_factory=Coletor)
 
 
@@ -96,6 +99,7 @@ class ContextoAssistente:
 class Servicos:
     momentos: MomentoRepo
     referencias: Referencias
+    acoes: AcaoRepo | None = None  # esconde Momentos com escrita ainda não confirmada
 
 
 # --------------------------------------------------------------------------- validação de origem
@@ -230,7 +234,14 @@ def criar_ferramentas(servicos: Servicos) -> list:
             itens = servicos.momentos.buscar_semantico(ctx.diario_id, consulta, inicio, fim, categoria)
         except Exception:  # noqa: BLE001 - falha explícita, nunca "diário vazio" (§13)
             return _json({"status": "indisponivel"})
-        itens = list(itens)[:LIMITE_MOMENTOS]
+        itens = list(itens)
+        if servicos.acoes is not None:
+            try:
+                incertos = servicos.acoes.estado_diario(ctx.diario_id).pendentes
+            except Exception:  # noqa: BLE001 - sem saber o estado das escritas, não afirma nada
+                return _json({"status": "indisponivel"})
+            itens = [m for m in itens if m.id not in incertos]
+        itens = itens[:LIMITE_MOMENTOS]
         if not itens:
             return _json({"status": "sem_resultados"})
         return _json({
@@ -282,6 +293,8 @@ def criar_ferramentas(servicos: Servicos) -> list:
             return _invalido(erro)
         if not texto.strip():
             return _invalido("texto vazio")
+        if ctx.perfil_indisponivel:
+            return _json({"status": "indisponivel"})
         texto = _derivado(ctx, texto)
         if texto is None:
             return _invalido("o texto usa marcadores que não vieram deste turno")
@@ -294,6 +307,16 @@ def criar_ferramentas(servicos: Servicos) -> list:
             if atual is None:  # erro genérico: não revela se o ID existe em outra conta
                 return _invalido("memoria_id não encontrado no Perfil autorizado")
             revisao = atual.revisao
+
+        veredito, parecido = curadoria.comparar(texto, ctx.memorias)
+        if veredito == "equivalente":
+            return _json({"status": "sem_alteracao", "memoria_id": parecido.id})
+        if veredito == "ambigua" and memoria_id is None:
+            # Mesmo assunto, conteúdo diferente: possível correção. O Perfil não muda sem a pessoa decidir.
+            return _json({
+                "status": "requer_esclarecimento", "memoria_id": parecido.id,
+                "aviso": "pergunte qual informação vale; para corrigir, proponha de novo com este memoria_id",
+            })
 
         acao_id = _id("acao-perfil", ctx.turno_id, memoria_id or "", " ".join(_palavras(texto)))
         for anterior in ctx.coletor.memorias:

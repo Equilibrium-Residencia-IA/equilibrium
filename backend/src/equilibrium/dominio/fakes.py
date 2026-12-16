@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 
+from equilibrium.dominio import paginacao
 from equilibrium.dominio import tipos as t
 
 
@@ -45,6 +46,7 @@ class FakeChatRepo:
         self.mensagens: list[t.Mensagem] = []
         self.turnos: dict[str, t.Turno] = {}
         self.data_local: date | None = None  # testes fixam a data local do aceite
+        self.fuso_resolvido = True
 
     def obter_ativa(self, usuario_id):
         for c in self.conversas.values():
@@ -60,9 +62,38 @@ class FakeChatRepo:
         self.conversas[nova.id] = nova
         return nova
 
+    def concluir(self, usuario_id, conversa_id, chave_idempotencia):
+        from equilibrium.bordas.erros import Conflito, NaoEncontrado
+
+        feitas = self.__dict__.setdefault("conclusoes", {})
+        if (conversa_id, usuario_id, chave_idempotencia) in feitas:
+            return t.ResultadoConclusao(feitas[(conversa_id, usuario_id, chave_idempotencia)])
+        conversa = self.conversas.get(conversa_id)
+        if conversa is None or conversa.usuario_id != usuario_id or conversa.estado != "ativa":
+            raise NaoEncontrado("conversa não encontrada")
+        if any(tr.conversa_id == conversa_id and tr.estado is None and tr.codigo is None for tr in self.turnos.values()):
+            erro = Conflito("há um turno em andamento")
+            erro.codigo = "turno_em_processamento"
+            raise erro
+        apagadas = sum(1 for m in self.mensagens if m.conversa_id == conversa_id)
+        self.mensagens = [m for m in self.mensagens if m.conversa_id != conversa_id]
+        for tid, tr in list(self.turnos.items()):
+            if tr.conversa_id == conversa_id:
+                self.turnos[tid] = replace(tr, recibo={})
+        self.conversas[conversa_id] = replace(conversa, estado="concluida")
+        feitas[(conversa_id, usuario_id, chave_idempotencia)] = apagadas
+        return t.ResultadoConclusao(apagadas)
+
+    def reaplicar_exclusoes(self):
+        return 0
+
     def listar_mensagens(self, conversa_id, cursor=None):
         itens = [m for m in self.mensagens if m.conversa_id == conversa_id]
         return t.Pagina(itens=sorted(itens, key=lambda m: m.ordem))
+
+    def ultimas_mensagens(self, conversa_id, limite):
+        itens = sorted((m for m in self.mensagens if m.conversa_id == conversa_id), key=lambda m: m.ordem)
+        return itens[-limite:] if limite > 0 else []
 
     def reservar_turno(self, conversa_id, chave_idempotencia, hash_requisicao):
         existente = self.turno_por_chave(conversa_id, chave_idempotencia)
@@ -79,7 +110,7 @@ class FakeChatRepo:
             conversa_id=conversa_id,
             chave_idempotencia=chave_idempotencia,
             hash_requisicao=hash_requisicao,
-            data_local=self.data_local or date.today(),
+            data_local=self.data_local or date.today(), fuso_resolvido=self.fuso_resolvido,
             criado_em=datetime.now(timezone.utc).isoformat(),
         )
         self.turnos[turno.id] = turno
@@ -131,9 +162,11 @@ class FakeMomentoRepo:
     def obter(self, diario_id, momento_id):
         return self.momentos.get((diario_id, momento_id))
 
-    def listar(self, diario_id, inicio=None, fim=None, categoria=None, cursor=None):
+    def listar(self, diario_id, inicio=None, fim=None, categoria=None, cursor=None, limite=None):
         itens = [m for (d, _), m in self.momentos.items() if d == diario_id]
-        return t.Pagina(itens=itens)
+        if limite is None and not cursor:
+            return t.Pagina(itens=itens)
+        return paginacao.paginar(itens, lambda m: (m.data_do_registro.isoformat(), m.id), cursor, limite)
 
     def editar(self, diario_id, momento_id, revisao, campos):
         atual = self.momentos[(diario_id, momento_id)]
@@ -143,6 +176,13 @@ class FakeMomentoRepo:
 
     def excluir(self, diario_id, momento_id, revisao):
         self.momentos.pop((diario_id, momento_id), None)
+
+    def tem_momentos(self, diario_id):
+        return any(k[0] == diario_id for k in self.momentos)
+
+    def excluir_diario(self, diario_id):
+        for chave in [k for k in self.momentos if k[0] == diario_id]:
+            del self.momentos[chave]
 
     def buscar_semantico(self, diario_id, consulta, inicio=None, fim=None, categoria=None):
         return [m for (d, _), m in self.momentos.items() if d == diario_id]
@@ -160,6 +200,10 @@ class FakePerfilRepo:
         if estado:
             itens = [m for m in itens if m.estado == estado]
         return itens
+
+    def listar_pagina(self, usuario_id, estado, cursor, limite):
+        return paginacao.paginar(self.listar(usuario_id, estado),
+                                 lambda m: ((m.atualizado_em or date.min).isoformat(), m.id), cursor, limite, reverso=True)
 
     def criar(self, memoria):
         self.memorias[memoria.id] = memoria
@@ -247,8 +291,22 @@ class FakeJobRepo:
     def listar(self, diario_id):
         return [r for r in self.relatorios.values() if r.diario_id == diario_id]
 
+    def listar_pagina(self, diario_id, cursor, limite):
+        return paginacao.paginar(self.listar(diario_id), lambda r: (r.id,), cursor, limite, reverso=True)
+
 
 class FakeAcaoRepo:
+    def travar(self, chave):
+        import contextlib
+        import threading
+        locks = self.__dict__.setdefault("_travas", {})
+        trava = locks.setdefault(chave, threading.Lock())
+        @contextlib.contextmanager
+        def _cm():
+            with trava:
+                yield
+        return _cm()
+
     def __init__(self):
         self.acoes: dict[str, t.Acao] = {}
         self.revisoes: dict[str, int] = {}
@@ -277,6 +335,18 @@ class FakeAcaoRepo:
     def do_turno(self, turno_id):
         return [a for a in self.acoes.values() if a.turno_id == turno_id]
 
+    def limpar_payloads_vencidos(self):
+        agora, feitas = datetime.now(timezone.utc).isoformat(), 0
+        for aid, a in list(self.acoes.items()):
+            if a.vence_em and a.vence_em < agora and a.payload:
+                self.acoes[aid] = replace(a, payload={})
+                feitas += 1
+        return feitas
+
+    def incertas(self, ha_segundos, limite):
+        return [a for a in self.acoes.values()
+                if a.dominio == "momentos" and a.estado == "incerto" and a.turno_id is None][:limite]
+
     def estado_diario(self, diario_id):
         pendentes = frozenset(
             a.alvo_id for a in self.acoes.values()
@@ -292,6 +362,7 @@ class FakeOnboardingRepo:
         self.perfil = perfil
         self.formularios: dict[str, t.FormularioAnamnese] = {}
         self.valores: dict[str, object] = {}
+        self.livres: dict[str, str | None] = {}
 
     def publicar(self, formulario):
         self.formularios[formulario.versao] = formulario
@@ -301,54 +372,64 @@ class FakeOnboardingRepo:
             return list(self.formularios.values())[-1] if self.formularios else None
         return self.formularios.get(versao)
 
+    def data_local(self, usuario_id):
+        return date.today()
+
     def _item(self, usuario_id, chave):
         itens = [m for m in self.perfil.memorias.values()
                  if m.usuario_id == usuario_id and m.chave_semantica == chave]
         itens.sort(key=lambda m: m.estado != "ativo")
         return itens[0] if itens else None
 
+    def _estado(self, m, campo):
+        return t.ItemOnboarding(campo.campo_id, m.id, self.valores.get(m.id), m.texto, m.revisao, m.estado,
+                                self.livres.get(m.id))
+
     def estado(self, usuario_id, formulario):
         itens = []
         for campo in formulario.campos:
+            if campo.tipo == "lista":
+                prefixo = campo.chave_semantica + "."
+                itens += [self._estado(m, campo) for m in self.perfil.memorias.values()
+                          if m.usuario_id == usuario_id and (m.chave_semantica or "").startswith(prefixo)]
+                continue
             m = self._item(usuario_id, campo.chave_semantica)
             if m is not None:
-                itens.append(t.ItemOnboarding(campo.campo_id, m.id, self.valores.get(m.id), m.texto,
-                                              m.revisao, m.estado))
+                itens.append(self._estado(m, campo))
         return itens
 
     def aplicar(self, usuario_id, formulario, respostas, data):
         from equilibrium.bordas.erros import Conflito
-        from equilibrium.dominio.onboarding import texto_da_memoria
+        from equilibrium.dominio.onboarding import texto_da_memoria, unidades
 
-        copia, valores = dict(self.perfil.memorias), dict(self.valores)  # tudo ou nada
-        campos = {c.campo_id: c for c in formulario.campos}
+        copia, valores, livres = dict(self.perfil.memorias), dict(self.valores), dict(self.livres)  # tudo ou nada
         gravados = []
         try:
-            for r in respostas:
-                campo = campos[r.campo_id]
-                texto = texto_da_memoria(campo, r.valor)
-                atual = self._item(usuario_id, campo.chave_semantica)
+            for u in unidades(formulario, respostas):
+                texto = texto_da_memoria(u.campo, u.valor, data, u.texto_livre)
+                atual = self._item(usuario_id, u.chave)
                 if atual is not None and atual.estado != "ativo":
                     raise Conflito("memória arquivada")
                 if atual is None:
-                    if r.revisao_esperada is not None:
+                    if u.revisao_esperada is not None:
                         raise Conflito("memória não existe mais")
                     atual = t.MemoriaPerfil(id=f"mem_{len(self.perfil.memorias) + 1}", usuario_id=usuario_id,
-                                            tipo=campo.tipo_memoria, texto=texto, origem="onboarding",
+                                            tipo=u.campo.tipo_memoria, texto=texto, origem="onboarding",
                                             declarado_em=data, atualizado_em=data,
-                                            chave_semantica=campo.chave_semantica, versao_formulario=formulario.versao)
-                elif self.valores.get(atual.id) == r.valor and atual.texto == texto:
-                    pass
-                elif r.revisao_esperada != atual.revisao:
+                                            chave_semantica=u.chave, versao_formulario=formulario.versao)
+                elif self.valores.get(atual.id) == u.valor and self.livres.get(atual.id) == u.texto_livre:
+                    texto = atual.texto
+                elif u.revisao_esperada != atual.revisao:
                     raise Conflito("revisão divergente")
                 else:
                     atual = replace(atual, texto=texto, revisao=atual.revisao + 1, declarado_em=data,
                                     atualizado_em=data, versao_formulario=formulario.versao)
                 self.perfil.memorias[atual.id] = atual
-                self.valores[atual.id] = r.valor
-                gravados.append(t.ItemOnboarding(campo.campo_id, atual.id, r.valor, texto, atual.revisao, "ativo"))
+                self.valores[atual.id], self.livres[atual.id] = u.valor, u.texto_livre
+                gravados.append(t.ItemOnboarding(u.campo.campo_id, atual.id, u.valor, texto, atual.revisao, "ativo",
+                                                 u.texto_livre))
         except Conflito:
-            self.perfil.memorias, self.valores = copia, valores
+            self.perfil.memorias, self.valores, self.livres = copia, valores, livres
             raise
         return gravados
 

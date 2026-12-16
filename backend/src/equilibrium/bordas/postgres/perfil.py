@@ -16,6 +16,7 @@ from psycopg.rows import dict_row
 
 from equilibrium.bordas.db import conectar
 from equilibrium.bordas.erros import Conflito, NaoEncontrado
+from equilibrium.dominio import paginacao
 from equilibrium.dominio import tipos as t
 
 _COLUNAS = (
@@ -95,6 +96,31 @@ class PerfilRepoPostgres:
             with conexao.cursor(row_factory=dict_row) as cur:
                 linhas = cur.execute(sql, parametros).fetchall()
         return [_memoria(linha) for linha in linhas]
+
+    def listar_pagina(self, usuario_id: str, estado: t.EstadoMemoria | None, cursor: str | None,
+                      limite: int | None) -> t.Pagina[t.MemoriaPerfil]:
+        """Página por chave (atualizado_em, id), do mais recente ao mais antigo; sem data vale a mais antiga."""
+        n = paginacao.normalizar_limite(limite)
+        sql = f"SELECT {_COLUNAS} FROM memorias_perfil WHERE usuario_id = %s"
+        parametros: list = [usuario_id]
+        if estado is not None:
+            sql += " AND estado = %s"
+            parametros.append(estado)
+        if cursor:
+            data, id_ = paginacao.decodificar(cursor, 2)
+            sql += " AND (COALESCE(atualizado_em, DATE '0001-01-01'), id) < (%s::date, %s::uuid)"
+            parametros += [data, id_]
+        sql += " ORDER BY COALESCE(atualizado_em, DATE '0001-01-01') DESC, id DESC LIMIT %s"
+        parametros.append(n + 1)
+        with self._conexao_aberta() as conexao:
+            with conexao.cursor(row_factory=dict_row) as cur:
+                linhas = cur.execute(sql, parametros).fetchall()
+        itens = [_memoria(linha) for linha in linhas[:n]]
+        proximo = None
+        if len(linhas) > n:
+            ultima = linhas[n - 1]
+            proximo = paginacao.codificar((ultima["atualizado_em"] or date(1, 1, 1)).isoformat(), str(ultima["id"]))
+        return t.Pagina(itens=itens, proximo_cursor=proximo)
 
     def criar(self, memoria: t.MemoriaPerfil) -> t.MemoriaPerfil:
         """Insere um item novo com ID, revisão inicial e data de atualização."""

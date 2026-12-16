@@ -9,10 +9,12 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from equilibrium.api import auditoria, ids
 from equilibrium.api.deps import obter_contexto
+from equilibrium.api.limites_http import LimitePagina
 from equilibrium.dominio import tipos as t
 from equilibrium.dominio.portas import PerfilRepo
 
@@ -38,8 +40,8 @@ class MemoriaResposta(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
-    usuario_id: str
+    id: ids.IdMemoria
+    usuario_id: ids.IdUsuario
     tipo: str
     texto: str
     origem: t.OrigemMemoria
@@ -54,6 +56,7 @@ class MemoriaResposta(BaseModel):
 
 class MemoriasResposta(BaseModel):
     itens: list[MemoriaResposta] = Field(default_factory=list)
+    proximo_cursor: str | None = None
 
 
 class CriarMemoriaRequest(BaseModel):
@@ -70,6 +73,7 @@ class EditarMemoriaRequest(BaseModel):
     tipo: str | None = None
     prioritario: bool | None = None
     chave_semantica: str | None = None
+    estado: t.EstadoMemoria | None = None  # `arquivado` tira do contexto automático; `ativo` restaura (#14)
 
 
 class RevisaoRequest(BaseModel):
@@ -82,16 +86,19 @@ class RevisaoRequest(BaseModel):
 def listar_memorias(
     contexto: ContextoDep,
     repo: PerfilRepoDep,
+    limite: LimitePagina,
     estado: t.EstadoMemoria | None = None,
+    cursor: str | None = None,
 ) -> MemoriasResposta:
-    """Lista as memórias do usuário, com filtro opcional por estado."""
-    memorias = repo.listar(contexto.usuario_id, estado)
-    return MemoriasResposta(itens=[MemoriaResposta.model_validate(m) for m in memorias])
+    """Lista as memórias do usuário, com filtro opcional por estado, em páginas por cursor."""
+    pagina = repo.listar_pagina(contexto.usuario_id, estado, cursor, limite)
+    return MemoriasResposta(itens=[MemoriaResposta.model_validate(m) for m in pagina.itens],
+                            proximo_cursor=pagina.proximo_cursor)
 
 
 @router.post("/v1/perfil/memorias", response_model=MemoriaResposta, status_code=201)
 def criar_memoria(
-    corpo: CriarMemoriaRequest, contexto: ContextoDep, repo: PerfilRepoDep
+    corpo: CriarMemoriaRequest, request: Request, contexto: ContextoDep, repo: PerfilRepoDep
 ) -> MemoriaResposta:
     """Inclui explicitamente uma memória no Perfil do usuário."""
     memoria = repo.criar(
@@ -105,12 +112,14 @@ def criar_memoria(
             chave_semantica=corpo.chave_semantica,
         )
     )
+    auditoria.registrar(request, contexto, "perfil.criar", "memoria", ids.publico("mem", memoria.id))
     return MemoriaResposta.model_validate(memoria)
 
 
 @router.patch("/v1/perfil/memorias/{id}", response_model=MemoriaResposta)
 def editar_memoria(
-    id: str, corpo: EditarMemoriaRequest, contexto: ContextoDep, repo: PerfilRepoDep
+    id: ids.EntradaMemoria, corpo: EditarMemoriaRequest, request: Request, contexto: ContextoDep,
+    repo: PerfilRepoDep,
 ) -> MemoriaResposta:
     """Corrige uma memória autorizada, exigindo a revisão esperada."""
     campos = {
@@ -118,13 +127,15 @@ def editar_memoria(
         for campo, valor in corpo.model_dump(exclude_unset=True).items()
         if campo != "revisao" and (valor is not None or campo == "chave_semantica")
     }
-    memoria = repo.editar(contexto.usuario_id, id, corpo.revisao, campos)
+    with auditoria.auditado(request, contexto, "perfil.editar", "memoria", ids.publico("mem", id)):
+        memoria = repo.editar(contexto.usuario_id, id, corpo.revisao, campos)
     return MemoriaResposta.model_validate(memoria)
 
 
 @router.delete("/v1/perfil/memorias/{id}", status_code=204)
 def excluir_memoria(
-    id: str, corpo: RevisaoRequest, contexto: ContextoDep, repo: PerfilRepoDep
+    id: ids.EntradaMemoria, corpo: RevisaoRequest, request: Request, contexto: ContextoDep, repo: PerfilRepoDep
 ) -> None:
     """Remove uma memória autorizada, exigindo a revisão esperada."""
-    repo.excluir(contexto.usuario_id, id, corpo.revisao)
+    with auditoria.auditado(request, contexto, "perfil.excluir", "memoria", ids.publico("mem", id)):
+        repo.excluir(contexto.usuario_id, id, corpo.revisao)

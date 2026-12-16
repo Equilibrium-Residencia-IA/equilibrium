@@ -20,6 +20,7 @@ from equilibrium.agentes.anamnese_checkin.turno import (
     ORIENTACAO_RISCO,
     ServicoTurno,
 )
+from equilibrium.api import ids
 from equilibrium.api.app import criar_app
 from equilibrium.dominio import fakes
 from equilibrium.dominio import tipos as t
@@ -395,18 +396,18 @@ class TestRotaDeTurno(Base):
 
         r = c.post(f"/v1/acoes/{primeiro['acao_id']}/desfazer", headers=self.auth)
         self.assertEqual(r.status_code, 200, r.text)
-        self.assertIsNone(self.momentos.obter("dia_1", primeiro["recurso_id"]))
+        self.assertIsNone(self.momentos.obter("dia_1", ids.interno("mom", primeiro["recurso_id"])))
         self.assertEqual(c.post(f"/v1/acoes/{primeiro['acao_id']}/desfazer", headers=self.auth).status_code, 409)
 
-        self.momentos.editar("dia_1", segundo["recurso_id"], 2, {"resumo": "editado pela pessoa"})
+        self.momentos.editar("dia_1", ids.interno("mom", segundo["recurso_id"]), 2, {"resumo": "editado pela pessoa"})
         r = c.post(f"/v1/acoes/{segundo['acao_id']}/desfazer", headers=self.auth)
         self.assertEqual(r.status_code, 409)
-        self.assertIsNotNone(self.momentos.obter("dia_1", segundo["recurso_id"]))
+        self.assertIsNotNone(self.momentos.obter("dia_1", ids.interno("mom", segundo["recurso_id"])))
 
     def test_desfazer_de_outra_conta_responde_404(self):
         c = self.cliente([[momento("Hoje cozinhei para a família", categoria="rotina_lazer")], "Que legal."])
         efeito = self.post(c, "Hoje cozinhei para a família.").json()["efeitos"][0]
-        acao = self.acoes.acoes[efeito["acao_id"]]
+        acao = self.acoes.acoes[ids.interno("act", efeito["acao_id"])]
         self.acoes.acoes[acao.id] = t.Acao(**{**acao.__dict__, "usuario_id": "usr_2"})
         self.assertEqual(c.post(f"/v1/acoes/{efeito['acao_id']}/desfazer", headers=self.auth).status_code, 404)
         self.assertEqual(c.post("/v1/acoes/inexistente/desfazer", headers=self.auth).status_code, 404)

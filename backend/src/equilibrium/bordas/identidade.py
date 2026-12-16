@@ -12,20 +12,22 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from dotenv import load_dotenv
 
+from equilibrium.bordas import ambiente
 from equilibrium.bordas.db import conectar
 from equilibrium.bordas.erros import NaoAutorizado
 from equilibrium.dominio import tipos as t
 
-load_dotenv()
+# O .env já é carregado por `equilibrium.bordas.db` (importado acima). Não recarregar aqui:
+# um `reload` deste módulo não pode restaurar um JWT_SECRET removido do ambiente.
 
 _SEGREDO_DEV = "dev-secret"
 SEGREDO = os.getenv("JWT_SECRET") or _SEGREDO_DEV
 # O segredo de desenvolvimento só vale fora de homologação e produção (§6, §7: segredos
 # por ambiente, nunca no código). Lá, subir sem JWT_SECRET é erro de configuração.
-if SEGREDO == _SEGREDO_DEV and os.getenv("AMBIENTE", "dev") in {"homologacao", "producao"}:
-    raise RuntimeError("JWT_SECRET ausente: defina o segredo do ambiente antes de subir a API.")
+if SEGREDO == _SEGREDO_DEV and not ambiente.e_local():
+    raise RuntimeError("JWT_SECRET ausente: defina o segredo do ambiente antes de subir a API "
+                       "(ou ENVIRONMENT=local para desenvolvimento).")
 ALGORITMO = "HS256"
 VALIDADE = timedelta(minutes=15)
 

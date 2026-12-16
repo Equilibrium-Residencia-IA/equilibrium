@@ -24,8 +24,11 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from equilibrium.api import ids
 from equilibrium.api.deps import obter_contexto, obter_repo
-from equilibrium.bordas.erros import Conflito, NaoEncontrado
+from equilibrium.bordas.erros import Conflito, LimiteExcedido, NaoEncontrado
+from equilibrium import limites
+from equilibrium.bordas.logs import evento
 from equilibrium.bordas.provedores import provedor_habilitado
 from equilibrium.dominio import tipos as t
 from equilibrium.dominio.portas import ChatRepo
@@ -37,13 +40,13 @@ ContextoDep = Annotated[t.Contexto, Depends(obter_contexto)]
 RepoDep = Annotated[ChatRepo, Depends(obter_repo)]
 
 # Configuração (§4): validade proposta de 15 minutos e um limite simples por usuário.
-JANELA = timedelta(minutes=int(os.getenv("APOIO_JANELA_MINUTOS", "15")))
-LIMITE_BUSCAS = int(os.getenv("APOIO_LIMITE_BUSCAS", "5"))
-LIMITE_JANELA_SEGUNDOS = int(os.getenv("APOIO_LIMITE_JANELA_SEGUNDOS", "600"))
+JANELA = timedelta(minutes=limites.atuais().apoio_validade_minutos)
+LIMITE_BUSCAS = limites.atuais().apoio_buscas_por_janela
+LIMITE_JANELA_SEGUNDOS = limites.atuais().apoio_janela_segundos
 
 
 class ApoioRequest(BaseModel):
-    turno_id: str
+    turno_id: ids.EntradaTurno
     latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
     longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
 
@@ -103,9 +106,7 @@ def apoio_proximo(corpo: ApoioRequest, request: Request, contexto: ContextoDep, 
 
     limitador = getattr(request.app.state, "limitador_apoio", None)
     if limitador is not None and not limitador.permitir(contexto.usuario_id):
-        return JSONResponse(status_code=429, content={
-            "codigo": "limite", "mensagem": "Muitas buscas em pouco tempo.", "request_id": contexto.request_id,
-        })
+        raise LimiteExcedido("Muitas buscas em pouco tempo.")
 
     places = getattr(request.app.state, "places", None)
     inicio = time.perf_counter()
@@ -116,8 +117,8 @@ def apoio_proximo(corpo: ApoioRequest, request: Request, contexto: ContextoDep, 
             resultado = places.buscar(corpo.latitude, corpo.longitude)
         except Exception:  # noqa: BLE001 - a orientação do alerta continua valendo
             resultado = t.ResultadoApoioProximo(estado="indisponivel")
-    _LOG.info("apoio_proximo turno=%s estado=%s indisponiveis=%s duracao_ms=%.0f", turno.id, resultado.estado,
-              ",".join(resultado.categorias_indisponiveis), (time.perf_counter() - inicio) * 1000)
+    evento(_LOG, "apoio_proximo.concluido", turno_id=turno.id, estado=resultado.estado,
+           indisponiveis=",".join(resultado.categorias_indisponiveis), duracao_ms=round((time.perf_counter() - inicio) * 1000))
     return ApoioResposta(
         estado=resultado.estado,
         categorias_indisponiveis=list(resultado.categorias_indisponiveis),

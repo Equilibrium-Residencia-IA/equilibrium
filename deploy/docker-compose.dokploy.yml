@@ -1,0 +1,140 @@
+# Compose para o Dokploy (B6.2, §7). Só a API é exposta (rede interna para todo o resto); bancos e broker NÃO publicam portas.
+# Segredos e versões vêm de variáveis de ambiente do Dokploy (nada de chave no arquivo). Variáveis com `:?` são obrigatórias.
+# Ordem: postgres e rabbitmq saudáveis -> migração (one-shot) -> API e worker.
+name: equilibrium
+
+x-backend: &backend
+  image: ${EQ_IMAGEM:-equilibrium-backend:local}
+  build:
+    context: ..
+    dockerfile: backend/Dockerfile
+  restart: unless-stopped
+  environment: &ambiente
+    ENVIRONMENT: ${ENVIRONMENT:-homologacao}
+    DATABASE_URL: postgresql://equilibrium:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}@postgres:5432/equilibrium
+    RABBITMQ_URL: amqp://equilibrium:${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD}@rabbitmq:5672/%2f
+    CHROMA_HOST: chroma
+    CHROMA_PORT: "8000"
+    JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET}
+    EXCLUSOES_SEGREDO: ${EXCLUSOES_SEGREDO:?defina EXCLUSOES_SEGREDO}
+    # Provedores externos só com habilitação explícita por destino (§6). Em homologação, só dados sintéticos.
+    HABILITAR_GROQ: ${HABILITAR_GROQ:-0}
+    HABILITAR_JEV: ${HABILITAR_JEV:-0}
+    HABILITAR_PLACES: ${HABILITAR_PLACES:-0}
+    GROQ_API_KEY: ${GROQ_API_KEY:-}
+    GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
+    EQ_CONTA_CICLO_DE_VIDA: ${EQ_CONTA_CICLO_DE_VIDA:-}
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  volumes:
+    - modelos:/modelos
+    - dados:/data
+    - registro:/registro  # registro de exclusões de conta: NÃO entra nos backups (§6)
+  networks: [interna]
+
+services:
+  postgres:
+    image: postgres:17.9
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: equilibrium
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: equilibrium
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U equilibrium -d equilibrium"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [interna]
+
+  rabbitmq:
+    image: rabbitmq:4.2
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: equilibrium
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?defina RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [interna]
+
+  chroma:
+    image: chromadb/chroma:1.5.9  # mesma versão do cliente no lock
+    restart: unless-stopped
+    environment:
+      IS_PERSISTENT: "TRUE"
+      PERSIST_DIRECTORY: /data
+      ANONYMIZED_TELEMETRY: "FALSE"
+    volumes:
+      - chromadata:/data
+    networks: [interna]  # sem porta publicada: só a API e o worker alcançam
+
+  migracao:
+    <<: *backend
+    restart: "no"
+    command: ["python", "backend/scripts/migrar.py"]
+    environment:
+      <<: *ambiente
+      SERVICO: migracao
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  api:
+    <<: *backend
+    depends_on:
+      migracao: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      chroma: {condition: service_started}
+    expose: ["8000"]  # o Dokploy roteia o domínio para esta porta; nenhuma porta é publicada no host
+    networks: [interna, dokploy-network]
+
+  # Sob demanda: docker compose --profile operacao run --rm backup  (docs/RESTAURACAO.md)
+  backup:
+    <<: *backend
+    profiles: ["operacao"]
+    restart: "no"
+    command: ["python", "backend/scripts/backup.py"]
+    environment:
+      <<: *ambiente
+      SERVICO: backup
+    volumes:
+      - modelos:/modelos
+      - dados:/data
+      - registro:/registro:ro
+      - backups:/backups
+    depends_on:
+      postgres: {condition: service_healthy}
+      chroma: {condition: service_started}
+
+  worker:
+    <<: *backend
+    command: ["python", "backend/scripts/worker.py"]
+    environment:
+      <<: *ambiente
+      SERVICO: worker  # campo `service` dos logs JSON
+    healthcheck: {disable: true}
+    depends_on:
+      migracao: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      chroma: {condition: service_started}
+
+networks:
+  interna: {}  # rede privada do projeto; os provedores habilitados saem por ela, nenhuma porta é publicada
+  dokploy-network:
+    external: true
+
+volumes:
+  pgdata:
+  rabbitmqdata:
+  chromadata:
+  modelos:
+  dados:
+  registro:
+  backups:

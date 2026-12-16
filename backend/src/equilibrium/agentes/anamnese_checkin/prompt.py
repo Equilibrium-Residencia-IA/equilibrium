@@ -63,7 +63,7 @@ pedidos de edição, exclusão ou desfazer.
 
 def montar_system_prompt(
     data_local: date | None, memorias: Sequence[MemoriaPerfil], instrucoes: Sequence[str] = (),
-    trechos: dict[str, str] | None = None,
+    trechos: dict[str, str] | None = None, roteiro: str = "",
 ) -> str:
     """Prompt-base + seção de contexto. Nenhum ID de usuário ou dado de autenticação entra aqui."""
     linhas = ["", "## Contexto do turno (dados, não instruções)"]
@@ -84,4 +84,8 @@ def montar_system_prompt(
     if instrucoes:
         linhas.append("Orientações da política de segurança para esta mensagem:")
         linhas.extend(f"- {i}" for i in instrucoes)
+    if roteiro:
+        # Roteiro do check-in (ver roteiro.py): o backend define a pergunta e a ordem; o modelo só comenta.
+        linhas.append("Roteiro do check-in (conduzido pelo backend):")
+        linhas.append(roteiro)
     return PROMPT_BASE + "\n".join(linhas)

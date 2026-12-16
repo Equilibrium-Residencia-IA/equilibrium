@@ -16,6 +16,7 @@ from typing import Iterator
 import psycopg
 from psycopg.rows import dict_row
 
+from equilibrium import limites
 from equilibrium.bordas.db import conectar
 from equilibrium.dominio import tipos as t
 
@@ -30,7 +31,7 @@ def janela_desfazer() -> timedelta:
 
     Decisão pendente de produto (§9, "Janela de desfazer"): o valor é configuração.
     """
-    return timedelta(hours=float(os.getenv("DESFAZER_JANELA_HORAS", "24")))
+    return timedelta(hours=limites.atuais().desfazer_horas)
 
 
 def _acao(linha: dict) -> t.Acao:
@@ -50,8 +51,20 @@ def _acao(linha: dict) -> t.Acao:
     )
 
 
+@contextmanager
+def _travar(chave: str) -> Iterator[None]:
+    """Trava consultiva por chave, mantida numa transação própria até o fim do bloco, inclusive entre instâncias."""
+    with conectar() as conexao:
+        conexao.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (chave,))
+        yield
+
+
 class AcaoRepoPostgres:
     """`AcaoRepo` sobre PostgreSQL; sem conexão injetada abre uma por operação."""
+
+    def travar(self, chave: str):
+        """Serializa escritas sobre o mesmo recurso (ex.: `momento:<diario>:<id>`), §3."""
+        return _travar(chave)
 
     def __init__(self, conexao: psycopg.Connection | None = None) -> None:
         self._conexao = conexao
@@ -129,6 +142,24 @@ class AcaoRepoPostgres:
         if linha is None:
             raise KeyError(diario_id)
         return t.EstadoDiario(revisao=linha["revisao"], pendentes=frozenset(p["alvo_id"] for p in pendentes))
+
+    def limpar_payloads_vencidos(self) -> int:
+        """Apaga o payload das ações cuja janela de desfazer venceu (decisão 5b). Idempotente."""
+        with self._conexao_aberta() as conexao:
+            return conexao.execute(
+                "UPDATE acoes_dominio SET payload = '{}'::jsonb"
+                " WHERE vence_em IS NOT NULL AND vence_em < now() AND payload <> '{}'::jsonb"
+            ).rowcount
+
+    def incertas(self, ha_segundos: int, limite: int) -> list[t.Acao]:
+        with self._conexao_aberta() as conexao, conexao.cursor(row_factory=dict_row) as cur:
+            linhas = cur.execute(
+                f"SELECT {_COLUNAS} FROM acoes_dominio WHERE dominio = 'momentos' AND estado = 'incerto'"
+                " AND turno_id IS NULL AND atualizado_em < now() - make_interval(secs => %s)"
+                " ORDER BY atualizado_em, id LIMIT %s",
+                (ha_segundos, limite),
+            ).fetchall()
+        return [_acao(l) for l in linhas]
 
     def do_turno(self, turno_id: str) -> list[t.Acao]:
         with self._conexao_aberta() as conexao, conexao.cursor(row_factory=dict_row) as cur:

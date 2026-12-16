@@ -1,0 +1,49 @@
+/* Tokens de design (amostrados do mockup docs/design/telas.webp). Único lugar de cores, raios, espaços e tipografia. */
+:root {
+  /* cores */
+  --cor-fundo: #f4ede3;
+  --cor-superficie: #fbf7f1;
+  --cor-superficie-2: #f0e8dc;
+  --cor-primaria: #1e3a34;
+  --cor-primaria-hover: #2a4d45;
+  --cor-sobre-primaria: #fbf7f1;
+  --cor-terracota: #b4503f;
+  --cor-terracota-hover: #9c4333;
+  --cor-terracota-suave: #f3d8d0;
+  --cor-pessego: #f2c9bf;
+  --cor-salvia: #cfdcd0;
+  --cor-texto: #1e2b27;
+  --cor-texto-suave: #4f5d58; /* contraste AA sobre o fundo creme */
+  --cor-linha: #d9cfc0;
+  --cor-foco: #0b6bcb;
+  --cor-ok: #2f6b4f;
+  --cor-aviso: #7a5a12;
+  --cor-aviso-fundo: #f6ead0;
+
+  /* raios */
+  --raio-pilula: 999px;
+  --raio-card: 18px;
+  --raio-campo: 14px;
+  --raio-chip: 999px;
+
+  /* espaços */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 24px;
+  --esp-6: 32px;
+
+  /* tipografia (sans geométrica arredondada; cai para o sistema) */
+  --fonte: 'Nunito', 'Quicksand', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --fs-peq: 0.8125rem;
+  --fs-corpo: 1rem;
+  --fs-grande: 1.125rem;
+  --fs-titulo: 1.5rem;
+
+  /* sombras e tamanhos */
+  --sombra-card: 0 1px 2px rgb(30 58 52 / 8%), 0 6px 18px rgb(30 58 52 / 6%);
+  --alvo-min: 44px;
+  --frame-larg: 390px;
+  --frame-alt: 844px;
+}

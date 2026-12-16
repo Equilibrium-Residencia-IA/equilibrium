@@ -24,9 +24,17 @@ import unicodedata
 # Ordem importa: padrões mais específicos primeiro.
 _FORMATOS: list[tuple[str, re.Pattern]] = [
     ("EMAIL", re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")),
+    # E-mail falado: "bia ponto teste arroba exemplo ponto com".
+    ("EMAIL", re.compile(r"(?i)\b[\wÀ-ÿ]+(?:\s+(?:ponto|traço|underline|sublinhado)\s+[\wÀ-ÿ]+)*\s+arroba\s+"
+                        r"[\wÀ-ÿ]+(?:\s+ponto\s+[\wÀ-ÿ]+)+\b")),
+    # Número falado por extenso (8 ou mais dígitos seguidos): telefone ou documento ditado.
+    ("TELEFONE", re.compile(r"(?i)\b(?:zero|um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|meia|sete|oito|nove)"
+                           r"(?:[\s,-]+(?:zero|um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|meia|sete|oito|nove)){7,}\b")),
     ("URL", re.compile(r"\b(?:https?://|www\.)\S+", re.I)),
+    ("HANDLE", re.compile(r"(?<![\w@.])@[A-Za-z0-9_][A-Za-z0-9_.]{1,29}\b")),
     ("CNPJ", re.compile(r"\b\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}\b")),
-    ("CPF", re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\b\d{11}\b")),
+    ("CPF", re.compile(r"\b\d{3}[. ]\d{3}[. ]\d{3}[- ]?\d{2}\b|\b\d{11}\b")),  # 11 dígitos sem DV válido viram TELEFONE
+    ("PLACA", re.compile(r"\b[A-Z]{3}-?\d[A-Z0-9]\d{2}\b")),
     ("CARTAO_SUS", re.compile(r"\b[1-9]\d{2}\s?\d{4}\s?\d{4}\s?\d{4}\b")),
     ("CARTAO", re.compile(r"\b(?:\d{4}[ -]?){3}\d{4}\b")),
     ("RG", re.compile(r"\b\d{1,2}\.\d{3}\.\d{3}-?[\dXx]\b")),
@@ -34,13 +42,17 @@ _FORMATOS: list[tuple[str, re.Pattern]] = [
     ("CEP", re.compile(r"\b\d{5}-\d{3}\b")),
 ]
 
+_NASCIMENTO = re.compile(
+    r"(?i)\b(nasci(?:\s+(?:em|no\s+dia))?|nascid[oa]\s+em|(?:data\s+de\s+)?nascimento(?:\s*(?:é|:|em))?)\s+"
+    r"(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})\b")
+
 _TIPOS_ENDERECO = r"(?:Rua|R\.|Avenida|Av\.|Travessa|Alameda|Praça|Rodovia|Estrada|Largo|Viela)"
 _ENDERECO = re.compile(
     rf"\b{_TIPOS_ENDERECO}\s+(?:(?:d[aeo]s?|[A-ZÀ-Ý][\wÀ-ÿ'.-]*)\s*)+(?:,?\s*(?:n[ºo°.]?\s*)?\d+)?",
 )
 
 # --------------------------------------------------------------------------- nomes e lugares
-_CAP = r"[A-ZÀ-Ý][a-zà-ÿ'-]+"
+_CAP = r"[A-ZÀ-Ý][a-zà-ÿ'-]+(?![A-Za-zÀ-ÿ])"  # "WhatsApp" não vira "Whats"
 _CONECTOR = r"(?:d[aeo]s?|e)"
 _SEQUENCIA = re.compile(rf"\b{_CAP}(?:\s+(?:{_CONECTOR}\s+)?{_CAP})*")
 _TITULOS = {"dr", "dra", "sr", "sra", "srta", "prof", "profa", "doutor", "doutora", "seu", "dona", "tia", "tio"}
@@ -54,6 +66,18 @@ _NAO_IDENTIFICA = {
     "equilibrium", "internet", "whatsapp", "instagram", "facebook", "tiktok", "youtube", "google", "netflix",
     "uber", "ifood", "spotify", "covid", "eu", "você", "voce", "ele", "ela", "nós", "eles", "elas",
 }
+
+# Cidades e capitais comuns: LOCAL mesmo sem preposição ("..., 120, Recife"). Lista curta e sintética de apoio.
+_CIDADES = {c.strip() for c in """
+recife|olinda|campinas|salvador|fortaleza|natal|maceió|maceio|aracaju|teresina|são luís|belém|belem|manaus|macapá|
+macapa|boa vista|porto velho|rio branco|palmas|goiânia|goiania|cuiabá|cuiaba|campo grande|curitiba|florianópolis|
+florianopolis|porto alegre|belo horizonte|vitória|vitoria|brasília|brasilia|santos|niterói|niteroi|gramado|caruaru|
+petrolina|joão pessoa|campina grande|ribeirão preto|sorocaba|londrina|maringá|maringa|jaboatão|jaboatao|paulista
+""".replace("\n", "").split("|") if c.strip()}
+
+# Prenomes que também são palavras comuns (cores, flores): só viram pessoa fora de contexto de objeto/cor.
+_AMBIGUOS = {"rosa", "violeta", "jasmim", "margarida", "aurora", "estrela", "vera", "bento"}
+_CONTEXTO_COMUM = {"blusa", "camisa", "cor", "vestido", "flor", "calça", "calca", "tinta", "uma", "de", "saia", "tom", "bolsa"}
 
 # Início de frase só conta como nome se for um prenome comum (ou aparecer capitalizado no meio).
 _PRENOMES = set("""
@@ -71,23 +95,51 @@ manoel manuel geraldo luana yasmin kauã kaua nicolas guilherme alessandra elain
 """.split())
 
 
+def _regex_minusculo() -> re.Pattern:
+    nomes = "|".join(sorted((n for n in _PRENOMES if n not in _AMBIGUOS), key=len, reverse=True))
+    return re.compile(rf"(?P<pre>\b(?:a|o|com|c/|pro|pra|pela|pelo|do|da|de|e)\s+)(?P<nome>{nomes})\b", re.IGNORECASE)
+
+
 def _normalizar(texto: str) -> str:
     return unicodedata.normalize("NFC", texto).casefold()
 
 
-class _Marcadores:
-    """Marcadores estáveis por valor dentro de uma única chamada."""
+def _cpf_valido(valor: str) -> bool:
+    d = [int(c) for c in valor if c.isdigit()]
+    if len(d) != 11 or len(set(d)) == 1:
+        return False
+    for n in (9, 10):
+        soma = sum(d[i] * (n + 1 - i) for i in range(n))
+        if (soma * 10 % 11) % 10 != d[n]:
+            return False
+    return True
 
-    def __init__(self):
+
+class _Marcadores:
+    """Marcadores estáveis por valor dentro de uma única chamada.
+
+    `permitidos` limita os tipos mascarados (matriz por destino); `manter` preserva valores declarados pela
+    própria pessoa para uso do assistente (apelido de preferência).
+    """
+
+    def __init__(self, permitidos: frozenset[str] | None = None, manter: tuple[str, ...] = ()):
         self._vistos: dict[tuple[str, str], str] = {}
         self._contagem: dict[str, int] = {}
         self.originais: dict[str, str] = {}  # marcador -> primeiro valor visto (só em memória)
+        self._permitidos = permitidos
+        self._manter = {_normalizar(v) for v in manter}
 
-    def __call__(self, tipo: str, valor: str) -> str:
-        chave = (tipo, _normalizar(valor))
+    def __repr__(self) -> str:  # nunca expõe a tabela de substituição
+        return f"<_Marcadores n={len(self.originais)}>"
+
+    def __call__(self, tipo: str, valor: str, rotulo: str | None = None) -> str:
+        if (self._permitidos is not None and tipo not in self._permitidos) or _normalizar(valor) in self._manter:
+            return valor
+        rotulo = rotulo or tipo
+        chave = (rotulo, _normalizar(valor))
         if chave not in self._vistos:
-            self._contagem[tipo] = self._contagem.get(tipo, 0) + 1
-            self._vistos[chave] = f"[{tipo}_{self._contagem[tipo]}]"
+            self._contagem[rotulo] = self._contagem.get(rotulo, 0) + 1
+            self._vistos[chave] = f"[{rotulo}_{self._contagem[rotulo]}]"
             self.originais[self._vistos[chave]] = valor
         return self._vistos[chave]
 
@@ -105,6 +157,7 @@ def _palavra_anterior(texto: str, posicao: int) -> str:
 
 
 _MARCADOR = re.compile(r"\[[A-Z_]+_\d+\]")
+_MINUSCULO = _regex_minusculo()
 
 
 class Minimizador:
@@ -115,8 +168,11 @@ class Minimizador:
     texto de novo a um provedor passa por `tratar` outra vez.
     """
 
-    def __init__(self):
-        self._marcar = _Marcadores()
+    def __init__(self, tipos: frozenset[str] | None = None, manter: tuple[str, ...] = ()):
+        self._marcar = _Marcadores(tipos, manter)
+
+    def __repr__(self) -> str:
+        return "<Minimizador>"
 
     def tratar(self, texto: str) -> str:
         return _remover(texto, self._marcar)
@@ -129,18 +185,25 @@ class Minimizador:
         return _MARCADOR.sub(lambda m: self._marcar.originais.get(m[0], m[0]), texto)
 
 
-def remover_identificadores(texto: str) -> str:
-    """Cópia do texto com identificadores trocados por marcadores. Nunca grava o mapeamento."""
-    return _remover(texto, _Marcadores())
+def remover_identificadores(texto: str, tipos: frozenset[str] | None = None, manter: tuple[str, ...] = ()) -> str:
+    """Cópia do texto com identificadores trocados por marcadores. Nunca grava o mapeamento.
+
+    `tipos` restringe o que é mascarado (matriz por destino); sem ele, tudo. `manter` preserva valores declarados.
+    """
+    return _remover(texto, _Marcadores(tipos, manter))
 
 
 def _remover(texto: str, marcar: _Marcadores) -> str:
     if not isinstance(texto, str):
         raise TypeError("texto precisa ser str")
 
-    texto = _ENDERECO.sub(lambda m: marcar("LOCAL", m[0]), texto)
+    texto = _ENDERECO.sub(lambda m: marcar("ENDERECO", m[0], "LOCAL"), texto)
+    texto = _NASCIMENTO.sub(lambda m: m[0][: m.start(2) - m.start()] + marcar("NASCIMENTO", m[2]), texto)
     for tipo, padrao in _FORMATOS:
-        texto = padrao.sub(lambda m, t=tipo: marcar(t, m[0]), texto)
+        if tipo == "CPF":
+            texto = padrao.sub(lambda m: marcar("CPF" if "." in m[0] or _cpf_valido(m[0]) else "TELEFONE", m[0]), texto)
+        else:
+            texto = padrao.sub(lambda m, t=tipo: marcar(t, m[0]), texto)
 
     # Capitalizadas no meio da frase entram como nomes conhecidos: valem também no início.
     conhecidos = {
@@ -162,6 +225,10 @@ def _remover(texto: str, marcar: _Marcadores) -> str:
             return palavras[0] + " " + classificar(resto, len(texto))  # posição fora do início
         if primeira in _NAO_IDENTIFICA and len(palavras) == 1:
             return valor
+        if primeira in _AMBIGUOS and _palavra_anterior(texto, inicio) in _CONTEXTO_COMUM:
+            return valor  # "blusa Rosa": cor, não pessoa
+        if _normalizar(valor) in _CIDADES:
+            return marcar("LOCAL", valor)
         if primeira in _CUES_LUGAR:
             return marcar("LOCAL", valor)
         anterior = _palavra_anterior(texto, inicio) if inicio < len(texto) else ""
@@ -171,4 +238,9 @@ def _remover(texto: str, marcar: _Marcadores) -> str:
     def contextual(m: re.Match) -> str:
         return classificar(m[0], m.start())
 
-    return _SEQUENCIA.sub(contextual, texto)
+    texto = _SEQUENCIA.sub(contextual, texto)
+
+    def minusculo(m: re.Match) -> str:  # escrita informal: "a clara me ligou", "falei c/ o rafael"
+        return m["pre"] + marcar("PESSOA", m["nome"])
+
+    return _MINUSCULO.sub(minusculo, texto)

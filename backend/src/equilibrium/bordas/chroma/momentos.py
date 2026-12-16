@@ -9,6 +9,7 @@ precisam. Datas ausentes são representadas pela omissão das chaves, nunca por
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import replace
 from datetime import date
 from typing import Callable
@@ -16,6 +17,7 @@ from typing import Callable
 import chromadb
 
 from equilibrium.bordas.erros import Conflito, NaoEncontrado
+from equilibrium.dominio import paginacao
 from equilibrium.dominio import tipos as t
 from equilibrium.integracoes import armazenamento
 
@@ -88,14 +90,30 @@ def _filtro(
     return condicoes[0] if len(condicoes) == 1 else {"$and": condicoes}
 
 
+def _abrir_padrao() -> chromadb.Collection:
+    """Coleção `momentos` de produção, com modelo, dimensão e métrica fixados (B3.4)."""
+    from equilibrium.bordas.chroma.cliente import criar_cliente
+    from equilibrium.bordas.chroma.colecao import abrir_colecao_fixada
+
+    cliente = criar_cliente(armazenamento.STATE_DIR / "chroma")
+    return abrir_colecao_fixada(cliente, "momentos", armazenamento.MODELO_EMBEDDING, DIMENSAO_EMBEDDING)
+
+
+DIMENSAO_EMBEDDING = 384  # paraphrase-multilingual-MiniLM-L12-v2
+
+
 class MomentoRepoChroma:
     """`MomentoRepo` sobre uma coleção Chroma persistente, escopado por diário."""
 
     def __init__(
         self, colecao: chromadb.Collection | None = None, embed: Embed | None = None
     ) -> None:
-        self._colecao = colecao or armazenamento.abrir_colecao(nome="momentos")
+        self._colecao = colecao or _abrir_padrao()
         self._embed = embed or armazenamento.embed
+
+    def verificar(self) -> None:
+        """Sonda de prontidão: levanta se a coleção não responde."""
+        self._colecao.count()
 
     def _por_id(self, momento_id: str) -> tuple[str, dict] | None:
         """Documento e metadados de um ID, ou None se ausente."""
@@ -151,24 +169,31 @@ class MomentoRepoChroma:
         fim: date | None = None,
         categoria: str | None = None,
         cursor: str | None = None,
+        limite: int | None = None,
     ) -> t.Pagina[t.Momento]:
-        """Momentos do diário, ordenados pela data de registro.
+        """Momentos do diário por (data de registro, ID), em páginas por chave (§3).
 
-        O Chroma não tem cursor: a coleção é carregada inteira e `proximo_cursor`
-        fica sempre None.
+        O Chroma não tem cursor: lê só os metadados do filtro, ordena, corta a página pela chave do
+        cursor e busca os documentos só dos itens da página. Sem `limite`, devolve tudo (uso interno).
         """
-        dados = self._colecao.get(
-            where=_filtro(diario_id, inicio, fim, categoria),
-            include=["documents", "metadatas"],
-        )
-        itens = [
-            _momento(momento_id, resumo, meta)
-            for momento_id, resumo, meta in zip(
-                dados["ids"], dados["documents"], dados["metadatas"]
-            )
-        ]
-        itens.sort(key=lambda m: (m.data_do_registro, m.id))
-        return t.Pagina(itens=itens, proximo_cursor=None)
+        dados = self._colecao.get(where=_filtro(diario_id, inicio, fim, categoria), include=["metadatas"])
+        chaves = sorted((meta["data_do_registro"], momento_id)
+                        for momento_id, meta in zip(dados["ids"], dados["metadatas"]))
+        if cursor:
+            ultimo = tuple(paginacao.decodificar(cursor, 2))
+            chaves = [k for k in chaves if k > ultimo]
+        proximo = None
+        if limite is not None:
+            n = paginacao.normalizar_limite(limite)
+            if len(chaves) > n:
+                proximo = paginacao.codificar(*chaves[n - 1])
+            chaves = chaves[:n]
+        if not chaves:
+            return t.Pagina(itens=[], proximo_cursor=None)
+        pagina = self._colecao.get(ids=[k[1] for k in chaves], include=["documents", "metadatas"])
+        por_id = {i: (d, m) for i, d, m in zip(pagina["ids"], pagina["documents"], pagina["metadatas"])}
+        itens = [_momento(k[1], *por_id[k[1]]) for k in chaves if k[1] in por_id]
+        return t.Pagina(itens=itens, proximo_cursor=proximo)
 
     def editar(
         self, diario_id: str, momento_id: str, revisao: int, campos: dict
@@ -223,6 +248,14 @@ class MomentoRepoChroma:
             raise Conflito("revisão divergente")
         self._colecao.delete(ids=[momento_id])
 
+    def tem_momentos(self, diario_id: str) -> bool:
+        """Há algum item deste diário no ChromaDB? Consulta mínima, sem montar o domínio (usada ao reaplicar exclusões)."""
+        return bool(self._colecao.get(where={"diario_id": diario_id}, limit=1, include=[])["ids"])
+
+    def excluir_diario(self, diario_id: str) -> None:
+        """Remove todos os Momentos do diário (exclusão de conta). Idempotente: sem itens, não faz nada."""
+        self._colecao.delete(where={"diario_id": diario_id})
+
     def buscar_semantico(
         self,
         diario_id: str,
@@ -236,11 +269,14 @@ class MomentoRepoChroma:
         O escopo por `diario_id` vai no próprio `where`, então nenhum Momento de
         outro diário entra no resultado.
         """
-        if self._colecao.count() == 0:
+        total = self._colecao.count()
+        if total == 0:
             return []
+        # Nunca pede a coleção inteira: o custo da consulta não cresce com o diário (#11, D12).
+        limite = int(os.environ.get("BUSCA_N_RESULTADOS", "20"))
         resultado = self._colecao.query(
             query_embeddings=self._embed([consulta]),
-            n_results=max(1, self._colecao.count()),
+            n_results=max(1, min(limite, total)),
             where=_filtro(diario_id, inicio, fim, categoria),
             include=["documents", "metadatas"],
         )
@@ -254,11 +290,14 @@ class MomentoRepoChroma:
     def projecao_worker(
         self, diario_id: str, inicio: date, fim: date, cursor: str | None = None
     ) -> t.Pagina[dict]:
-        """Projeção do período para o worker: sem resumo, trecho nem embedding."""
-        dados = self._colecao.get(
-            where=_filtro(diario_id, inicio, fim),
-            include=["metadatas"],
-        )
+        """Uma página da projeção do período para o worker: sem resumo, trecho nem embedding.
+
+        Paginação por chave `(data_do_acontecimento, id)` (B5.5): a ordem é total e estável, e o cursor guarda a
+        última chave lida, não uma posição. Inserir ou apagar entre páginas não repete nem pula o que o cursor já
+        passou; mudanças depois dele aparecem nas páginas seguintes. O worker ainda confere a revisão do diário
+        antes e depois da leitura inteira e a refaz se mudou.
+        """
+        dados = self._colecao.get(where=_filtro(diario_id, inicio, fim), include=["metadatas"])
         itens = [
             {
                 "id": momento_id,
@@ -273,6 +312,17 @@ class MomentoRepoChroma:
                 "estado_classificacao": meta["estado_classificacao"],
             }
             for momento_id, meta in zip(dados["ids"], dados["metadatas"])
+            if "data_do_acontecimento" in meta
         ]
         itens.sort(key=lambda item: (item["data_do_acontecimento"], item["id"]))
-        return t.Pagina(itens=itens, proximo_cursor=None)
+        if cursor:
+            dia, ultimo = paginacao.decodificar(cursor, 2)
+            chave = (date.fromisoformat(dia), ultimo)
+            itens = [i for i in itens if (i["data_do_acontecimento"], i["id"]) > chave]
+        tamanho = max(1, int(os.environ.get("RELATORIO_PAGINA", "200")))
+        pagina, resto = itens[:tamanho], itens[tamanho:]
+        proximo = None
+        if resto:
+            ultimo_item = pagina[-1]
+            proximo = paginacao.codificar(ultimo_item["data_do_acontecimento"].isoformat(), ultimo_item["id"])
+        return t.Pagina(itens=pagina, proximo_cursor=proximo)

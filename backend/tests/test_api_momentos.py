@@ -30,7 +30,7 @@ class FakeMomentoRepoEstrito(FakeMomentoRepo):
     def obter(self, diario_id, momento_id):
         return self.momentos.get((diario_id, momento_id))
 
-    def listar(self, diario_id, inicio=None, fim=None, categoria=None, cursor=None):
+    def listar(self, diario_id, inicio=None, fim=None, categoria=None, cursor=None, limite=None):
         itens = [m for (d, _), m in self.momentos.items() if d == diario_id]
         itens = [
             m for m in itens
@@ -142,7 +142,7 @@ class TestApiMomentos(unittest.TestCase):
         )
         self.assertEqual(antiga.status_code, 409)
         self.assertEqual(antiga.json()["codigo"], "conflito")
-        self.assertEqual(antiga.json()["request_id"], "req-momentos")
+        self.assertEqual(antiga.json()["request_id"], antiga.headers["x-request-id"])  # B2.1: um só request_id
 
     def test_excluir_momento(self):
         self._semear()

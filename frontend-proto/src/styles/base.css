@@ -1,0 +1,39 @@
+@import './tokens.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; font-family: var(--fonte); font-size: var(--fs-corpo); line-height: 1.45;
+  color: var(--cor-texto); background: #e6dccd;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--cor-foco); outline-offset: 2px; border-radius: 8px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: var(--fs-titulo); line-height: 1.2; }
+h2 { font-size: var(--fs-grande); }
+a { color: inherit; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.texto-suave { color: var(--cor-texto-suave); }
+.texto-peq { font-size: var(--fs-peq); }
+.pilha { display: flex; flex-direction: column; gap: var(--esp-3); }
+/* Filhos de uma pilha com rolagem não podem encolher abaixo do próprio conteúdo: com `min-height` definido
+   (ex.: .opcao, .campo) o flex-shrink padrão os espremia e o texto vazava por cima do item seguinte. */
+.pilha > * { flex-shrink: 0; }
+.linha { display: flex; align-items: center; gap: var(--esp-3); }
+.centro { text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+
+/* Impressão do relatório ("Salvar em PDF" = impressão do navegador): só o conteúdo do relatório, sem moldura. */
+@media print {
+  body { background: #fff; }
+  .fab, .drawer, .banner, nav, .sem-print, .ajuda-fixa, header { display: none !important; }
+  .palco, .frame, .conteudo, .tela, .layout, .corpo { height: auto !important; min-height: 0 !important; overflow: visible !important; display: block !important; box-shadow: none !important; border-radius: 0 !important; width: auto !important; padding: 0 !important; }
+  .manchas, #sobreposicao { display: none !important; }
+}

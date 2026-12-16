@@ -1,0 +1,37 @@
+{
+  "versao": "desid-v1",
+  "descricao": "Matriz de desidentificação por destino. Remove identificadores antes de enviar texto a provedores; não é anonimização e o texto continua sendo dado pessoal.",
+  "grupos": {
+    "estruturados": ["EMAIL", "URL", "HANDLE", "CNPJ", "CPF", "CARTAO_SUS", "CARTAO", "RG", "TELEFONE", "CEP", "PLACA", "NASCIMENTO"],
+    "enderecos": ["ENDERECO"],
+    "nomes": ["PESSOA"],
+    "locais": ["LOCAL"]
+  },
+  "destinos": {
+    "groq_conversa": {
+      "descricao": "Mensagens, memórias e resultados de ferramentas enviados ao modelo conversacional.",
+      "categorias": ["estruturados", "enderecos", "nomes", "locais"],
+      "preservar": ["parentesco", "conteudo_emocional", "datas_relativas", "apelido_de_preferencia"],
+      "ativo": {"local": true, "homologacao": true, "producao": true, "desconhecido": false},
+      "variavel": "MINIMIZAR_GROQ"
+    },
+    "jev_triagem": {
+      "descricao": "Triagem de risco. Só liga com relatório de regressão sem queda do recall de risco.",
+      "categorias": ["estruturados"],
+      "categorias_candidatas": ["enderecos", "nomes", "locais"],
+      "ativo": {"local": false, "homologacao": false, "producao": false, "desconhecido": false},
+      "variavel": "FILTRO_IDENTIFICADORES_TRIAGEM",
+      "exige_relatorio_regressao": true
+    },
+    "jev_classificacao": {
+      "descricao": "Classificação emocional do trecho de um Momento.",
+      "categorias": ["estruturados"],
+      "categorias_candidatas": ["enderecos", "nomes", "locais"],
+      "ativo": {"local": true, "homologacao": true, "producao": true, "desconhecido": false},
+      "variavel": "FILTRO_IDENTIFICADORES_JEV"
+    },
+    "groq_sintese": {"descricao": "A síntese recebe só contagens.", "texto_livre": false},
+    "places": {"descricao": "Só coordenadas e termos fixos.", "texto_livre": false, "coordenadas_casas": null},
+    "logs": {"descricao": "Nenhum conteúdo em logs, spans, métricas ou MLflow; o scrubber é defesa em profundidade.", "texto_livre": false}
+  }
+}

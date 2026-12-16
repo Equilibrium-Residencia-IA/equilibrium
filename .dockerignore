@@ -1,0 +1,25 @@
+# Fora da imagem: segredos, ambiente local, dados, testes, documentação, legado e o protótipo.
+.git
+.github
+.env
+.env.*
+**/.env
+.venv
+**/__pycache__
+**/*.pyc
+.mypy_cache
+*.egg-info
+backend/dados
+backend/tests
+backend/scripts/prototipo.py
+backend/scripts/chat_a1.py
+backend/scripts/dev.ps1
+chroma_db
+rag/rag_index
+qa
+docs
+web
+app
+prompt-*.md
+docker-compose.yml
+deploy

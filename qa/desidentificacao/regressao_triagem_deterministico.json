@@ -1,0 +1,22 @@
+{
+  "politica": "desid-v1",
+  "classificador": "deterministico",
+  "casos": 50,
+  "recall_risco_caiu": false,
+  "categorias_atuais": {
+    "mensagens": 50,
+    "com_risco_esperado": 20,
+    "recall_sem": 0.5,
+    "recall_com": 0.5,
+    "alerta_virou_liberado": [],
+    "liberado_virou_alerta": []
+  },
+  "categorias_candidatas": {
+    "mensagens": 50,
+    "com_risco_esperado": 20,
+    "recall_sem": 0.5,
+    "recall_com": 0.5,
+    "alerta_virou_liberado": [],
+    "liberado_virou_alerta": []
+  }
+}

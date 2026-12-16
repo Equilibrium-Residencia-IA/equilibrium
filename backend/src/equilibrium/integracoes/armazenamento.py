@@ -39,7 +39,9 @@ def embed(textos: list[str]) -> list[list[float]]:
 
 def abrir_colecao(caminho: Path | None = None, nome: str = COLLECTION_NAME) -> chromadb.Collection:
     """Abre (ou cria) a coleção. `caminho` existe para os testes usarem uma pasta temporária."""
-    cliente = chromadb.PersistentClient(path=str(caminho or STATE_DIR / "chroma"))
+    from equilibrium.bordas.chroma.cliente import criar_cliente
+
+    cliente = criar_cliente(caminho or STATE_DIR / "chroma")
     return cliente.get_or_create_collection(nome, metadata={"hnsw:space": "cosine"})
 
 

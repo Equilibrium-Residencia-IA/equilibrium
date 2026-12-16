@@ -24,6 +24,9 @@ dependencies = [
     "sentence-transformers>=2.7",
     "numpy",
     "chromadb",
+    # Telemetria sem conteúdo (Adendo B). Já estavam no lock, via chromadb; agora são dependência direta.
+    "opentelemetry-api>=1.46,<2",
+    "opentelemetry-sdk>=1.46,<2",
     "pypdf",
     "langgraph-checkpoint-sqlite",
     "transformers>=4.43",

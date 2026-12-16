@@ -1,0 +1,156 @@
+{
+  "versao": "anamnese-v1",
+  "descricao": "Questionário de onboarding v1. Não clínico: sem escalas, pontuação, nível, tendência ou alerta. Todo campo é opcional; 'prefiro não responder' é omitir o campo. Rascunho sujeito a revisão profissional (psicologia) antes do lançamento.",
+  "campos": [
+    {
+      "id_campo": "nome_preferido",
+      "chave_semantica": "onboarding.nome_preferido",
+      "tipo": "texto",
+      "tipo_memoria": "identificacao_preferencia",
+      "obrigatorio": false,
+      "sensivel": false,
+      "ordem": 1,
+      "pergunta": "Como você quer ser chamado(a)?",
+      "uso": "tratamento nas conversas",
+      "modelo_texto": "Prefere ser chamado(a) de {valor}.",
+      "regras": {"min_caracteres": 1, "max_caracteres": 40, "uma_linha": true}
+    },
+    {
+      "id_campo": "estilo_conversa",
+      "chave_semantica": "onboarding.estilo_conversa",
+      "tipo": "opcao",
+      "tipo_memoria": "identificacao_preferencia",
+      "obrigatorio": false,
+      "sensivel": false,
+      "ordem": 2,
+      "pergunta": "Como você prefere conversar?",
+      "uso": "ritmo e estilo do assistente",
+      "modelo_texto": "Prefere conversar assim: {valor}.",
+      "regras": {
+        "opcoes": ["uma_pergunta_por_vez", "respostas_longas", "mais_ouvir"],
+        "rotulos": {
+          "uma_pergunta_por_vez": "Uma pergunta por vez",
+          "respostas_longas": "Respostas mais longas e detalhadas",
+          "mais_ouvir": "Prefiro mais ouvir do que ser perguntado(a)"
+        },
+        "texto_livre": {"max_caracteres": 200, "introducao": "Sobre como prefere conversar:"}
+      }
+    },
+    {
+      "id_campo": "motivo_uso",
+      "chave_semantica": "onboarding.motivo_uso",
+      "tipo": "multipla",
+      "tipo_memoria": "objetivo_contexto",
+      "obrigatorio": false,
+      "sensivel": false,
+      "ordem": 3,
+      "pergunta": "O que te trouxe ao Equilibrium?",
+      "uso": "direcionar o foco das conversas",
+      "modelo_texto": "Veio ao Equilibrium para: {valor}.",
+      "regras": {
+        "opcoes": ["organizar_sentimentos", "lembrar_acontecimentos", "entender_padroes", "desabafar", "outro"],
+        "rotulos": {
+          "organizar_sentimentos": "Organizar o que sinto",
+          "lembrar_acontecimentos": "Lembrar do que aconteceu",
+          "entender_padroes": "Entender padrões ao longo do tempo",
+          "desabafar": "Desabafar",
+          "outro": "Outro motivo"
+        },
+        "texto_livre": {"max_caracteres": 200, "introducao": "Sobre o que o trouxe ao Equilibrium:"}
+      }
+    },
+    {
+      "id_campo": "momento_do_dia",
+      "chave_semantica": "onboarding.momento_do_dia",
+      "tipo": "opcao",
+      "tipo_memoria": "objetivo_contexto",
+      "obrigatorio": false,
+      "sensivel": false,
+      "ordem": 4,
+      "pergunta": "Em que momento do dia você costuma preferir registrar?",
+      "uso": "organizar o hábito do check-in",
+      "modelo_texto": "Costuma preferir registrar {valor}.",
+      "regras": {
+        "opcoes": ["manha", "tarde", "noite", "varia"],
+        "rotulos": {"manha": "de manhã", "tarde": "à tarde", "noite": "à noite", "varia": "em horários variados"},
+        "texto_livre": {"max_caracteres": 200, "introducao": "Sobre quando prefere registrar:"}
+      }
+    },
+    {
+      "id_campo": "rede_apoio",
+      "chave_semantica": "onboarding.rede_apoio",
+      "tipo": "lista",
+      "tipo_memoria": "pessoas_rede_apoio",
+      "obrigatorio": false,
+      "sensivel": false,
+      "ordem": 5,
+      "pergunta": "Quem são as pessoas com quem você pode contar? (ex.: \"Clara, minha irmã\")",
+      "uso": "recuperar quando a pessoa ou o tema de apoio for relevante",
+      "modelo_texto": "Pode contar com {valor}.",
+      "regras": {
+        "max_itens": 5,
+        "item_max_caracteres": 60,
+        "campos_item": ["nome_ou_apelido", "relacao"],
+        "item_obrigatorio": ["nome_ou_apelido"]
+      }
+    },
+    {
+      "id_campo": "assuntos_a_evitar",
+      "chave_semantica": "onboarding.assuntos_a_evitar",
+      "tipo": "texto",
+      "tipo_memoria": "limites_declarados",
+      "obrigatorio": false,
+      "sensivel": false,
+      "ordem": 6,
+      "pergunta": "Tem algum assunto que prefere que eu não puxe sozinho?",
+      "uso": "respeitar limites ao selecionar contexto e orientar o assistente",
+      "modelo_texto": "Prefere que o assistente não traga espontaneamente: {valor}.",
+      "regras": {"min_caracteres": 1, "max_caracteres": 300}
+    },
+    {
+      "id_campo": "areas_de_interesse",
+      "chave_semantica": "onboarding.areas_de_interesse",
+      "tipo": "multipla",
+      "tipo_memoria": "objetivo_contexto",
+      "obrigatorio": false,
+      "sensivel": false,
+      "ordem": 7,
+      "pergunta": "Quais áreas da vida você mais quer acompanhar?",
+      "uso": "alinhar o foco com as categorias dos Momentos",
+      "modelo_texto": "Quer acompanhar: {valor}.",
+      "regras": {
+        "opcoes": ["trabalho_estudos", "relacoes", "corpo_saude", "rotina_lazer", "outro"],
+        "rotulos": {
+          "trabalho_estudos": "Trabalho e estudos",
+          "relacoes": "Família e relacionamentos",
+          "corpo_saude": "Saúde e corpo",
+          "rotina_lazer": "Rotina e lazer",
+          "outro": "Outra área"
+        },
+        "texto_livre": {"max_caracteres": 200, "introducao": "Sobre as áreas que quer acompanhar:"}
+      }
+    },
+    {
+      "id_campo": "sono_recente",
+      "chave_semantica": "onboarding.sono_recente",
+      "tipo": "opcao",
+      "tipo_memoria": "objetivo_contexto",
+      "obrigatorio": false,
+      "sensivel": true,
+      "ordem": 8,
+      "pergunta": "Como tem sido o seu sono nas últimas semanas?",
+      "uso": "somente contexto declarado, com data; nunca gera alerta, nota, tendência, classificação nem entra em relatório ou triagem",
+      "modelo_texto": "Em {data}, declarou sobre o sono nas últimas semanas: {valor}.",
+      "regras": {
+        "opcoes": ["durmo_bem", "acordo_varias_vezes", "dificuldade_para_dormir"],
+        "rotulos": {
+          "durmo_bem": "Durmo bem",
+          "acordo_varias_vezes": "Acordo várias vezes",
+          "dificuldade_para_dormir": "Tenho dificuldade para dormir"
+        },
+        "texto_livre": {"max_caracteres": 200, "introducao": "Sobre o sono nas últimas semanas:"},
+        "flag": "ONBOARDING_PERGUNTA_SONO"
+      }
+    }
+  ]
+}

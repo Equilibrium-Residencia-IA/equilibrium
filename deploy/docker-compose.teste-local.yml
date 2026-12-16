@@ -1,0 +1,9 @@
+# Sobreposição só para ensaiar o compose do Dokploy na sua máquina: publica a API em 127.0.0.1:8000 e dispensa a
+# rede externa do Dokploy. Uso:
+#   docker compose -f deploy/docker-compose.dokploy.yml -f deploy/docker-compose.teste-local.yml up --build
+services:
+  api:
+    ports: ["127.0.0.1:8000:8000"]
+    networks: !override [interna]
+networks:
+  dokploy-network: !reset null

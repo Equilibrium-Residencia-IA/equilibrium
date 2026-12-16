@@ -1,0 +1,27 @@
+{
+  "politica": "desid-v1",
+  "casos": 17,
+  "recall": {
+    "CPF": 1.0,
+    "EMAIL": 1.0,
+    "LOCAL": 1.0,
+    "PESSOA": 0.8,
+    "TELEFONE": 1.0
+  },
+  "entidades": {
+    "CPF": 1,
+    "EMAIL": 1,
+    "LOCAL": 4,
+    "PESSOA": 10,
+    "TELEFONE": 2
+  },
+  "precisao": {
+    "CPF": 1.0,
+    "EMAIL": 1.0,
+    "LOCAL": 1.0,
+    "PESSOA": 1.0,
+    "TELEFONE": 1.0
+  },
+  "negativos_preservados": 1.0,
+  "recall_estruturados": 1.0
+}
