@@ -55,13 +55,20 @@ Listagens paginadas (`GET /v1/chat/ativo`, `GET /v1/chats/{id}/mensagens`, `GET 
 | Conta atual | `GET /v1/me` | — | `200` | `401` |
 
 - **Regras de validação:** `email` entre 3 e 254 caracteres (normalizado para minúsculas); `senha` entre **8 e 128 caracteres**.
-- **Resposta de `/cadastro`, `/login` e `/renovar`:**
+- **Resposta de `/cadastro` e `/login`:**
   ```json
   {
     "access_token": "eyJ...",
     "refresh_token": "...",
     "usuario_id": "uuid",
     "diario_id": "uuid"
+  }
+  ```
+- **Resposta de `/renovar`:**
+  ```json
+  {
+    "access_token": "eyJ...",
+    "refresh_token": "..."
   }
   ```
 - **Resposta de `GET /v1/me`:**
