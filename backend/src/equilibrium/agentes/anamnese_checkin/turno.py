@@ -29,6 +29,11 @@ from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededE
 from langchain_core.messages import AIMessage, HumanMessage
 
 from equilibrium.agentes.anamnese_checkin.assistente import Limites, criar_assistente
+from equilibrium.agentes.anamnese_checkin.checkin import (
+    avaliar_checklist,
+    limitar_uma_pergunta,
+    montar_diretriz_checkin,
+)
 from equilibrium.agentes.anamnese_checkin.ferramentas import (
     Coletor,
     ContextoAssistente,
@@ -183,7 +188,7 @@ class ServicoTurno:
 
         # 4. Contexto autorizado e 5. execução do agente.
         try:
-            falas, coletor, candidata = self._rodar_agente(ctx, mensagem, tuple(entrada.instrucoes))
+            falas, coletor, candidata, checklist = self._rodar_agente(ctx, mensagem, tuple(entrada.instrucoes))
         except _FalhaTecnica:
             return t.ResultadoTurno(estado=None, codigo="turno_falhou")
 
@@ -191,6 +196,8 @@ class ServicoTurno:
         if coletor.risco_sinalizado:
             confirmada = self._avaliar(lambda: self.triagem.avaliar_contexto(falas, mensagem))
             return _interrupcao("alerta" if confirmada == "alerta" else "indisponivel")
+
+        candidata = limitar_uma_pergunta(candidata, encerrar=checklist.encerrar)
 
         # 7. Guardrails de saída sobre a resposta candidata inteira.
         try:
@@ -205,7 +212,9 @@ class ServicoTurno:
                                     codigo="turno_em_reconciliacao")
         if falhou:
             return t.ResultadoTurno(estado=None, efeitos=tuple(efeitos), codigo="turno_falhou")
-        return t.ResultadoTurno(estado="respondido", resposta=texto, efeitos=tuple(efeitos))
+        return t.ResultadoTurno(
+            estado="respondido", resposta=texto, efeitos=tuple(efeitos), conversa_encerrada=checklist.encerrar
+        )
 
     def _rodar_agente(self, ctx: t.Contexto, mensagem: str, instrucoes: tuple[str, ...]):
         try:
@@ -217,11 +226,14 @@ class ServicoTurno:
 
         coletor = Coletor()
         minimizador = Minimizador() if self.minimizar else None
+        checklist = avaliar_checklist(historico, mensagem, memorias)
+        diretriz = montar_diretriz_checkin(checklist)
         contexto = ContextoAssistente(
             usuario_id=ctx.usuario_id, diario_id=ctx.diario_id, turno_id=ctx.turno_id or "",
             request_id=ctx.request_id, data_local=ctx.data_local, fala=mensagem,
             memorias=tuple(memorias), instrucoes=instrucoes, coletor=coletor,
             trechos=_trechos(mensagem) if minimizador else {}, minimizador=minimizador,
+            diretriz_checkin=diretriz,
             prazo=time.monotonic() + self.limites.prazo_turno_segundos,
         )
         entrada = [HumanMessage(m.texto) if m.papel == "usuario" else AIMessage(m.texto) for m in historico]
@@ -246,7 +258,7 @@ class ServicoTurno:
             # A resposta é validada no backend com os nomes do contexto autorizado.
             candidata = minimizador.resolver(candidata)
         falas = [m.texto for m in historico if m.papel == "usuario"]
-        return falas, coletor, candidata
+        return falas, coletor, candidata, checklist
 
     def _historico(self, ctx: t.Contexto) -> list[t.Mensagem]:
         """Últimas mensagens visíveis já validadas da conversa (limite configurável)."""
@@ -255,9 +267,11 @@ class ServicoTurno:
         return self.chat.ultimas_mensagens(ctx.conversa_id, self.limites.mensagens_recentes)
 
     def _memorias(self, ctx: t.Contexto) -> list[t.MemoriaPerfil]:
-        """Itens ativos do Perfil: prioritários primeiro, depois os mais recentes (§1)."""
+        """Itens ativos do Perfil: prioritários e onboarding primeiro, depois os mais recentes (§1)."""
         ativos = list(self.perfil.listar(ctx.usuario_id, "ativo"))
-        ativos.sort(key=lambda m: (not m.prioritario, -(m.atualizado_em or date.min).toordinal()))
+        ativos.sort(
+            key=lambda m: (not m.prioritario, m.origem != "onboarding", -(m.atualizado_em or date.min).toordinal())
+        )
         return ativos[: self.limites.memorias_perfil]
 
     # ------------------------------------------------------------------ efeitos

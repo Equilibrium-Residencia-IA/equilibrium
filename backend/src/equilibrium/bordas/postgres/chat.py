@@ -278,6 +278,7 @@ class ChatRepoPostgres:
         efeitos: tuple[t.Efeito, ...],
         codigo: t.CodigoTurno | None = None,
         mensagem_usuario: str | None = None,
+        encerrar_conversa: bool = False,
     ) -> bool:
         """Grava estado, código e recibo; num desfecho funcional, também o histórico visível.
 
@@ -285,7 +286,11 @@ class ChatRepoPostgres:
         conversa ainda estiver ativa (§3: verificar antes de gravar a resposta do turno).
         """
         recibo = json.dumps(
-            {"resposta": resposta, "efeitos": [asdict(efeito) for efeito in efeitos]},
+            {
+                "resposta": resposta,
+                "efeitos": [asdict(efeito) for efeito in efeitos],
+                "conversa_encerrada": encerrar_conversa,
+            },
             default=str,
         )
         with self._conexao_aberta() as conexao:
@@ -322,6 +327,12 @@ class ChatRepoPostgres:
                     [(conversa_id, turno_id, ordem + 1, "usuario", mensagem_usuario),
                      (conversa_id, turno_id, ordem + 2, "assistente", resposta)],
                 )
+                if encerrar_conversa:
+                    cur.execute(
+                        "UPDATE conversas SET estado = 'encerrada', encerramento = now()"
+                        " WHERE id = %s AND estado = 'ativa'",
+                        (conversa_id,),
+                    )
         return True
 
     def encerrar_turno_abandonado(self, turno_id: str) -> t.Turno | None:

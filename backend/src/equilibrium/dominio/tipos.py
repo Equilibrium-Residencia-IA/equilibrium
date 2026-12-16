@@ -89,6 +89,7 @@ class ResultadoTurno:
     efeitos: tuple[Efeito, ...] = ()
     codigo: CodigoTurno | None = None
     apoio_proximo_disponivel: bool = False
+    conversa_encerrada: bool = False
 
 
 # --- Ações de domínio ----------------------------------------------------

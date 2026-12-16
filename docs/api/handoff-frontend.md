@@ -108,6 +108,7 @@ Listagens paginadas (`GET /v1/chat/ativo`, `GET /v1/chats/{id}/mensagens`, `GET 
    {"conversa_esperada": null, "confirmar_exclusao": false}
    ```
    Retorna `200` com `ConversaResposta` (`{id, estado, inicio, encerramento}`).
+   - **Saudação inicial:** ao criar a conversa com `POST /v1/chat/ativo` e carregar via `GET /v1/chat/ativo`, a saudação inicial já abre direto no Step 1 personalizado com a `ocupacao` do perfil.
 3. **Trocar de conversa (encerrar a atual e iniciar nova):**
    Envie `POST /v1/chat/ativo` com `{"conversa_esperada": "<id_conversa_atual>", "confirmar_exclusao": true}`. Se `conversa_esperada` não bater com a conversa ativa no servidor, retorna `409`.
 
@@ -144,7 +145,8 @@ Listagens paginadas (`GET /v1/chat/ativo`, `GET /v1/chats/{id}/mensagens`, `GET 
         "desfazivel": true
       }
     ],
-    "apoio_proximo_disponivel": true
+    "apoio_proximo_disponivel": true,
+    "conversa_encerrada": false
   }
   ```
 - **O que o frontend precisa tratar no turno:**
@@ -154,6 +156,7 @@ Listagens paginadas (`GET /v1/chat/ativo`, `GET /v1/chats/{id}/mensagens`, `GET 
     - `503` (`turno_falhou`): erro temporário no processamento do turno; o usuário pode tentar novamente com nova chave.
   - **Efeitos colaterais (`efeitos`):** exiba cartões/chips discretos abaixo da resposta do assistente quando `efeitos` vier preenchido. Se `desfazivel === true`, mostre botão "Desfazer" chamando `POST /v1/acoes/{acao_id}/desfazer`.
   - **Botão de Apoio Próximo:** se `apoio_proximo_disponivel === true` (ou `estado === "interrompido_por_risco"`), habilite a opção para o usuário buscar locais de apoio próximo enviando `turno_id` para `POST /v1/apoio-proximo`.
+  - **Encerramento da conversa (`conversa_encerrada`):** quando `conversa_encerrada === true`, exiba a mensagem final, bloqueie novos envios naquela conversa e mostre o CTA **"Iniciar novo check-in"** (que chama `POST /v1/chat/ativo` seguido de `GET /v1/chat/ativo`).
 
 ---
 
@@ -226,28 +229,34 @@ Momentos são criados automaticamente pelo assistente nos turnos (não existe `P
 
 ---
 
-## 6. Perfil e Onboarding
+## 6. Perfil e Construção de perfil
 
-### 6.1 Onboarding (Formulário Versionado)
+### 6.1 Construção de perfil (Formulário `checkin-v1`)
 - **Carregar formulário e respostas atuais:** `GET /v1/perfil/onboarding` → `200`:
   ```json
   {
-    "versao_formulario": "v1",
+    "versao_formulario": "checkin-v1",
     "campos": [
-      {"campo_id": "c1", "chave_semantica": "...", "tipo": "texto | opcao | multipla | booleano", "regras": {}}
+      {"campo_id": "ocupacao", "chave_semantica": "ocupacao", "tipo": "opcao", "regras": {"rotulo": "...", "opcoes": ["..."]}},
+      {"campo_id": "lazer_bem_estar", "chave_semantica": "lazer_bem_estar", "tipo": "opcao", "regras": {"rotulo": "...", "opcoes": ["..."]}},
+      {"campo_id": "convivio_social", "chave_semantica": "convivio_social", "tipo": "opcao", "regras": {"rotulo": "...", "opcoes": ["..."]}},
+      {"campo_id": "sono_geral", "chave_semantica": "sono_geral", "tipo": "opcao", "regras": {"rotulo": "...", "opcoes": ["..."]}},
+      {"campo_id": "situacoes_desafiadoras", "chave_semantica": "situacoes_desafiadoras", "tipo": "texto", "regras": {"rotulo": "..."}}
     ],
     "respostas": {
-      "c1": {"memoria_id": "uuid", "valor": "...", "texto": "...", "revisao": 1, "estado": "ativo | arquivado"}
+      "ocupacao": {"memoria_id": "uuid", "valor": "...", "texto": "...", "revisao": 1, "estado": "ativo | arquivado"}
     }
   }
   ```
+  - Os 5 campos publicados em `checkin-v1` são `ocupacao` (`opcao`), `lazer_bem_estar` (`opcao`), `convivio_social` (`opcao`), `sono_geral` (`opcao`) e `situacoes_desafiadoras` (`texto`), com `regras.rotulo` e `regras.opcoes` (nos campos `opcao`).
+  - As respostas salvas viram memórias de perfil com `prioritario: true`.
 - **Salvar/atualizar respostas:** `PUT /v1/perfil/onboarding`
   - Body:
     ```json
     {
-      "versao_formulario": "v1",
+      "versao_formulario": "checkin-v1",
       "respostas": {
-        "c1": {"valor": "...", "revisao_esperada": 1}
+        "ocupacao": {"valor": "...", "revisao_esperada": 1}
       }
     }
     ```

@@ -89,6 +89,7 @@ class ContextoAssistente:
     minimizador: Minimizador | None = None
     prazo: float | None = None  # time.monotonic() limite do turno
     trechos: dict[str, str] = field(default_factory=dict)  # referencia_trecho -> trecho (texto tratado)
+    diretriz_checkin: str = ""
     coletor: Coletor = field(default_factory=Coletor)
 
 

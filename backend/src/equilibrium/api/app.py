@@ -119,7 +119,7 @@ def criar_app_producao() -> FastAPI:
 
         return ChatGroq(
             model=GROQ_MODELO,
-            temperature=0.6,
+            temperature=0.2,
             timeout=float(os.getenv("PRAZO_MODELO_SEGUNDOS", "30")),
             max_retries=int(os.getenv("TENTATIVAS_MODELO", "2")),
         )

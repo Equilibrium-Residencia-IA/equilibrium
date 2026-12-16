@@ -101,11 +101,11 @@ class FakeChatRepo:
         return turno
 
     def concluir_turno(self, turno_id, estado, resposta, efeitos, codigo=None,
-                       mensagem_usuario=None):
+                       mensagem_usuario=None, encerrar_conversa=False):
         atual = self.turnos[turno_id]
         self.turnos[turno_id] = replace(
             atual, estado=estado, codigo=codigo,
-            recibo={"resposta": resposta, "efeitos": list(efeitos)},
+            recibo={"resposta": resposta, "efeitos": list(efeitos), "conversa_encerrada": encerrar_conversa},
         )
         conversa = self.conversas.get(atual.conversa_id)
         if mensagem_usuario is None or estado is None or codigo is not None:
@@ -119,6 +119,10 @@ class FakeChatRepo:
                 id=f"msg_{len(self.mensagens) + 1}", conversa_id=atual.conversa_id, ordem=ordem,
                 papel=papel, texto=texto, turno_id=turno_id,
             ))
+        if encerrar_conversa:
+            self.conversas[atual.conversa_id] = replace(
+                conversa, estado="encerrada", encerramento=datetime.now(timezone.utc)
+            )
         return True
 
     def obter_turno(self, turno_id):
@@ -354,7 +358,7 @@ class FakeOnboardingRepo:
                         raise Conflito("memória não existe mais")
                     atual = t.MemoriaPerfil(id=f"mem_{len(self.perfil.memorias) + 1}", usuario_id=usuario_id,
                                             tipo=campo.tipo_memoria, texto=texto, origem="onboarding",
-                                            declarado_em=data, atualizado_em=data,
+                                            prioritario=True, declarado_em=data, atualizado_em=data,
                                             chave_semantica=campo.chave_semantica, versao_formulario=formulario.versao)
                 elif self.valores.get(atual.id) == r.valor and atual.texto == texto:
                     pass

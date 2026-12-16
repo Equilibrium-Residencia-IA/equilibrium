@@ -92,6 +92,7 @@ class ChatRepo(Protocol):
         efeitos: tuple[t.Efeito, ...],
         codigo: t.CodigoTurno | None = None,
         mensagem_usuario: str | None = None,
+        encerrar_conversa: bool = False,
     ) -> bool:
         """Grava o recibo. Com `mensagem_usuario` e um estado funcional, grava também a fala
         e a resposta entregue no histórico visível, se a conversa ainda estiver ativa.

@@ -34,7 +34,7 @@ _LOG = logging.getLogger("equilibrium.assistente")
 @dataclass(frozen=True)
 class Limites:
     mensagens_recentes: int = 12
-    memorias_perfil: int = 8
+    memorias_perfil: int = 20
     chamadas_modelo: int = 6
     chamadas_ferramenta: int = 8
     prazo_turno_segundos: float = 60.0  # do início do agente à última chamada ao modelo
@@ -53,7 +53,7 @@ def _prompt_do_turno(request: ModelRequest) -> str:
         # Perfil e fala também vão tratados; o modelo cita a fala pelas referências.
         memorias = tuple(replace(m, texto=ctx.minimizador.tratar(m.texto)) for m in ctx.memorias)
         trechos = {ref: ctx.minimizador.tratar(texto) for ref, texto in ctx.trechos.items()}
-    return montar_system_prompt(ctx.data_local, memorias, ctx.instrucoes, trechos)
+    return montar_system_prompt(ctx.data_local, memorias, ctx.instrucoes, trechos, ctx.diretriz_checkin)
 
 
 @wrap_model_call

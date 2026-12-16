@@ -23,6 +23,7 @@ class EnvioTurno:
     efeitos: Sequence[Any] = ()
     codigo: t.CodigoTurno | None = None
     apoio_proximo_disponivel: bool | None = None
+    conversa_encerrada: bool = False
 
 
 def _autorizar_conversa(repo: ChatRepo, usuario_id: str, conversa_id: str) -> None:
@@ -47,6 +48,7 @@ def _concluir(
         decisao.efeitos,
         codigo=decisao.codigo,
         mensagem_usuario=mensagem,
+        encerrar_conversa=decisao.conversa_encerrada,
     )
     if not gravado:
         vigente = repo.obter_turno(turno.id)
@@ -66,6 +68,7 @@ def _concluir(
         apoio_proximo_disponivel=(
             decisao.apoio_proximo_disponivel if decisao.estado == "interrompido_por_risco" else None
         ),
+        conversa_encerrada=decisao.conversa_encerrada,
     )
 
 
@@ -115,6 +118,7 @@ def _replay(
         resposta=recibo.get("resposta", ""),
         efeitos=efeitos,
         apoio_proximo_disponivel=True if turno.estado == "interrompido_por_risco" else None,
+        conversa_encerrada=bool(recibo.get("conversa_encerrada", False)),
     )
 
 

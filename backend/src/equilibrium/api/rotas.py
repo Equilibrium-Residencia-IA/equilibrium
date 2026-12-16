@@ -88,6 +88,7 @@ class TurnoResposta(BaseModel):
     efeitos: list[EfeitoResposta] = Field(default_factory=list)
     # Só em `interrompido_por_risco`: o cliente pode oferecer a busca de apoio próximo (§4).
     apoio_proximo_disponivel: bool | None = None
+    conversa_encerrada: bool = False
 
 
 # --- Serviço de turno (substituível) -------------------------------------
@@ -188,10 +189,12 @@ def substituir_chat(
 ) -> ConversaResposta:
     """Cria ou substitui a conversa ativa (conflito de estado → 409) já com saudação inicial."""
     nome: str | None = None
+    memorias: list[t.MemoriaPerfil] = []
     perfil_repo = getattr(request.app.state, "perfil_repo", None)
     if perfil_repo is not None:
         try:
-            for mem in perfil_repo.listar(contexto.usuario_id, estado="ativo"):
+            memorias = list(perfil_repo.listar(contexto.usuario_id, estado="ativo"))
+            for mem in memorias:
                 if mem.chave_semantica == "nome_preferencia" or mem.tipo == "nome":
                     nome = mem.texto
                     break
@@ -201,7 +204,7 @@ def substituir_chat(
         contexto.usuario_id,
         cast(str, corpo.conversa_esperada),
         corpo.confirmar_exclusao,
-        saudacao_inicial=montar_saudacao(nome),
+        saudacao_inicial=montar_saudacao(nome, memorias),
     )
     return ConversaResposta.model_validate(conversa)
 
@@ -247,4 +250,5 @@ def criar_turno(
         resposta=resultado.resposta,
         efeitos=[EfeitoResposta.model_validate(e) for e in resultado.efeitos],
         apoio_proximo_disponivel=resultado.apoio_proximo_disponivel,
+        conversa_encerrada=resultado.conversa_encerrada,
     )

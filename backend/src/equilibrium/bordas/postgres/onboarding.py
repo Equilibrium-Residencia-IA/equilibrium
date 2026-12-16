@@ -123,10 +123,10 @@ class OnboardingRepoPostgres:
                         # Havia revisão: o item foi excluído. Recadastrar exige ação explícita.
                         raise _conflito(f"{campo.campo_id}: memória não existe mais", "memoria_excluida")
                     linha = cur.execute(
-                        "INSERT INTO memorias_perfil (id, usuario_id, tipo, texto, origem, estado, declarado_em,"
-                        " atualizado_em, revisao, chave_semantica, versao_formulario, valor_onboarding,"
-                        " revisao_sincronizacao)"
-                        " VALUES (%s, %s, %s, %s, 'onboarding', 'ativo', %s, %s, 1, %s, %s, %s::jsonb, 1)"
+                        "INSERT INTO memorias_perfil (id, usuario_id, tipo, texto, origem, estado, prioritario,"
+                        " declarado_em, atualizado_em, revisao, chave_semantica, versao_formulario,"
+                        " valor_onboarding, revisao_sincronizacao)"
+                        " VALUES (%s, %s, %s, %s, 'onboarding', 'ativo', TRUE, %s, %s, 1, %s, %s, %s::jsonb, 1)"
                         " RETURNING id, revisao",
                         (uuid4(), usuario_id, campo.tipo_memoria, texto, data, data, campo.chave_semantica,
                          formulario.versao, json.dumps(resposta.valor)),
