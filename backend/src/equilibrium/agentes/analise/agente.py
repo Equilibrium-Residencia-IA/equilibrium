@@ -31,7 +31,7 @@ def gerar_observacoes(
         try:
             return str(modelo.invoke(prompt).content)
         except Exception as erro:  # noqa: BLE001
-            if type(erro).__name__ != "RateLimitError":
+            if type(erro).__name__ not in ("RateLimitError", "NotFoundError"):
                 raise
             _LOG.warning("relatorio.fallback_modelo modelo=%s", nome_modelo)
             ultimo_erro = erro

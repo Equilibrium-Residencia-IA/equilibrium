@@ -21,7 +21,7 @@ load_dotenv(PROJETO_DIR / ".env")
 # Modelo padrão da Groq para os agentes; sobrescrevível por GROQ_MODELO no ambiente.
 GROQ_MODELO = os.getenv("GROQ_MODELO", "openai/gpt-oss-120b")
 GROQ_MODELOS_FALLBACK = os.getenv(
-    "GROQ_MODELOS_FALLBACK", "llama-3.3-70b-versatile,llama-3.1-8b-instant"
+    "GROQ_MODELOS_FALLBACK", "openai/gpt-oss-20b,qwen/qwen3.8-27b"
 )
 
 
