@@ -82,10 +82,14 @@ class TestApi(unittest.TestCase):
         segunda = self._criar_conversa()
         self.assertNotEqual(primeira, segunda)
         self.assertEqual(self.repo.conversas[segunda].usuario_id, "u1")
+        msgs = TestClient(self.app).get("/v1/chat/ativo", headers=self.auth).json()["mensagens"]
+        self.assertEqual(len(msgs), 1)
+        self.assertEqual(msgs[0]["papel"], "assistente")
+        self.assertIn("Como foi o seu dia até agora?", msgs[0]["texto"])
 
     def test_substituir_com_conflito_retorna_409(self):
         class RepoEmConflito(FakeChatRepo):
-            def substituir(self, usuario_id, conversa_esperada, confirmar_exclusao):
+            def substituir(self, usuario_id, conversa_esperada, confirmar_exclusao, saudacao_inicial=None):
                 raise Conflito("Conversa esperada divergente")
 
         app = criar_app(repo=RepoEmConflito(), resolver=_resolver)

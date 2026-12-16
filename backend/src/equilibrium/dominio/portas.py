@@ -66,7 +66,11 @@ class ChatRepo(Protocol):
     def obter_ativa(self, usuario_id: str) -> t.Conversa | None: ...
 
     def substituir(
-        self, usuario_id: str, conversa_esperada: str, confirmar_exclusao: bool
+        self,
+        usuario_id: str,
+        conversa_esperada: str,
+        confirmar_exclusao: bool,
+        saudacao_inicial: str | None = None,
     ) -> t.Conversa: ...
 
     def listar_mensagens(self, conversa_id: str, cursor: str | None) -> t.Pagina[t.Mensagem]:

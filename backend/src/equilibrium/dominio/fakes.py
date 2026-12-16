@@ -52,12 +52,23 @@ class FakeChatRepo:
                 return c
         return None
 
-    def substituir(self, usuario_id, conversa_esperada, confirmar_exclusao):
+    def substituir(self, usuario_id, conversa_esperada, confirmar_exclusao, saudacao_inicial=None):
         ativa = self.obter_ativa(usuario_id)
         if ativa is not None:
             self.conversas[ativa.id] = replace(ativa, estado="encerrada")
         nova = t.Conversa(id=f"conv_{len(self.conversas) + 1}", usuario_id=usuario_id, estado="ativa")
         self.conversas[nova.id] = nova
+        if saudacao_inicial and saudacao_inicial.strip():
+            self.mensagens.append(
+                t.Mensagem(
+                    id=f"msg_{len(self.mensagens) + 1}",
+                    conversa_id=nova.id,
+                    ordem=1,
+                    papel="assistente",
+                    texto=saudacao_inicial.strip(),
+                    turno_id=None,
+                )
+            )
         return nova
 
     def listar_mensagens(self, conversa_id, cursor=None):

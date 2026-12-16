@@ -104,7 +104,11 @@ class ChatRepoPostgres:
         return _conversa(linha) if linha else None
 
     def substituir(
-        self, usuario_id: str, conversa_esperada: str, confirmar_exclusao: bool
+        self,
+        usuario_id: str,
+        conversa_esperada: str,
+        confirmar_exclusao: bool,
+        saudacao_inicial: str | None = None,
     ) -> t.Conversa:
         """Encerra a conversa ativa (exigindo confirmação) e cria uma nova."""
         with self._conexao_aberta() as conexao:
@@ -132,7 +136,14 @@ class ChatRepoPostgres:
                 )
                 linha = cur.fetchone()
                 assert linha is not None
-                return _conversa(linha)
+                conversa = _conversa(linha)
+                if saudacao_inicial and saudacao_inicial.strip():
+                    cur.execute(
+                        "INSERT INTO mensagens (conversa_id, turno_id, ordem, papel, texto)"
+                        " VALUES (%s, NULL, 1, 'assistente', %s)",
+                        (conversa.id, saudacao_inicial.strip()),
+                    )
+                return conversa
 
     def listar_mensagens(self, conversa_id: str, cursor: str | None) -> t.Pagina[t.Mensagem]:
         """Mensagens da conversa por `ordem`, com cursor da última devolvida."""

@@ -12,6 +12,7 @@ from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from equilibrium.agentes.anamnese_checkin.prompt import montar_saudacao
 from equilibrium.api.deps import ContextoDep, RepoDep
 from equilibrium.bordas.erros import NaoEncontrado
 from equilibrium.chat.turno import enviar_turno
@@ -183,10 +184,25 @@ def chat_ativo(contexto: ContextoDep, repo: RepoDep) -> ChatAtivoResposta:
 
 @router.post("/v1/chat/ativo", response_model=ConversaResposta)
 def substituir_chat(
-    corpo: SubstituirChatRequest, contexto: ContextoDep, repo: RepoDep
+    corpo: SubstituirChatRequest, request: Request, contexto: ContextoDep, repo: RepoDep
 ) -> ConversaResposta:
-    """Cria ou substitui a conversa ativa (conflito de estado → 409)."""
-    conversa = repo.substituir(contexto.usuario_id, cast(str, corpo.conversa_esperada), corpo.confirmar_exclusao)
+    """Cria ou substitui a conversa ativa (conflito de estado → 409) já com saudação inicial."""
+    nome: str | None = None
+    perfil_repo = getattr(request.app.state, "perfil_repo", None)
+    if perfil_repo is not None:
+        try:
+            for mem in perfil_repo.listar(contexto.usuario_id, estado="ativo"):
+                if mem.chave_semantica == "nome_preferencia" or mem.tipo == "nome":
+                    nome = mem.texto
+                    break
+        except Exception:  # noqa: BLE001
+            nome = None
+    conversa = repo.substituir(
+        contexto.usuario_id,
+        cast(str, corpo.conversa_esperada),
+        corpo.confirmar_exclusao,
+        saudacao_inicial=montar_saudacao(nome),
+    )
     return ConversaResposta.model_validate(conversa)
 
 
