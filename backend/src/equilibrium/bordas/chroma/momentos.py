@@ -286,7 +286,7 @@ class MomentoRepoChroma:
         with _lock_chroma(exclusivo=False):
             dados = self._colecao.get(
                 where=_filtro(diario_id, inicio, fim),
-                include=["metadatas"],
+                include=["metadatas", "documents"],
             )
         itens = [
             {
@@ -296,12 +296,21 @@ class MomentoRepoChroma:
                     if "data_do_acontecimento" in meta
                     else None
                 ),
+                "data_do_registro": (
+                    date.fromisoformat(str(meta["data_do_registro"]))
+                    if meta.get("data_do_registro")
+                    else None
+                ),
                 "categoria": meta["categoria"],
                 "envolve_conflito": meta["envolve_conflito"],
                 "emocoes": json.loads(str(meta["emocoes_json"])),
                 "estado_classificacao": meta["estado_classificacao"],
+                "resumo": resumo,
+                "trecho_original": meta.get("trecho_original"),
             }
-            for momento_id, meta in zip(dados["ids"], dados["metadatas"] or [])
+            for momento_id, resumo, meta in zip(
+                dados["ids"], dados["documents"] or [], dados["metadatas"] or []
+            )
         ]
         itens.sort(key=lambda item: (item["data_do_acontecimento"], item["id"]))
         return t.Pagina(itens=itens, proximo_cursor=None)

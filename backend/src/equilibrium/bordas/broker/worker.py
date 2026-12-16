@@ -7,7 +7,7 @@ grava o resultado condicionado ao token da tentativa.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 import psycopg
@@ -56,6 +56,7 @@ def processar_job(
     job_id: str,
     gerar_observacoes: Callable[[dict, dict], str | None] | None = None,
     acoes=None,
+    perfil_repo=None,
 ) -> None:
     """Processa um job de relatório já entregue pelo broker.
 
@@ -74,7 +75,23 @@ def processar_job(
     try:
         momentos, revisao = _ler(momento_repo, acoes, job)
         contagens, cobertura = _agregar(momentos)
-        observacoes, estado_sintese = _sintese(job, contagens, gerar_observacoes)
+        perfil_textos: list[str] = []
+        if perfil_repo is not None and job.get("usuario_id"):
+            ativos = perfil_repo.listar(job["usuario_id"], "ativo")
+            ativos.sort(
+                key=lambda m: (
+                    not m.prioritario,
+                    m.origem != "onboarding",
+                    -(m.atualizado_em or date.min).toordinal(),
+                )
+            )
+            perfil_textos = [m.texto for m in ativos[:10]]
+        job_sintese = {
+            **job,
+            "momentos": [m for m in momentos if m.get("data_do_acontecimento") is not None],
+            "perfil": perfil_textos,
+        }
+        observacoes, estado_sintese = _sintese(job_sintese, contagens, gerar_observacoes)
         relatorio = t.Relatorio(
             id=job.get("relatorio_id") or job_id,
             job_id=job_id,
@@ -158,11 +175,17 @@ def _agregar(momentos: list[dict]) -> tuple[dict[str, Any], dict[str, Any]]:
     Momentos sem dia do acontecimento ficam fora das contagens do intervalo e
     um mesmo Momento pode somar em mais de um rótulo.
     """
+    dias_semana = ("seg", "ter", "qua", "qui", "sex", "sab", "dom")
     contagens: dict[str, Any] = {
         "total": 0,
+        "dias_com_registro": 0,
         "categorias": {},
         "conflitos": 0,
         "rotulos": {},
+        "por_semana": {},
+        "por_dia_semana": {},
+        "emocoes_por_categoria": {},
+        "conflitos_por_categoria": {},
     }
     cobertura: dict[str, int] = {
         "total": 0,
@@ -170,25 +193,56 @@ def _agregar(momentos: list[dict]) -> tuple[dict[str, Any], dict[str, Any]]:
         "sem_rotulo": 0,
         "indisponivel": 0,
     }
+    datas_distintas: set[date] = set()
+    por_semana_raw: dict[str, dict[str, Any]] = {}
+    por_dia_semana_raw: dict[str, int] = {dia: 0 for dia in dias_semana}
 
     for momento in momentos:
-        if momento.get("data_do_acontecimento") is None:
+        raw_data = momento.get("data_do_acontecimento")
+        if raw_data is None:
             continue
+        data_acont = (
+            raw_data if isinstance(raw_data, date) else date.fromisoformat(str(raw_data))
+        )
+        datas_distintas.add(data_acont)
         contagens["total"] += 1
         cobertura["total"] += 1
+
+        iso_ano, iso_semana, iso_dia = data_acont.isocalendar()
+        chave_semana = f"{iso_ano}-W{iso_semana:02d}"
+        semana = por_semana_raw.setdefault(
+            chave_semana, {"total": 0, "conflitos": 0, "rotulos": {}}
+        )
+        semana["total"] += 1
+        chave_dia = dias_semana[iso_dia - 1]
+        por_dia_semana_raw[chave_dia] += 1
 
         categoria = momento.get("categoria")
         if categoria is not None:
             contagens["categorias"][categoria] = contagens["categorias"].get(categoria, 0) + 1
         if momento.get("envolve_conflito"):
             contagens["conflitos"] += 1
+            semana["conflitos"] += 1
+            if categoria is not None:
+                contagens["conflitos_por_categoria"][categoria] = (
+                    contagens["conflitos_por_categoria"].get(categoria, 0) + 1
+                )
         for emocao in momento.get("emocoes") or []:
             rotulo = emocao.get("rotulo")
             if rotulo is not None:
                 contagens["rotulos"][rotulo] = contagens["rotulos"].get(rotulo, 0) + 1
+                semana["rotulos"][rotulo] = semana["rotulos"].get(rotulo, 0) + 1
+                if categoria is not None:
+                    emocoes_cat = contagens["emocoes_por_categoria"].setdefault(categoria, {})
+                    emocoes_cat[rotulo] = emocoes_cat.get(rotulo, 0) + 1
 
         estado = momento.get("estado_classificacao")
         if estado in cobertura:
             cobertura[estado] += 1
 
+    contagens["dias_com_registro"] = len(datas_distintas)
+    contagens["por_semana"] = {k: por_semana_raw[k] for k in sorted(por_semana_raw)}
+    contagens["por_dia_semana"] = {
+        dia: total for dia, total in por_dia_semana_raw.items() if total > 0
+    }
     return contagens, cobertura

@@ -147,8 +147,11 @@ class JobRepoPostgres:
         with self._conexao_aberta() as conexao:
             with conexao.cursor(row_factory=dict_row) as cur:
                 linha = cur.execute(
-                    "SELECT relatorio_id, diario_id, inicio, fim, sintese, estado"
-                    " FROM jobs_relatorio WHERE id = %s",
+                    "SELECT j.relatorio_id, j.diario_id, j.inicio, j.fim, j.sintese, j.estado,"
+                    " d.usuario_id"
+                    " FROM jobs_relatorio j"
+                    " LEFT JOIN diarios d ON d.id = j.diario_id"
+                    " WHERE j.id = %s",
                     (job_id,),
                 ).fetchone()
         if linha is None:
@@ -156,6 +159,7 @@ class JobRepoPostgres:
         return {
             "relatorio_id": linha["relatorio_id"],
             "diario_id": str(linha["diario_id"]),
+            "usuario_id": str(linha["usuario_id"]) if linha["usuario_id"] else None,
             "inicio": linha["inicio"],
             "fim": linha["fim"],
             "sintese": linha["sintese"],

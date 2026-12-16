@@ -28,6 +28,7 @@ from equilibrium.bordas.broker.worker import (  # noqa: E402
 )
 from equilibrium.momentos.fabrica import criar_momento_repo  # noqa: E402
 from equilibrium.bordas.postgres.acoes import AcaoRepoPostgres  # noqa: E402
+from equilibrium.bordas.postgres.perfil import PerfilRepoPostgres  # noqa: E402
 from equilibrium.bordas.logs import configurar_logger, evento  # noqa: E402
 from equilibrium.bordas.postgres.relatorios import JobRepoPostgres  # noqa: E402
 
@@ -111,6 +112,7 @@ def main() -> None:
     job_repo = JobRepoPostgres()
     momento_repo = criar_momento_repo()
     acoes = AcaoRepoPostgres()
+    perfil_repo = PerfilRepoPostgres()
 
     threading.Thread(
         target=_publicador, args=(job_repo,), name="publicador", daemon=True
@@ -126,6 +128,7 @@ def main() -> None:
                 job_repo, momento_repo, job_id,
                 gerar_observacoes=gerar_observacoes_do_job,
                 acoes=acoes,
+                perfil_repo=perfil_repo,
             )
         )
     except KeyboardInterrupt:

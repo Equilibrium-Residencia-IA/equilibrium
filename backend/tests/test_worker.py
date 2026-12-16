@@ -254,14 +254,15 @@ class TestSinteseRelatorio(unittest.TestCase):
         self.assertEqual(relatorio.observacoes, "- Alegria foi registrada em um Momento.")
         gerar.assert_called_once()
         prompt, = gerar.call_args.args
-        self.assertEqual(json.loads(prompt.split("Dados agregados:\n")[1]), {
-            "periodo_inicio": "2026-01-01",
-            "periodo_fim": "2026-01-31",
-            "total_momentos": 1,
-            "frequencia_categorias": {"trabalho_estudos": 1},
-            "frequencia_rotulos": {"joy": 1},
-            "total_conflitos": 0,
-        })
+        payload = json.loads(prompt.split("Dados agregados:\n")[1])
+        self.assertEqual(payload["periodo_inicio"], "2026-01-01")
+        self.assertEqual(payload["periodo_fim"], "2026-01-31")
+        self.assertEqual(payload["total_momentos"], 1)
+        self.assertEqual(payload["frequencia_categorias"], {"trabalho_estudos": 1})
+        self.assertEqual(payload["frequencia_rotulos"], {"joy": 1})
+        self.assertEqual(payload["total_conflitos"], 0)
+        self.assertEqual(payload["dias_com_registro"], 1)
+        self.assertEqual(len(payload["momentos"]), 1)
         self.assertEqual(gerar.call_args.kwargs, {"timeout": 20.0, "max_retries": 0})
 
     @patch.dict("os.environ", {"HABILITAR_GROQ": "0"})

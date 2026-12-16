@@ -20,13 +20,13 @@ PROMPT_RELATORIO = """Você é o Analista de um diário de emoções. O relatór
 ao longo do tempo e serve apenas como informação para conversa com um profissional de saúde.
 
 Regras:
-- Use somente os dados agregados fornecidos.
+- Use somente os dados fornecidos (agregados, evolução semanal e por dia da semana, cruzamentos de emoções/conflitos por categoria, momentos recentes com resumo/trecho_original/datas/emoções e perfil quando presente).
 - Não faça diagnóstico e não use nomes de transtornos ou condições.
 - Não diga que o usuário "tem", "sofre de" ou "apresenta" uma condição.
 - Apresente tendências como observações, sem certeza excessiva.
 - Diferencie frequência registrada de intensidade ou sofrimento real.
-- Mencione conflitos apenas como contexto agregado.
-- Texto curto, em português, em tópicos, no máximo 150 palavras.
+- Mencione conflitos e relatos específicos apenas como contexto factual do diário.
+- Texto curto, em português, em tópicos, no máximo 220 palavras.
 - Devolva apenas as observações."""
 
 

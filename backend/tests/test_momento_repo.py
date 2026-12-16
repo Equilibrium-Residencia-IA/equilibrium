@@ -209,14 +209,17 @@ class TestMomentoRepoChroma(unittest.TestCase):
             {
                 "id",
                 "data_do_acontecimento",
+                "data_do_registro",
                 "categoria",
                 "envolve_conflito",
                 "emocoes",
                 "estado_classificacao",
+                "resumo",
+                "trecho_original",
             },
         )
-        self.assertNotIn("resumo", item)
-        self.assertNotIn("trecho_original", item)
+        self.assertIn("resumo", item)
+        self.assertIn("trecho_original", item)
         self.assertNotIn("embedding", item)
         self.assertEqual(item["id"], "fev")
         self.assertEqual(item["data_do_acontecimento"], date(2026, 2, 5))

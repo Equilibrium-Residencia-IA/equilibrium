@@ -355,8 +355,9 @@ class MomentoRepoPostgres:
             with conn.cursor(row_factory=dict_row) as cur:
                 cur.execute(
                     """
-                    SELECT id, data_do_acontecimento, categoria, envolve_conflito,
-                           emocoes, estado_classificacao
+                    SELECT id, data_do_acontecimento, data_do_registro, categoria,
+                           envolve_conflito, emocoes, estado_classificacao,
+                           resumo, trecho_original
                     FROM momentos
                     WHERE diario_id = %s
                       AND data_do_acontecimento >= %s
@@ -370,10 +371,13 @@ class MomentoRepoPostgres:
             {
                 "id": str(linha["id"]),
                 "data_do_acontecimento": linha["data_do_acontecimento"],
+                "data_do_registro": linha["data_do_registro"],
                 "categoria": linha["categoria"],
                 "envolve_conflito": bool(linha["envolve_conflito"]),
                 "emocoes": list(linha["emocoes"] or []),
                 "estado_classificacao": linha["estado_classificacao"],
+                "resumo": linha["resumo"],
+                "trecho_original": linha["trecho_original"],
             }
             for linha in linhas
         ]
