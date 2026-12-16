@@ -273,7 +273,7 @@ class ServicoTurno:
                 saida = {"messages": []}
                 break
             except Exception as erro:  # noqa: BLE001
-                if type(erro).__name__ in ("RateLimitError", "NotFoundError") and indice + 1 < len(candidatos):
+                if type(erro).__name__ in ("RateLimitError", "NotFoundError", "APITimeoutError") and indice + 1 < len(candidatos):
                     _LOG.warning("turno=%s fallback_modelo=%d", ctx.turno_id, indice + 1)
                     continue
                 _LOG.warning("turno=%s agente_falhou=%s", ctx.turno_id, type(erro).__name__)

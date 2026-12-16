@@ -112,7 +112,7 @@ def criar_app_producao() -> FastAPI:
     from equilibrium.jev.adaptadores import ClassificacaoJEV, TriagemJEV, classificacao_jev_padrao
     from equilibrium.momentos.fabrica import criar_escrita_momentos, criar_momento_repo
 
-    def _criar_modelo(nome_modelo: str):
+    def _criar_modelo(nome_modelo: str, max_retries: int):
         if not provedor_habilitado("groq"):
             raise RuntimeError("Envio ao Groq não habilitado neste ambiente")
         from langchain_groq import ChatGroq
@@ -121,10 +121,11 @@ def criar_app_producao() -> FastAPI:
             model=nome_modelo,
             temperature=0.2,
             timeout=float(os.getenv("PRAZO_MODELO_SEGUNDOS", "30")),
-            max_retries=int(os.getenv("TENTATIVAS_MODELO", "2")),
+            max_retries=max_retries,
         )
 
     modelos = modelos_groq()
+    tentativas_ultimo = int(os.getenv("TENTATIVAS_MODELO", "1"))
 
     jev = provedor_habilitado("jev")
     triagem = TriagemJEV() if jev else TriagemJEV(classificar=lambda _texto: None)
@@ -149,8 +150,11 @@ def criar_app_producao() -> FastAPI:
     servico = ServicoTurno(
         chat=chat, acoes=acoes, momentos=momentos, perfil=perfil, triagem=triagem,
         classificacao=classificacao, referencias=referencias,
-        modelo=lambda: _criar_modelo(modelos[0]),
-        modelos_fallback=[lambda m=m: _criar_modelo(m) for m in modelos[1:]],
+        modelo=lambda: _criar_modelo(modelos[0], 0 if len(modelos) > 1 else tentativas_ultimo),
+        modelos_fallback=[
+            (lambda m=m, r=(tentativas_ultimo if i == len(modelos) - 1 else 0): _criar_modelo(m, r))
+            for i, m in enumerate(modelos[1:], start=1)
+        ],
         limites=Limites(prazo_turno_segundos=float(os.getenv("PRAZO_TURNO_SEGUNDOS", "60"))),
         minimizar=os.getenv("MINIMIZAR_GROQ", "0") == "1",
         transacao_perfil=transacao_perfil,
