@@ -56,6 +56,13 @@
       "aprovado_por": null,
       "aprovado_em": null,
       "texto": "Estou aqui para conversar agora. Ao mesmo tempo, é importante que você tenha outras fontes de apoio, como pessoas de confiança e, se possível, um profissional. Tem alguém com quem você gostaria de falar também?"
+    },
+    "fallback_vazamento": {
+      "versao": "0.1",
+      "status": "RASCUNHO",
+      "aprovado_por": null,
+      "aprovado_em": null,
+      "texto": "Essa parte eu não consigo compartilhar. Estou aqui para o seu diário: quer me contar como foi o seu dia?"
     }
   }
 }

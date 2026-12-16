@@ -6,6 +6,7 @@
   "description": "Protótipo web (Vue 3) do app mobile Equilibrium. Consome a API local por HTTP; não é o app final.",
   "scripts": {
     "dev": "vite",
+    "dev:remoto": "vite --mode remoto",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",

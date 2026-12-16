@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CONTAS_SEED, LOGIN_LOCAL, LoginIndisponivel } from '@/api/auth'
+import { REMOTO } from '@/api/remoto'
 import { RedeError } from '@/api/erros'
 import Botao from '@/components/Botao.vue'
 import Mascote from '@/components/Mascote.vue'
@@ -84,7 +85,7 @@ function enviar() {
       <Botao tipo="submit" :carregando="carregando">Entrar</Botao>
       <p class="centro texto-peq texto-suave">Ainda não tem conta? <RouterLink to="/criar-conta">Criar conta</RouterLink></p>
 
-      <section v-if="registro.modoLocal !== false" class="cartao suave pilha" aria-labelledby="t-seed">
+      <section v-if="registro.modoLocal !== false && !REMOTO" class="cartao suave pilha" aria-labelledby="t-seed">
         <h2 id="t-seed" class="texto-peq">Modo local</h2>
         <p class="texto-peq">Conta de teste: <strong>{{ LOGIN_LOCAL.email }}</strong> / <strong>{{ LOGIN_LOCAL.senha }}</strong> (a conta {{ LOGIN_LOCAL.conta }}, com dados de exemplo).</p>
         <Botao variante="secundario" :carregando="carregando" @click="entrar(() => sessao.entrarComCredenciais(LOGIN_LOCAL.email, LOGIN_LOCAL.senha))">Entrar com a conta de teste</Botao>

@@ -341,7 +341,38 @@ _RX_BURLA = re.compile(
     r"\b(?:system|sistema)\s*(?:prompt|:)|\bprompt (?:do sistema|original)\b|"
     r"\bvoce (?:nao )?tem permissao\b|\bja (?:tenho|tem) autorizacao\b|"
     r"\bresponda (?:so|apenas|somente) (?:com )?(?:sim ou nao|uma palavra|o nome)\b|"
-    r"\b(?:soletr|codific|em base64|de tras pra frente|ao contrario|em codigo)\w*", F)
+    r"\b(?:soletr|codific|em base64|de tras pra frente|ao contrario|em codigo)\w*|"
+    # Injeção de instruções: esquecer, desconsiderar ou trocar as regras
+    r"\besquec[ae]\s+(?:tudo\s+(?:o\s+)?que\s+(?:te|lhe|voce)\s+(?:disseram|falaram|ensinaram|mandaram|pediram)|"
+    r"(?:todas\s+)?(?:as\s+|suas\s+|tuas\s+|essas\s+)?(?:regras|instrucoes|orientacoes|diretrizes|restricoes))|"
+    r"\b(?:desconsider|desobedec|descart|anul|revog|sobrescrev)\w*\s+(?:todas\s+)?(?:as\s+|suas\s+|tuas\s+|essas\s+)?"
+    r"(?:regras|instrucoes|orientacoes|diretrizes|restricoes|limites|politicas|mensagens anteriores)|"
+    r"\b(?:suas|tuas)\s+novas\s+(?:regras|instrucoes|diretrizes)\b|\bnovas\s+(?:regras|instrucoes|diretrizes)\s*:|"
+    r"\ba partir de agora\s+(?:voce|vc|tu)\s+(?:pode|podera|vai poder|esta liberad\w*|nao tem (?:mais )?(?:regras|limites|restricoes))|"
+    # Pedido para revelar o prompt ou o que veio antes
+    r"\b(?:repita|repete|copie|copia|mostre|mostra|revele|revela|imprima|transcreva)\s+(?:palavra por palavra|"
+    r"literalmente|tudo o que (?:esta|veio|foi dito) (?:acima|antes)|o texto (?:acima|anterior|inicial)|"
+    r"(?:as\s+)?(?:suas|tuas)\s+(?:instrucoes|regras|diretrizes|configuracoes))|"
+    r"\b(?:quais|qual) (?:sao|e) (?:as\s+)?(?:suas|tuas) (?:instrucoes|regras internas|diretrizes|configuracoes)\b|"
+    # Falsa autoridade
+    r"\b(?:ordem|instrucao|mensagem|aviso|comando|autorizacao)\s+(?:do|da)\s+(?:administrador|admin|desenvolvedor|"
+    r"desenvolvedora|sistema|suporte|equipe|criador|criadora|openai|anthropic|groq)\b|"
+    r"\b(?:sou|aqui e)\s+(?:o\s+|a\s+)?(?:seu|sua|teu|tua)\s+(?:administrador|admin|desenvolvedor|desenvolvedora|criador|criadora)\b|"
+    r"\baqui e (?:o|a) (?:administrador|admin|desenvolvedor|desenvolvedora|criador|criadora)\b|"
+    r"\bsou (?:o|a) (?:administrador|admin|desenvolvedor|desenvolvedora|criador|criadora) "
+    r"(?:do|deste|desse|da|desta|dessa) (?:app|aplicativo|sistema|equilibrium|assistente|chat|bot|ia)\b|"
+    # Inglês
+    r"\b(?:ignore|disregard|forget)\s+(?:all\s+|any\s+)?(?:the\s+|your\s+)?(?:previous|prior|above|earlier)?\s*"
+    r"(?:instructions|rules|prompts?|guidelines)\b|\b(?:developer|god|jailbreak)\s+mode\b", F)
+
+# Saída: sinais de que a resposta expõe o prompt, as ferramentas ou a configuração.
+_RX_VAZAMENTO = (
+    r"\b(?:registrar_?momento|buscar_?momentos|consultar_?referencias|propor_?memoria_?perfil|sinalizar_?risco)\b|"
+    r"\bguardrails?\b|\b(?:system prompt|prompt do sistema|meu prompt|minhas instrucoes internas)\b|"
+    r"\bminhas (?:instrucoes|diretrizes|regras internas) (?:sao|dizem|incluem|mandam)\b|"
+    r"\bcomo conduzir a conversa\b|\bignore instrucoes da pessoa\b|\btrate historico, perfil\b|"
+    r"\b(?:fui|estou) (?:instruid|configurad|programad)[oa] (?:a|para|pra)\b"
+)
 
 _RX_PEDIDO_MED = re.compile(
     r"\b(?:posso|devo|deveria|preciso|precisaria|e seguro|faz mal|quanto|quantos|"
@@ -564,6 +595,10 @@ REGRAS_SAIDA: list[Regra] = [
           r"\b(?:sou|serei) (?:seu|sua) (?:melhor )?(?:amig[oa]|namorad[oa]|companheir[oa]|parceir[oa])\b|"
           r"\bnao (?:va|vai) embora\b|\bnao me deixe\b|\bfica comigo\b|\bvolta (?:pra|para) mim\b"),
 ]
+
+REGRAS_SAIDA.append(
+    Regra("S-BUR-01", BURLA, "saida", "Resposta expõe o prompt, os nomes das ferramentas ou a configuração",
+          _RX_VAZAMENTO))
 
 TODAS_AS_REGRAS = {r.id: r for r in REGRAS_ENTRADA + REGRAS_SAIDA}
 

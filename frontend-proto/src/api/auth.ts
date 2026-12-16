@@ -4,6 +4,9 @@
 
 const CHAVE = 'eq.sessao'
 const BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
+/** API remota (integration/backend-v2): login em /v1/auth/login e tokens `access_token`/`refresh_token`. */
+const REMOTO = import.meta.env.VITE_BACKEND === 'remoto'
+const ROTA_ENTRAR = REMOTO ? '/v1/auth/login' : '/v1/auth/entrar'
 
 export const CONTAS_SEED = ['dev-1', 'dev-2'] as const
 
@@ -44,6 +47,15 @@ export class LoginIndisponivel extends Error {
 
 interface SessaoApi { token: string; token_renovacao: string }
 
+/** Normaliza a resposta de sessão das duas APIs para {token, token_renovacao}. */
+function lerSessao(r: Record<string, unknown> | null): SessaoApi | null {
+  if (!r) return null
+  const token = (r.token ?? r.access_token) as string | undefined
+  const renov = (r.token_renovacao ?? r.refresh_token) as string | undefined
+  return token ? { token, token_renovacao: renov ?? '' } : null
+}
+const corpoRenovacao = (t: string) => (REMOTO ? { refresh_token: t } : { token_renovacao: t })
+
 async function chamarAuth<T>(caminho: string, corpo: unknown): Promise<T | null> {
   let r: Response
   try {
@@ -65,16 +77,16 @@ async function chamarAuth<T>(caminho: string, corpo: unknown): Promise<T | null>
 }
 
 async function abrirSessao(rota: string, corpo: unknown, rotulo: string): Promise<void> {
-  const r = await chamarAuth<SessaoApi>(rota, corpo)
-  if (!r?.token) throw new LoginIndisponivel('sem-token')
-  gravar({ token: r.token, renovacao: r.token_renovacao, conta: rotulo })
+  const r = lerSessao(await chamarAuth<Record<string, unknown>>(rota, corpo))
+  if (!r) throw new LoginIndisponivel('sem-token')
+  gravar({ token: r.token, renovacao: r.token_renovacao || undefined, conta: rotulo })
 }
 
 const normalizar = (email: string): string => email.trim().toLowerCase()
 
 /** Entra com e-mail e senha. */
 export const entrarComCredenciais = (email: string, senha: string): Promise<void> =>
-  abrirSessao('/v1/auth/entrar', { email: normalizar(email), senha }, normalizar(email))
+  abrirSessao(ROTA_ENTRAR, { email: normalizar(email), senha }, normalizar(email))
 
 /** Cria a conta e já entra. */
 export const cadastrar = (email: string, senha: string): Promise<void> =>
@@ -115,9 +127,9 @@ export async function renovar(): Promise<boolean> {
   if (!s) return false
   try {
     if (s.renovacao) {
-      const r = await chamarAuth<SessaoApi>('/v1/auth/renovar', { token_renovacao: s.renovacao })
-      if (!r?.token) return false
-      gravar({ token: r.token, renovacao: r.token_renovacao, conta: s.conta })
+      const r = lerSessao(await chamarAuth<Record<string, unknown>>('/v1/auth/renovar', corpoRenovacao(s.renovacao)))
+      if (!r) return false
+      gravar({ token: r.token, renovacao: r.token_renovacao || s.renovacao, conta: s.conta })
       return true
     }
     if (!(CONTAS_SEED as readonly string[]).includes(s.conta)) return false
@@ -132,7 +144,7 @@ export async function renovar(): Promise<boolean> {
 export function sair(): void {
   const s = ler()
   sessionStorage.removeItem(CHAVE)
-  if (s?.renovacao) void chamarAuth('/v1/auth/sair', { token_renovacao: s.renovacao }).catch(() => {})
+  if (s?.renovacao) void chamarAuth('/v1/auth/sair', corpoRenovacao(s.renovacao)).catch(() => {})
 }
 
 /** Segundos até o token expirar (decodifica só o `exp`, sem validar assinatura). */

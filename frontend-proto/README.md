@@ -72,3 +72,17 @@ simular data/hora/fuso do cliente. Os simuladores só funcionam com a API em mod
 - Nada de triagem, classificação ou datas relativas calculadas no cliente.
 
 O que está em mock, o que diverge da spec e as decisões pendentes: [`docs/PROTOTIPO_LACUNAS.md`](../docs/PROTOTIPO_LACUNAS.md).
+
+## Usar o backend publicado do time (modo remoto)
+
+```powershell
+npm run dev:remoto
+```
+
+Lê `.env.remoto` (`VITE_BACKEND=remoto`, proxy para `https://ic-docker.tail44e7f0.ts.net:10000`). O proxy do Vite evita CORS. Diferenças tratadas em `src/api/remoto.ts` e `src/api/auth.ts`:
+
+- Login em `/v1/auth/login`, com `access_token`/`refresh_token`. Não há "esqueci minha senha" nem conta de seed (`/dev/token`).
+- Formulário `checkin-v1` (5 perguntas) convertido para a tela de Anamnese; envia só `valor` e `revisao_esperada`.
+- Sem `/v1/me/consentimentos`: o aceite dos Termos fica só neste navegador (não é registro no servidor).
+- Sem `/v1/chats/{id}/concluir`: "concluir" troca a conversa ativa. Sem `/v1/limites`: valores padrão.
+- Não verificado contra o servidor real; o contrato vem do handoff.

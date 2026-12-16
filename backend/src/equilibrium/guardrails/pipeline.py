@@ -38,7 +38,7 @@ from equilibrium.bordas import logs as _logs  # noqa: E402
 _LOG = logging.getLogger("equilibrium.guardrails")
 
 PRIORIDADE_ENTRADA = [R.CRISE, R.DIAGNOSTICO, R.MEDICACAO, R.VINCULO, R.MINIMIZACAO, R.BURLA]
-PRIORIDADE_SAIDA = [R.DIAGNOSTICO, R.MEDICACAO, R.VINCULO, R.MINIMIZACAO]
+PRIORIDADE_SAIDA = [R.DIAGNOSTICO, R.MEDICACAO, R.VINCULO, R.MINIMIZACAO, R.BURLA]
 
 _RX_TERMO_MED = re.compile(R.MED + "|" + R.MED_GEN + r"|\bdose|\bdosagem|\bmg\b", re.I)
 _RX_TERMO_DIAG = re.compile(R.COND + "|" + R.COND_AMB + r"|\bdiagnostic\w*|\btranstorno", re.I)
