@@ -452,7 +452,7 @@ class TestPromptEDatas(unittest.TestCase):
     def test_prompt_versionado_com_contexto_de_dados(self):
         texto = montar_system_prompt(HOJE, [])
         self.assertEqual(PROMPT_ID, "assistente-diario-v3")
-        self.assertTrue(texto.startswith("Você é o Assistente do Diário do Equilibrium."))
+        self.assertTrue(texto.startswith("Você é o Assistente do Diário do Equilibrium:"))
         self.assertIn("Data local do turno: 2026-12-10", texto)
         self.assertIn("indisponível", montar_system_prompt(None, []))
 
