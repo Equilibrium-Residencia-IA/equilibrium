@@ -237,18 +237,19 @@ Momentos são criados automaticamente pelo assistente nos turnos (não existe `P
   {
     "versao_formulario": "checkin-v1",
     "campos": [
-      {"campo_id": "ocupacao", "chave_semantica": "ocupacao", "tipo": "opcao", "regras": {"rotulo": "...", "opcoes": ["..."]}},
-      {"campo_id": "lazer_bem_estar", "chave_semantica": "lazer_bem_estar", "tipo": "opcao", "regras": {"rotulo": "...", "opcoes": ["..."]}},
-      {"campo_id": "convivio_social", "chave_semantica": "convivio_social", "tipo": "opcao", "regras": {"rotulo": "...", "opcoes": ["..."]}},
-      {"campo_id": "sono_geral", "chave_semantica": "sono_geral", "tipo": "opcao", "regras": {"rotulo": "...", "opcoes": ["..."]}},
-      {"campo_id": "situacoes_desafiadoras", "chave_semantica": "situacoes_desafiadoras", "tipo": "texto", "regras": {"rotulo": "..."}}
+      {"campo_id": "ocupacao", "chave_semantica": "ocupacao", "tipo": "opcao", "regras": {"obrigatorio": false, "rotulo": "Qual é sua principal ocupação hoje?", "opcoes": ["Trabalho", "Faculdade / Estudos", "Trabalho e faculdade", "Outra atividade cotidiana"]}},
+      {"campo_id": "lazer_bem_estar", "chave_semantica": "lazer_bem_estar", "tipo": "texto", "regras": {"obrigatorio": false, "max_caracteres": 200, "rotulo": "O que você gosta de fazer no tempo livre ou que costuma fazer você se sentir bem (atividade física, leitura, etc.)?"}},
+      {"campo_id": "convivio_social", "chave_semantica": "convivio_social", "tipo": "texto", "regras": {"obrigatorio": false, "max_caracteres": 200, "rotulo": "Com quem você costuma interagir no dia a dia (colegas de trabalho, faculdade, familiares ou amigos) e com que frequência?"}},
+      {"campo_id": "sono_geral", "chave_semantica": "sono_geral", "tipo": "opcao", "regras": {"obrigatorio": false, "rotulo": "Geralmente, como é a qualidade do seu sono?", "opcoes": ["Péssima", "Ruim", "Mediana", "Boa", "Ótima"]}},
+      {"campo_id": "situacoes_desafiadoras", "chave_semantica": "situacoes_desafiadoras", "tipo": "texto", "regras": {"obrigatorio": false, "max_caracteres": 200, "rotulo": "Existe alguma situação da sua rotina que costuma gerar preocupação, estresse ou cansaço emocional?"}}
     ],
     "respostas": {
       "ocupacao": {"memoria_id": "uuid", "valor": "...", "texto": "...", "revisao": 1, "estado": "ativo | arquivado"}
     }
   }
   ```
-  - Os 5 campos publicados em `checkin-v1` são `ocupacao` (`opcao`), `lazer_bem_estar` (`opcao`), `convivio_social` (`opcao`), `sono_geral` (`opcao`) e `situacoes_desafiadoras` (`texto`), com `regras.rotulo` e `regras.opcoes` (nos campos `opcao`).
+  - Os 5 campos publicados em `checkin-v1` são `ocupacao` (`opcao`), `lazer_bem_estar` (`texto`), `convivio_social` (`texto`), `sono_geral` (`opcao`) e `situacoes_desafiadoras` (`texto`), todos opcionais (`obrigatorio: false`) com `regras.rotulo` e `regras.opcoes` (nos campos `opcao`).
+  - Na interface do usuário, o fluxo deve se chamar **"Construção de perfil"** (não "Anamnese"), mantendo o endpoint técnico `/v1/perfil/onboarding`.
   - As respostas salvas viram memórias de perfil com `prioritario: true`.
 - **Salvar/atualizar respostas:** `PUT /v1/perfil/onboarding`
   - Body:
@@ -291,14 +292,27 @@ Momentos são criados automaticamente pelo assistente nos turnos (não existe `P
      "periodo_fim": "2026-12-15",
      "estado": "pendente | processando | concluido | falhou",
      "revisao_diario": 3,
-     "contagens": {"total": 10, "conflitos": 1, "categorias": {}, "rotulos": {}},
-     "cobertura": {"dias_com_registro": 5, "total_dias": 15},
+     "contagens": {
+       "total": 10,
+       "dias_com_registro": 6,
+       "conflitos": 2,
+       "categorias": {"trabalho_estudos": 4, "corpo_saude": 3},
+       "rotulos": {"ansiedade": 3, "calma": 4},
+       "por_semana": {
+         "2026-W50": {"total": 6, "conflitos": 1, "rotulos": {"ansiedade": 2}}
+       },
+       "por_dia_semana": {"seg": 2, "ter": 3, "qua": 1},
+       "emocoes_por_categoria": {"trabalho_estudos": {"ansiedade": 2}},
+       "conflitos_por_categoria": {"trabalho_estudos": 2}
+     },
+     "cobertura": {"total": 10, "classificada": 9, "sem_rotulo": 1, "indisponivel": 0},
      "estado_sintese": "concluida | indisponivel | dispensada | null",
-     "observacoes": "Texto opcional ou null",
+     "observacoes": "Texto opcional em tópicos (até 2500 chars) ou null",
      "gerado_em": "2026-12-15T... | null"
    }
    ```
    - *Nota:* se `estado === "concluido"` e `estado_sintese === "indisponivel"`, os números em `contagens` e `cobertura` continuam válidos e devem ser exibidos normalmente (apenas sem o texto de síntese).
+   - *Nota:* os subcampos `dias_com_registro`, `por_semana`, `por_dia_semana`, `emocoes_por_categoria` e `conflitos_por_categoria` são opcionais (trate como ausentes em relatórios antigos). Renderize `observacoes` preservando quebras de linha (`white-space: pre-wrap`). Se o diário não mudou (`revisao_diario` igual), o backend reutiliza automaticamente a síntese em cache.
 
 ---
 
