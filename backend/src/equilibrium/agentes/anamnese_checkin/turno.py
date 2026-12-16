@@ -98,10 +98,14 @@ class ServicoTurno:
         minimizar: bool = False,
         transacao_perfil: Callable[[], AbstractContextManager[tuple[PerfilRepo, AcaoRepo]]] | None = None,
         escrita_momentos=None,
+        telemetria: Any = None,
+        nomes_modelos: Sequence[str] = (),
     ):
         self.chat, self.acoes, self.momentos, self.perfil = chat, acoes, momentos, perfil
         self._transacao_perfil = transacao_perfil or (lambda: nullcontext((perfil, acoes)))
         self._escrita_momentos = escrita_momentos
+        self._telemetria = telemetria
+        self._nomes_modelos = tuple(nomes_modelos)
         self.triagem, self.classificacao = triagem, classificacao
         self.servicos = Servicos(momentos=momentos, referencias=referencias)
         self._modelo = modelo
@@ -118,10 +122,28 @@ class ServicoTurno:
     # ------------------------------------------------------------------ entrada pública
     def __call__(self, contexto: t.Contexto, mensagem: str) -> t.ResultadoTurno:
         inicio = time.perf_counter()
-        resultado = self._executar(contexto, mensagem)
+        meta: dict[str, Any] = {"prompt_id": PROMPT_ID}
+        resultado = self._executar(contexto, mensagem, meta)
+        duracao_ms = (time.perf_counter() - inicio) * 1000
+        meta["estado"] = resultado.estado
+        meta["efeitos_qtd"] = len(resultado.efeitos)
+        meta["conversa_encerrada"] = resultado.conversa_encerrada
+        if self._telemetria is not None:
+            try:
+                self._telemetria.registrar(
+                    servico="api",
+                    tipo="turno",
+                    duracao_ms=duracao_ms,
+                    sucesso=(resultado.codigo is None and resultado.estado is not None),
+                    request_id=contexto.request_id,
+                    codigo_erro=resultado.codigo,
+                    dados=meta,
+                )
+            except Exception:  # noqa: BLE001 - best-effort
+                pass
         _LOG.info("turno=%s request=%s estado=%s codigo=%s efeitos=%d duracao_ms=%.0f prompt=%s",
                   contexto.turno_id, contexto.request_id, resultado.estado, resultado.codigo,
-                  len(resultado.efeitos), (time.perf_counter() - inicio) * 1000, PROMPT_ID)
+                  len(resultado.efeitos), duracao_ms, PROMPT_ID)
         return resultado
 
     def reconciliar(self, contexto: t.Contexto, turno: t.Turno) -> t.ResultadoTurno:
@@ -167,18 +189,24 @@ class ServicoTurno:
                                 efeitos=tuple(efeitos))
 
     # ------------------------------------------------------------------ fluxo do turno
-    def _executar(self, ctx: t.Contexto, mensagem: str) -> t.ResultadoTurno:
+    def _executar(self, ctx: t.Contexto, mensagem: str, meta: dict[str, Any]) -> t.ResultadoTurno:
         # 1. Triagem de risco (JEV). Falha técnica nunca libera.
+        t0 = time.perf_counter()
         decisao = self._avaliar(lambda: self.triagem.avaliar(mensagem))
+        meta["latencia_triagem_ms"] = (time.perf_counter() - t0) * 1000
+        meta["triagem_resultado"] = decisao
         if decisao != "liberado":
+            meta["origem_risco"] = "triagem_inicial"
             return _interrupcao(decisao)
 
         # 2. Reforço determinístico de crise. Erro no reforço = indisponibilidade.
         try:
             crise = self.reforco_crise(mensagem)
         except Exception:  # noqa: BLE001
+            meta["origem_risco"] = "reforco_crise"
             return _interrupcao("indisponivel")
         if crise:
+            meta["origem_risco"] = "reforco_crise"
             return _interrupcao("alerta")
 
         # 3. Guardrails de entrada: texto fixo sem chamar o agente.
@@ -186,35 +214,45 @@ class ServicoTurno:
             entrada = self.guardrails_entrada(mensagem)
         except Exception:  # noqa: BLE001
             return t.ResultadoTurno(estado=None, codigo="turno_falhou")
+        meta["guardrail_entrada_regra"] = getattr(entrada, "regra", None)
         if entrada.texto_fixo:
             return t.ResultadoTurno(estado="respondido", resposta=entrada.texto_fixo)
 
         # 4. Contexto autorizado e 5. execução do agente.
         try:
-            falas, coletor, candidata, checklist = self._rodar_agente(ctx, mensagem, tuple(entrada.instrucoes))
+            falas, coletor, candidata, checklist = self._rodar_agente(ctx, mensagem, tuple(entrada.instrucoes), meta)
         except _FalhaTecnica:
             return t.ResultadoTurno(estado=None, codigo="turno_falhou")
 
         # 6. Escalada tardia: descarta propostas e confirma o sinal pela política de triagem.
         if coletor.risco_sinalizado:
+            t_esc = time.perf_counter()
             confirmada = self._avaliar(lambda: self.triagem.avaliar_contexto(falas, mensagem))
+            meta["latencia_triagem_ms"] = meta.get("latencia_triagem_ms", 0.0) + (time.perf_counter() - t_esc) * 1000
+            meta["triagem_resultado"] = "alerta" if confirmada == "alerta" else "indisponivel"
+            meta["origem_risco"] = "escalada_tardia"
             return _interrupcao("alerta" if confirmada == "alerta" else "indisponivel")
 
-        candidata = limitar_uma_pergunta(
+        candidata_limitada = limitar_uma_pergunta(
             candidata,
             encerrar=checklist.encerrar,
             proximo_step=checklist.proximo_step,
             pergunta_sugerida=checklist.pergunta_sugerida,
         )
+        meta["step_checkin"] = checklist.proximo_step
+        meta["trava_checkin_acionada"] = candidata_limitada != candidata
+        candidata = candidata_limitada
 
         # 7. Guardrails de saída sobre a resposta candidata inteira.
         try:
-            texto = self.guardrails_saida(candidata, mensagem).texto
+            saida_gr = self.guardrails_saida(candidata, mensagem)
+            texto = saida_gr.texto
         except Exception:  # noqa: BLE001
             return t.ResultadoTurno(estado=None, codigo="turno_falhou")
+        meta["guardrail_saida_regra"] = getattr(saida_gr, "regra", None)
 
         # 8. Confirmação dos efeitos elegíveis.
-        efeitos, incerto, falhou = self._confirmar(ctx, coletor)
+        efeitos, incerto, falhou = self._confirmar(ctx, coletor, meta)
         if incerto:
             return t.ResultadoTurno(estado=None, resposta=texto, efeitos=tuple(efeitos),
                                     codigo="turno_em_reconciliacao")
@@ -224,7 +262,7 @@ class ServicoTurno:
             estado="respondido", resposta=texto, efeitos=tuple(efeitos), conversa_encerrada=checklist.encerrar
         )
 
-    def _rodar_agente(self, ctx: t.Contexto, mensagem: str, instrucoes: tuple[str, ...]):
+    def _rodar_agente(self, ctx: t.Contexto, mensagem: str, instrucoes: tuple[str, ...], meta: dict[str, Any]):
         try:
             historico = self._historico(ctx)
             memorias = self._memorias(ctx)
@@ -249,6 +287,8 @@ class ServicoTurno:
         self.chamadas_agente += 1
         candidatos = (self._modelo, *self._modelos_fallback)
         saida = None
+        erros_fallback: list[str] = []
+        t_llm = time.perf_counter()
         for indice, candidato in enumerate(candidatos):
             if indice > 0:
                 coletor = Coletor()
@@ -265,22 +305,55 @@ class ServicoTurno:
                 saida = criar_assistente(modelo, self.servicos, self.limites).invoke(
                     {"messages": entrada}, context=contexto
                 )
+                meta["modelo_usado"] = (
+                    self._nomes_modelos[indice]
+                    if indice < len(self._nomes_modelos)
+                    else (getattr(modelo, "model_name", None) or getattr(modelo, "model", None) or type(modelo).__name__)
+                )
+                meta["usou_fallback"] = indice > 0
+                meta["tentativas_modelo"] = indice + 1
+                meta["erros_fallback"] = erros_fallback
                 break
             except ModelCallLimitExceededError as erro:
                 if not coletor.risco_sinalizado:  # o sinal de risco vale mesmo com o limite esgotado
                     _LOG.warning("turno=%s limite_de_execucao", ctx.turno_id)
+                    meta["tentativas_modelo"] = indice + 1
+                    meta["erros_fallback"] = erros_fallback
+                    meta["latencia_llm_ms"] = (time.perf_counter() - t_llm) * 1000
                     raise _FalhaTecnica from erro
                 saida = {"messages": []}
                 break
             except Exception as erro:  # noqa: BLE001
                 if type(erro).__name__ in ("RateLimitError", "NotFoundError", "APITimeoutError") and indice + 1 < len(candidatos):
                     _LOG.warning("turno=%s fallback_modelo=%d", ctx.turno_id, indice + 1)
+                    erros_fallback.append(type(erro).__name__)
                     continue
                 _LOG.warning("turno=%s agente_falhou=%s", ctx.turno_id, type(erro).__name__)
+                meta["tentativas_modelo"] = indice + 1
+                meta["erros_fallback"] = erros_fallback
+                meta["latencia_llm_ms"] = (time.perf_counter() - t_llm) * 1000
                 raise _FalhaTecnica from erro
+        meta["latencia_llm_ms"] = (time.perf_counter() - t_llm) * 1000
         assert saida is not None
 
-        candidata = _texto_final(saida.get("messages", []))
+        mensagens_saida = saida.get("messages", [])
+        tokens_in = tokens_out = tokens_tot = 0
+        ferramentas: list[str] = []
+        for msg in mensagens_saida:
+            if isinstance(msg, AIMessage):
+                uso = getattr(msg, "usage_metadata", None) or {}
+                tokens_in += int(uso.get("input_tokens") or 0)
+                tokens_out += int(uso.get("output_tokens") or 0)
+                tokens_tot += int(uso.get("total_tokens") or 0)
+                for tc in getattr(msg, "tool_calls", None) or []:
+                    if isinstance(tc, dict) and tc.get("name"):
+                        ferramentas.append(str(tc["name"]))
+        meta["tokens_entrada"] = tokens_in
+        meta["tokens_saida"] = tokens_out
+        meta["tokens_total"] = tokens_tot
+        meta["ferramentas_chamadas"] = ferramentas
+
+        candidata = _texto_final(mensagens_saida)
         if not coletor.risco_sinalizado and not candidata:
             raise _FalhaTecnica
         if minimizador is not None:
@@ -304,13 +377,13 @@ class ServicoTurno:
         return ativos[: self.limites.memorias_perfil]
 
     # ------------------------------------------------------------------ efeitos
-    def _confirmar(self, ctx: t.Contexto, coletor: Coletor) -> tuple[list[t.Efeito], bool, bool]:
+    def _confirmar(self, ctx: t.Contexto, coletor: Coletor, meta: dict[str, Any]) -> tuple[list[t.Efeito], bool, bool]:
         efeitos: list[t.Efeito] = []
         incerto = falhou = False
         data_registro = ctx.data_local or datetime.now(timezone.utc).date()
 
         for proposta in coletor.momentos:
-            efeito, estado = self._confirmar_momento(ctx, proposta, data_registro)
+            efeito, estado = self._confirmar_momento(ctx, proposta, data_registro, meta)
             if estado == "confirmado":
                 efeitos.append(efeito)
             elif estado == "incerto":
@@ -334,8 +407,10 @@ class ServicoTurno:
                     efeitos.append(efeito)
         return efeitos, incerto, falhou
 
-    def _confirmar_momento(self, ctx: t.Contexto, proposta: PropostaMomento, data_registro: date):
+    def _confirmar_momento(self, ctx: t.Contexto, proposta: PropostaMomento, data_registro: date, meta: dict[str, Any]):
+        t_cls = time.perf_counter()
         estado_cls, emocoes = self._classificar(proposta.trecho_original)
+        meta["latencia_classificacao_ms"] = meta.get("latencia_classificacao_ms", 0.0) + (time.perf_counter() - t_cls) * 1000
         momento = t.Momento(
             id=proposta.momento_id, diario_id=ctx.diario_id, revisao=1, resumo=proposta.resumo,
             trecho_original=proposta.trecho_original, categoria=proposta.categoria,  # type: ignore[arg-type]

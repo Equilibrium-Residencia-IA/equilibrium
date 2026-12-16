@@ -104,6 +104,7 @@ def criar_app_producao() -> FastAPI:
     from equilibrium.bordas.postgres.onboarding import OnboardingRepoPostgres
     from equilibrium.bordas.postgres.perfil import PerfilRepoPostgres, transacao_perfil
     from equilibrium.bordas.postgres.relatorios import JobRepoPostgres
+    from equilibrium.bordas.postgres.telemetria import TelemetriaRepoPostgres
     from equilibrium.bordas.provedores import provedor_habilitado
     from equilibrium.config import modelos_groq
     from equilibrium.integracoes import armazenamento
@@ -159,6 +160,8 @@ def criar_app_producao() -> FastAPI:
         minimizar=os.getenv("MINIMIZAR_GROQ", "0") == "1",
         transacao_perfil=transacao_perfil,
         escrita_momentos=escrita_momentos,
+        telemetria=TelemetriaRepoPostgres(),
+        nomes_modelos=modelos,
     )
     return criar_app(
         repo=chat, perfil_repo=perfil, momento_repo=momentos, job_repo=JobRepoPostgres(),

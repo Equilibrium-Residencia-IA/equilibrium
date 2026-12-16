@@ -6,6 +6,7 @@ grava o resultado condicionado ao token da tentativa.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from datetime import date, datetime, timezone
 from typing import Any
@@ -57,6 +58,7 @@ def processar_job(
     gerar_observacoes: Callable[[dict, dict], str | None] | None = None,
     acoes=None,
     perfil_repo=None,
+    telemetria: Any = None,
 ) -> None:
     """Processa um job de relatório já entregue pelo broker.
 
@@ -73,6 +75,7 @@ def processar_job(
         return
 
     try:
+        inicio_worker = time.perf_counter()
         momentos, revisao = _ler(momento_repo, acoes, job)
         contagens, cobertura = _agregar(momentos)
         perfil_textos: list[str] = []
@@ -101,11 +104,13 @@ def processar_job(
             cache = job_repo.buscar_sintese_cache(
                 job["diario_id"], job["inicio"], job["fim"], revisao
             )
+        t_sintese = time.perf_counter()
         observacoes, estado_sintese = (
             (cache, "concluida")
             if cache
             else _sintese(job_sintese, contagens, gerar_observacoes)
         )
+        latencia_sintese_ms = (time.perf_counter() - t_sintese) * 1000
         relatorio = t.Relatorio(
             id=job.get("relatorio_id") or job_id,
             job_id=job_id,
@@ -121,12 +126,42 @@ def processar_job(
             gerado_em=datetime.now(timezone.utc).isoformat(),
         )
         job_repo.concluir(job_id, token, relatorio)
+        if telemetria is not None:
+            try:
+                telemetria.registrar(
+                    servico="worker",
+                    tipo="relatorio",
+                    duracao_ms=(time.perf_counter() - inicio_worker) * 1000,
+                    sucesso=True,
+                    dados={
+                        "total_momentos": contagens["total"],
+                        "dias_com_registro": contagens.get("dias_com_registro", 0),
+                        "estado_sintese": estado_sintese,
+                        "cache_sintese_hit": bool(cache),
+                        "latencia_sintese_ms": latencia_sintese_ms,
+                        "tamanho_observacoes_chars": len(observacoes or ""),
+                        "revisao_diario": revisao,
+                    },
+                )
+            except Exception:  # noqa: BLE001 - best-effort
+                pass
     except Conflito:
         # Perdeu a concessão: o token vigente é de outra tentativa.
         return
     except (psycopg.OperationalError, PoolTimeout, LeituraInconsistente):
         raise
     except Exception:
+        if telemetria is not None:
+            try:
+                telemetria.registrar(
+                    servico="worker",
+                    tipo="relatorio",
+                    duracao_ms=(time.perf_counter() - inicio_worker) * 1000,
+                    sucesso=False,
+                    codigo_erro="erro_interno",
+                )
+            except Exception:  # noqa: BLE001 - best-effort
+                pass
         try:
             job_repo.falhar(job_id, token, "erro_interno")
         except Conflito:

@@ -31,6 +31,7 @@ from equilibrium.bordas.postgres.acoes import AcaoRepoPostgres  # noqa: E402
 from equilibrium.bordas.postgres.perfil import PerfilRepoPostgres  # noqa: E402
 from equilibrium.bordas.logs import configurar_logger, evento  # noqa: E402
 from equilibrium.bordas.postgres.relatorios import JobRepoPostgres  # noqa: E402
+from equilibrium.bordas.postgres.telemetria import TelemetriaRepoPostgres  # noqa: E402
 
 INTERVALO_PUBLICADOR = 5
 INTERVALO_RECONCILIADOR = 30
@@ -113,6 +114,7 @@ def main() -> None:
     momento_repo = criar_momento_repo()
     acoes = AcaoRepoPostgres()
     perfil_repo = PerfilRepoPostgres()
+    telemetria = TelemetriaRepoPostgres()
 
     threading.Thread(
         target=_publicador, args=(job_repo,), name="publicador", daemon=True
@@ -129,6 +131,7 @@ def main() -> None:
                 gerar_observacoes=gerar_observacoes_do_job,
                 acoes=acoes,
                 perfil_repo=perfil_repo,
+                telemetria=telemetria,
             )
         )
     except KeyboardInterrupt:
