@@ -91,7 +91,21 @@ def processar_job(
             "momentos": [m for m in momentos if m.get("data_do_acontecimento") is not None],
             "perfil": perfil_textos,
         }
-        observacoes, estado_sintese = _sintese(job_sintese, contagens, gerar_observacoes)
+        cache = None
+        if (
+            job["sintese"]
+            and contagens["total"] > 0
+            and revisao is not None
+            and hasattr(job_repo, "buscar_sintese_cache")
+        ):
+            cache = job_repo.buscar_sintese_cache(
+                job["diario_id"], job["inicio"], job["fim"], revisao
+            )
+        observacoes, estado_sintese = (
+            (cache, "concluida")
+            if cache
+            else _sintese(job_sintese, contagens, gerar_observacoes)
+        )
         relatorio = t.Relatorio(
             id=job.get("relatorio_id") or job_id,
             job_id=job_id,

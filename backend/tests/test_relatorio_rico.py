@@ -176,3 +176,64 @@ class TestRelatorioRico(unittest.TestCase):
         self.assertEqual(payload["momentos"][0]["resumo"], "Resumo 5")
         self.assertEqual(payload["momentos"][0]["data_do_acontecimento"], "2026-12-01")
         self.assertEqual(payload["perfil"], ["Ocupação: Trabalho."])
+
+    def test_gerar_observacoes_faz_fallback_em_rate_limit(self):
+        from equilibrium.agentes.analise.agente import gerar_observacoes
+
+        class RateLimitError(Exception):
+            pass
+
+        chamados: list[str] = []
+
+        class _FakeChatGroq:
+            def __init__(self, model: str, **_kwargs):
+                self._model = model
+
+            def invoke(self, _prompt: str):
+                chamados.append(self._model)
+                if len(chamados) == 1:
+                    raise RateLimitError("429")
+                return type("Resp", (), {"content": "- Síntese via fallback."})()
+
+        with patch.dict(os.environ, {"GROQ_API_KEY": "gsk_teste"}), patch(
+            "equilibrium.agentes.analise.agente.modelos_groq",
+            return_value=("modelo-1", "modelo-2"),
+        ), patch("equilibrium.agentes.analise.agente.ChatGroq", side_effect=_FakeChatGroq):
+            out = gerar_observacoes("prompt teste")
+
+        self.assertEqual(out, "- Síntese via fallback.")
+        self.assertEqual(chamados, ["modelo-1", "modelo-2"])
+
+    def test_processar_job_reutiliza_sintese_em_cache_sem_chamar_llm(self):
+        class _JobRepoComCache(_FakeJobRepo):
+            def buscar_sintese_cache(self, diario_id: str, inicio: date, fim: date, revisao_diario: int):
+                return "- Síntese em cache."
+
+        class _AcoesStub:
+            def estado_diario(self, _diario_id: str):
+                return t.EstadoDiario(revisao=7, pendentes=frozenset())
+
+        momentos = [
+            {
+                "id": "m1",
+                "data_do_acontecimento": date(2026, 12, 10),
+                "categoria": "trabalho_estudos",
+                "envolve_conflito": False,
+                "estado_classificacao": "classificada",
+                "emocoes": [],
+            }
+        ]
+        job = {"relatorio_id": "rel-2", "diario_id": "d1", "inicio": date(2026, 12, 1), "fim": date(2026, 12, 15), "sintese": True}
+        repo = _JobRepoComCache(job)
+        chamou_llm = False
+
+        def _nao_deve_chamar(_c, _j):
+            nonlocal chamou_llm
+            chamou_llm = True
+            return "x"
+
+        processar_job(repo, _FakeMomentoRepo(momentos), "job-2", gerar_observacoes=_nao_deve_chamar, acoes=_AcoesStub())
+        self.assertFalse(chamou_llm)
+        assert repo.relatorio is not None
+        self.assertEqual(repo.relatorio.estado_sintese, "concluida")
+        self.assertEqual(repo.relatorio.observacoes, "- Síntese em cache.")

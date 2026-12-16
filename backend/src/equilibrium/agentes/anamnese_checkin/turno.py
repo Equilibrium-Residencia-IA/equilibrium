@@ -20,8 +20,9 @@ from __future__ import annotations
 import logging
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager, nullcontext
+from typing import Any
 from dataclasses import asdict, replace
 from datetime import date, datetime, timezone
 
@@ -89,6 +90,7 @@ class ServicoTurno:
         classificacao: Classificacao,
         referencias: Referencias,
         modelo,
+        modelos_fallback: Sequence[Any] = (),
         limites: Limites = Limites(),
         reforco_crise: Callable[[str], bool] = crise_detectada,
         guardrails_entrada: Callable = decidir_entrada_a1,
@@ -103,6 +105,7 @@ class ServicoTurno:
         self.triagem, self.classificacao = triagem, classificacao
         self.servicos = Servicos(momentos=momentos, referencias=referencias)
         self._modelo = modelo
+        self._modelos_fallback = tuple(modelos_fallback)
         self.limites = limites
         self.reforco_crise = reforco_crise
         self.guardrails_entrada = guardrails_entrada
@@ -244,17 +247,38 @@ class ServicoTurno:
         entrada = [HumanMessage(m.texto) if m.papel == "usuario" else AIMessage(m.texto) for m in historico]
         entrada.append(HumanMessage(mensagem))
         self.chamadas_agente += 1
-        try:
-            modelo = self._modelo if hasattr(self._modelo, "invoke") else self._modelo()
-            saida = criar_assistente(modelo, self.servicos, self.limites).invoke({"messages": entrada}, context=contexto)
-        except ModelCallLimitExceededError as erro:
-            if not coletor.risco_sinalizado:  # o sinal de risco vale mesmo com o limite esgotado
-                _LOG.warning("turno=%s limite_de_execucao", ctx.turno_id)
+        candidatos = (self._modelo, *self._modelos_fallback)
+        saida = None
+        for indice, candidato in enumerate(candidatos):
+            if indice > 0:
+                coletor = Coletor()
+                contexto = ContextoAssistente(
+                    usuario_id=ctx.usuario_id, diario_id=ctx.diario_id, turno_id=ctx.turno_id or "",
+                    request_id=ctx.request_id, data_local=ctx.data_local, fala=mensagem,
+                    memorias=tuple(memorias), instrucoes=instrucoes, coletor=coletor,
+                    trechos=_trechos(mensagem) if minimizador else {}, minimizador=minimizador,
+                    diretriz_checkin=diretriz,
+                    prazo=time.monotonic() + self.limites.prazo_turno_segundos,
+                )
+            try:
+                modelo = candidato if hasattr(candidato, "invoke") else candidato()
+                saida = criar_assistente(modelo, self.servicos, self.limites).invoke(
+                    {"messages": entrada}, context=contexto
+                )
+                break
+            except ModelCallLimitExceededError as erro:
+                if not coletor.risco_sinalizado:  # o sinal de risco vale mesmo com o limite esgotado
+                    _LOG.warning("turno=%s limite_de_execucao", ctx.turno_id)
+                    raise _FalhaTecnica from erro
+                saida = {"messages": []}
+                break
+            except Exception as erro:  # noqa: BLE001
+                if type(erro).__name__ == "RateLimitError" and indice + 1 < len(candidatos):
+                    _LOG.warning("turno=%s fallback_modelo=%d", ctx.turno_id, indice + 1)
+                    continue
+                _LOG.warning("turno=%s agente_falhou=%s", ctx.turno_id, type(erro).__name__)
                 raise _FalhaTecnica from erro
-            saida = {"messages": []}
-        except Exception as erro:  # noqa: BLE001
-            _LOG.warning("turno=%s agente_falhou=%s", ctx.turno_id, type(erro).__name__)
-            raise _FalhaTecnica from erro
+        assert saida is not None
 
         candidata = _texto_final(saida.get("messages", []))
         if not coletor.risco_sinalizado and not candidata:

@@ -20,3 +20,16 @@ load_dotenv(PROJETO_DIR / ".env")
 
 # Modelo padrão da Groq para os agentes; sobrescrevível por GROQ_MODELO no ambiente.
 GROQ_MODELO = os.getenv("GROQ_MODELO", "openai/gpt-oss-120b")
+GROQ_MODELOS_FALLBACK = os.getenv(
+    "GROQ_MODELOS_FALLBACK", "llama-3.3-70b-versatile,llama-3.1-8b-instant"
+)
+
+
+def modelos_groq() -> tuple[str, ...]:
+    """Lista ordenada de modelos Groq (principal + fallbacks) sem duplicatas."""
+    vistos: list[str] = []
+    for item in (GROQ_MODELO, *GROQ_MODELOS_FALLBACK.split(",")):
+        nome = item.strip()
+        if nome and nome not in vistos:
+            vistos.append(nome)
+    return tuple(vistos)

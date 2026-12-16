@@ -227,6 +227,34 @@ class TestIntegracaoE2ECheckin(unittest.TestCase):
         self.assertNotIn("?", envio.resposta)
         self.assertIsNone(chat.obter_ativa("usr_1"))
 
+    def test_servico_turno_faz_fallback_em_rate_limit(self):
+        class RateLimitError(Exception):
+            pass
+
+        class _ModeloRateLimit(ModeloRoteirizado):
+            def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+                raise RateLimitError("429")
+
+        chat = fakes.FakeChatRepo()
+        conversa = chat.substituir("usr_1", "", False, saudacao_inicial=montar_saudacao("Ana", []))
+        fallback = ModeloRoteirizado(roteiro=["Entendi. Como você aproveitou seu tempo livre hoje?"])
+        servico = ServicoTurno(
+            chat=chat,
+            acoes=fakes.FakeAcaoRepo(),
+            momentos=fakes.FakeMomentoRepo(),
+            perfil=fakes.FakePerfilRepo(),
+            triagem=fakes.FakeTriagem(),
+            classificacao=fakes.FakeClassificacao(),
+            referencias=fakes.FakeReferencias(),
+            modelo=_ModeloRateLimit(),
+            modelos_fallback=[fallback],
+        )
+        ctx = t.Contexto("usr_1", "dia_1", "req_1", conversa.id, "trn_1", HOJE)
+        envio = enviar_turno(chat, servico, ctx, conversa.id, "chave-fb", "hash-fb", "No trabalho foi tranquilo.")
+        self.assertIsNone(envio.codigo)
+        self.assertEqual(envio.estado, "respondido")
+        self.assertIn("tempo livre", envio.resposta)
+
 
 if __name__ == "__main__":
     unittest.main()

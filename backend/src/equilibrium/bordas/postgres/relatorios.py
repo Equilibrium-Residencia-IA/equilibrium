@@ -300,3 +300,21 @@ class JobRepoPostgres:
                     (diario_id, limite),
                 ).fetchall()
         return [_relatorio(linha) for linha in linhas]
+
+    def buscar_sintese_cache(
+        self, diario_id: str, inicio: date, fim: date, revisao_diario: int
+    ) -> str | None:
+        """Retorna observações já geradas para o mesmo diário, período e revisão."""
+        with self._conexao_aberta() as conexao:
+            with conexao.cursor(row_factory=dict_row) as cur:
+                linha = cur.execute(
+                    "SELECT r.observacoes"
+                    " FROM relatorios r"
+                    " JOIN jobs_relatorio j ON j.id = r.job_id"
+                    " WHERE j.diario_id = %s AND j.inicio = %s AND j.fim = %s"
+                    " AND r.revisao_diario = %s AND r.estado_sintese = 'concluida'"
+                    " AND r.observacoes IS NOT NULL"
+                    " ORDER BY r.gerado_em DESC LIMIT 1",
+                    (diario_id, inicio, fim, revisao_diario),
+                ).fetchone()
+        return linha["observacoes"] if linha else None
